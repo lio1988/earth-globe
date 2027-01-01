@@ -2,7 +2,7 @@
 // This implements the subset of camera, layer and event operations used by
 // this app. The NASA renderer, imagery sources and UI remain shared.
 import { anchoredView, canvasCamera } from './canvas-camera.js';
-import { createTiles } from './canvas-tiles.js';
+import { createTiles, rasterZoom } from './canvas-tiles.js';
 import { drawFrame } from './earth-texture.js';
 import { solarAltitude, solarPosition } from './solar.js';
 
@@ -115,6 +115,10 @@ export class CanvasMap {
   getCenter(){return {...this.center,wrap:()=>({...this.center})};}
   get isCanvasGlobe(){return this.transform?.isGlobeRendering;}
   getZoom(){return this.zoom;}
+  getRasterZoom(id){
+    const source=this.getSource(id);
+    if(this.transform&&source)return rasterZoom(this.transform,source);
+  }
   isMoving(){return !!this.moving;}
   project(ll){return this.transform.project(point(ll));}
   resize(){

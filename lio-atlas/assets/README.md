@@ -1,5 +1,11 @@
 # Bundled world map data and Earth imagery
 
+## Thessaloniki orthophotos · external service
+
+The [Hellenic Cadastre layer](https://www.arcgis.com/home/item.html?id=53ddfbdef7fd43128e6d6c5fb40e59fb) is streamed on demand for non-commercial viewing. No tiles from this service are distributed with Lio Atlas. See the [viewing conditions](https://www.ktimatologio.gr/e-services/22) and [attribution terms](https://www.ktimatologio.gr/oroi-xrisis). The application draws its own markers and optional lighting above this layer.
+
+Πηγή δεδομένων: Ν.Π.Δ.Δ. ΕΛΛΗΝΙΚΟ ΚΤΗΜΑΤΟΛΟΓΙΟ
+
 ## NASA Earth imagery — Lio Atlas 1.2
 
 The satellite globe uses bundled historical imagery for the global view, then

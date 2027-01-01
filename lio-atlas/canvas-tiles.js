@@ -26,14 +26,21 @@ function permitted(template) {
   } catch { return false; }
 }
 
-function visibleTiles(tr, source, corner) {
+// The focus indicator must watch the same source level the renderer uses.
+export function rasterZoom(tr, source) {
   const {width,height,worldSize}=tr;
   const min=source.minzoom ?? 0;
   let z=Math.min(source.maxzoom ?? 19, Math.round(Math.log2(worldSize/(source.tileSize || 256))));
   // Keep the working set of both satellite layers within the cache on
   // wide displays. The native source maximum also applies during overzoom.
   while (z>min && (Math.ceil(width*2**z/worldSize)+1)*(Math.ceil(height*2**z/worldSize)+1)>CAPACITY/2) z--;
-  if (z<min) return [];
+  return z;
+}
+
+function visibleTiles(tr, source, corner) {
+  const {width,height,worldSize}=tr;
+  const z=rasterZoom(tr,source);
+  if (z<(source.minzoom ?? 0)) return [];
   const n=2**z, size=worldSize/n;
   const [west,south,east,north]=source.bounds || [-180,-85.051129,180,85.051129];
   const left=Math.max(corner.x,(west+180)/360,0);

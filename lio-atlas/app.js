@@ -81,7 +81,7 @@ Object.assign(words.el,{
   aerial:'Αεροφωτογραφία',cityZoom:'Κοντινά',tower:'Λευκός Πύργος',square:'Αριστοτέλους',rotunda:'Ροτόντα',
   aerialInfo:'Θεσσαλονίκη · ζουμ 13+ · ορθοφωτογραφία αρχείου · μη εμπορική χρήση',
   aerialCaption:'Αεροφωτογραφία αρχείου · LSO25 · 50 cm',
-  aerialLoading:'Φόρτωση αεροφωτογραφίας…',aerialHint:'Πλησίασε για αεροφωτογραφία ή διάλεξε σημείο στα Κοντινά.',
+  aerialLoading:'Φόρτωση αεροφωτογραφίας…',aerialHint:'Πλησίασε για αεροφωτογραφία ή πάτησε «Λευκός Πύργος».',
   aerialFailed:'Η αεροφωτογραφία στο κέντρο δεν φορτώθηκε.',aerialSource:'Ελληνικό Κτηματολόγιο',
   aerialNotice:'Η σκίαση και οι επιγραφές προστίθενται στον χάρτη από το Lio Atlas.',
   recent:'Πρόσφατες λήψεις πόλεων', cloud:'Νέφωση σκηνής', recentWaiting:'Αναζήτηση λήψης Sentinel-2…',
@@ -363,7 +363,7 @@ function renderAppearance() {
     : `${t('liveLight')} · ${new Date(appearanceState.solarTime||Date.now()).toISOString().slice(11,16)} UTC`;
   const noLights=appearance.lighting!=='day'&&satellite&&appearanceState.nightStatus==='error'&&showGlobal;
   if(noLights)light.textContent=t('noLights');
-  if(!fresh&&local&&!online&&zoom>12.5&&zoom<=SATELLITE.maxzoom)imagery.append(document.createElement('br'),document.createTextNode(t('limited')));
+  if(!ortho&&!fresh&&local&&!online&&zoom>12.5&&zoom<=SATELLITE.maxzoom)imagery.append(document.createElement('br'),document.createTextNode(t('limited')));
   const globalFailed=!ortho&&!fresh&&globalStatus==='error'&&(satellite||appearanceState.imageryStatus==='error')&&(!near||!showRegional);
   const regionalFailed=!ortho&&!fresh&&satellite&&near&&['error','partial'].includes(regionalStatus);
   const failed=globalFailed||regionalFailed||retryScene||retryOrtho;

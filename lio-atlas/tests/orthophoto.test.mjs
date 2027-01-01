@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { ORTHO, LANDMARKS, cityOrtho, inThessaloniki } from '../orthophoto.js';
 import { cityImagery } from '../sentinel.js';
 import { DESTINATIONS } from '../presentation.js';
+import { CanvasMap } from '../canvas-map.js';
 
 const position=([lng,lat])=>({lng,lat});
 const tower=position(LANDMARKS.tower);
@@ -51,6 +52,27 @@ test('only the focus tile confirms detail and stale tiles cannot set the new vie
   map.center=position(LANDMARKS.rotunda);map.emit('moveend');tile('loaded');assert.equal(changes.at(-1),'loading');
   map.center=tower;map.emit('moveend');assert.equal(changes.at(-1),'ready');
   control.show(false);tile('loaded');assert.equal(changes.at(-1),'idle');
+});
+test('4K Canvas watches the budgeted source level and updates the focus on resize',t=>{
+  const {control,map,tile,changes}=fixture(t);
+  map.getRasterZoom=CanvasMap.prototype.getRasterZoom;
+  map.transform={width:3840,height:2160,worldSize:512*2**map.zoom};
+  control.show(true);
+  assert.equal(map.getRasterZoom(ORTHO.id),18);
+  map.emit('sourcedata',{sourceId:ORTHO.id,
+    tile:{state:'loaded',tileID:{canonical:{z:18,x:147782,y:98644}}}});
+  assert.equal(changes.at(-1),'ready');
+  t.mock.timers.tick(16500);
+  assert.equal(changes.at(-1),'ready');
+  Object.assign(map.transform,{width:1440,height:900});
+  map.emit('resize');
+  assert.equal(map.getRasterZoom(ORTHO.id),19);
+  assert.equal(changes.at(-1),'loading');
+  tile('loaded');
+  assert.equal(changes.at(-1),'ready');
+  Object.assign(map.transform,{width:3840,height:2160});
+  map.emit('resize');
+  assert.equal(changes.at(-1),'ready');
 });
 test('a failed or slow aerial request keeps underlying imagery and allows a retry',t=>{
   const {control,map,tile,changes}=fixture(t);

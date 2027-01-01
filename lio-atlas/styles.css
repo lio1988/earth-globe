@@ -187,6 +187,7 @@ body.satellite-mode .intro{color:#f2f6ff;text-shadow:0 1px 8px #0009}
 body.satellite-mode .intro .eyebrow,body.satellite-mode .intro p{color:#cad9e8}
 body.satellite-mode.map-closeup .intro .eyebrow{color:var(--ink);text-shadow:none}
 body.satellite-mode .view-caption{color:#d5e0ec;text-shadow:0 1px 5px #000b}
+body.satellite-mode.map-closeup .view-caption{background:#071725df;color:#f1faff;text-shadow:none;border-radius:20px;padding:5px 12px}
 body.satellite-mode .map-loading p{color:#e2ebf5}
 @media(max-width:1050px) and (min-width:761px){
   .map-shortcuts{right:80px;max-width:calc(100% - 442px)}

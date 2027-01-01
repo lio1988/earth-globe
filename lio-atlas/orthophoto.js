@@ -66,8 +66,9 @@ export function cityOrtho(map,publish) {
           paint:{'raster-fade-duration':160,'raster-resampling':'linear'}},'atlas-streets');
       }catch{release();set('fallback');return;}
     }
-    // Both renderers use a 512 px world and this service uses 256 px tiles.
-    const z=Math.min(ORTHO.maxzoom,Math.round(map.getZoom()+1));
+    // Canvas can reduce the level for large viewports. MapLibre uses its
+    // native 512 px world with this service's 256 px tiles.
+    const z=map.getRasterZoom?.(ORTHO.id) ?? Math.min(ORTHO.maxzoom,Math.round(map.getZoom()+1));
     const key=middle(point,z);
     if(focus===key)return;
     focus=key;
@@ -92,13 +93,13 @@ export function cityOrtho(map,publish) {
   const loaded=e=>{if(e.tile?.state==='loaded')record(e,'ready')};
   const failed=e=>record(e,'fallback');
   const leaving=()=>{if(mounted&&map.getZoom()<ORTHO.start)refresh()};
-  map.on('moveend',refresh);map.on('zoom',leaving);
+  map.on('moveend',refresh);map.on('resize',refresh);map.on('zoom',leaving);
   map.on('sourcedata',loaded);map.on('error',failed);
   return {
     show(value,retry=false){enabled=value;if(retry)release();refresh();},
     destroy(){
       destroyed=true;
-      map.off('moveend',refresh);map.off('zoom',leaving);
+      map.off('moveend',refresh);map.off('resize',refresh);map.off('zoom',leaving);
       map.off('sourcedata',loaded);map.off('error',failed);
       release();
     }

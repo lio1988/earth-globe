@@ -4,6 +4,12 @@
 
 An independent, responsive globe and city-map explorer built for `lio1988`. Plain HTML, CSS and JavaScript; no build dependencies, backend credentials or application account required.
 
+## Έκδοση 1.5 · Η Θεσσαλονίκη από κοντά
+
+Πατήστε **Θεσσαλονίκη** και μετά **Λευκός Πύργος**, **Αριστοτέλους** ή **Ροτόντα**. Κάθε κουμπί ανοίγει τη δορυφορική όψη με ενεργή την αεροφωτογραφία. Πατήστε ξανά **Θεσσαλονίκη** για να δείτε ολόκληρη την πόλη. Στο κινητό θα βρείτε τις ρυθμίσεις στην **Εξερεύνηση χάρτη**.
+
+Στη δορυφορική όψη, από ζουμ 13 μέσα στην πόλη, φορτώνει αεροφωτογραφία αρχείου του Ελληνικού Κτηματολογίου. Για σύγκριση με την πιο πρόσφατη διαθέσιμη λήψη Sentinel-2, κλείστε την **Αεροφωτογραφία** στα **Επίπεδα** και αφήστε ενεργές τις **Πρόσφατες λήψεις πόλεων**. Η υπηρεσία αεροφωτογραφιών απαιτεί σύνδεση στο διαδίκτυο και προορίζεται για μη εμπορική χρήση. Δείτε τον [οδηγό απεικόνισης](docs/Satellite_Day_Night_EL.md) για την κάλυψη και την προέλευση.
+
 ## Έκδοση 1.4 · Υδρόγειος χωρίς απαίτηση WebGL
 
 Αν δεν ξεκινήσει το MapLibre ή ο browser δεν υποστηρίζει WebGL, το Lio Atlas χρησιμοποιεί αυτόματα την κάμερα Canvas με τις ίδιες εικόνες της NASA. Η εναλλακτική απεικόνιση διατηρεί τον βορρά επάνω. Υποστηρίζει σύρσιμο, ζουμ, γρήγορες μεταβάσεις, χάρτη και σημεία δεδομένων. Οι κοντινές λήψεις χρησιμοποιούν επίπεδη προβολή από ζουμ 4,2.
@@ -115,7 +121,7 @@ RSS/ειδήσεις, υπηρεσίες με API keys, πτήσεις και ν
 
 ## GitHub και δημοσίευση
 
-Το Lio Atlas βρίσκεται στο [lio1988/earth-globe](https://github.com/lio1988/earth-globe), στον ανεξάρτητο φάκελο `lio-atlas/`. Η έκδοση 1.4.0 βρίσκεται στο branch `lio-atlas-satellite-day-night`, με βάση το `lio-atlas-regional-map`. Το `main` και η αρχική υδρόγειος του Grok στη ρίζα δεν αλλάζουν. Η αρχική αξιολόγηση και η εξέλιξη της ενοποίησης βρίσκονται στα [docs/Earth_Globe_Review_EL.md](docs/Earth_Globe_Review_EL.md) και [docs/Satellite_Day_Night_EL.md](docs/Satellite_Day_Night_EL.md).
+Το Lio Atlas βρίσκεται στο [lio1988/earth-globe](https://github.com/lio1988/earth-globe), στον ανεξάρτητο φάκελο `lio-atlas/`. Η έκδοση 1.5.0 βρίσκεται στο branch `lio-atlas-satellite-day-night`, με βάση το `lio-atlas-regional-map`. Το `main` και η αρχική υδρόγειος του Grok στη ρίζα δεν αλλάζουν. Η αρχική αξιολόγηση και η εξέλιξη της ενοποίησης βρίσκονται στα [docs/Earth_Globe_Review_EL.md](docs/Earth_Globe_Review_EL.md) και [docs/Satellite_Day_Night_EL.md](docs/Satellite_Day_Night_EL.md).
 
 Από κλωνοποιημένο αντίγραφο του `earth-globe`, επιλέξτε αυτό το branch και μπείτε στον φάκελο `lio-atlas` πριν τρέξετε τις εντολές Node:
 
@@ -149,7 +155,7 @@ npm run build
 
 Οι έλεγχοι δεδομένων χρησιμοποιούν fixtures και mock transport: ελέγχουν σχήματα απαντήσεων, σωστή σειρά συντεταγμένων, μετατροπή δευτερολέπτων σε milliseconds, απόρριψη άκυρων τιμών, χρονικά όρια, αστοχίες δικτύου, εισαγωγή πηγών και αντοχή σε μη διαθέσιμο localStorage. Δεν πιστοποιούν διαθεσιμότητα τρίτων υπηρεσιών στο μέλλον.
 
-Τα επιπλέον modules `conditions.js`, `monitor.js`, `sentinel.js`, `presentation.js`, `solar.js` και `earth-texture.js` περιλαμβάνονται στον έλεγχο σύνταξης και αντιγράφονται στο `dist/` από το build, μαζί με τα ενσωματωμένα assets. Οι έλεγχοι του ηλιακού υπολογισμού συμπληρώνουν τους ελέγχους δεδομένων· οι οπτικές μεταβάσεις, το μέγεθος οθόνης και τα πραγματικά πλακίδια χρειάζονται επίσης έλεγχο στον browser. Η ενότητα επαλήθευσης στο έγγραφο της 1.2.0 περιγράφει τις σχετικές περιπτώσεις χωρίς να αποτελεί καταγραφή ολοκληρωμένης δοκιμής.
+Τα επιπλέον modules `orthophoto.js`, `conditions.js`, `monitor.js`, `sentinel.js`, `presentation.js`, `solar.js` και `earth-texture.js` περιλαμβάνονται στον έλεγχο σύνταξης και αντιγράφονται στο `dist/` από το build, μαζί με τα ενσωματωμένα assets. Οι έλεγχοι του ηλιακού υπολογισμού συμπληρώνουν τους ελέγχους δεδομένων· οι οπτικές μεταβάσεις, το μέγεθος οθόνης και τα πραγματικά πλακίδια χρειάζονται επίσης έλεγχο στον browser. Η ενότητα επαλήθευσης στο έγγραφο της 1.2.0 περιγράφει τις σχετικές περιπτώσεις χωρίς να αποτελεί καταγραφή ολοκληρωμένης δοκιμής.
 
 ## Πηγές και όροι χρήσης
 
@@ -161,6 +167,7 @@ npm run build
 | NASA Blue Marble / Black Marble 2016 | Παγκόσμια εικόνα ημέρας και ιστορικά νυχτερινά φώτα | [Blue Marble — δηλωμένη αρχική προέλευση](https://commons.wikimedia.org/wiki/File:Blue_Marble_Next_Generation_%2B_topography_%2B_bathymetry.jpg) · [NASA Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/) · [Ενσωματωμένα αρχεία και έλεγχοι ταυτότητας](assets/README.md) |
 | EOxCloudless 2016 / EOX IT Services GmbH | Προαιρετικό ιστορικό δορυφορικό μωσαϊκό, με δεδομένα Copernicus Sentinel 2016–2017, CC BY 4.0 | [Άδεια και απαιτούμενη απόδοση](https://cloudless.eox.at/license-non-commercial) · [FAQ / διαθεσιμότητα υπηρεσίας](https://cloudless.eox.at/documentation/faq) |
 | NOAA Global Monitoring Laboratory | Προσεγγιστικός γεωμετρικός υπολογισμός ηλιακού φωτισμού από UTC | [Solar Calculation Details](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) |
+| Ελληνικό Κτηματολόγιο · Greece_Basemap_v2 | Αεροφωτογραφία αρχείου Θεσσαλονίκης, μη εμπορική χρήση | [Περιγραφή](https://www.arcgis.com/home/item.html?id=53ddfbdef7fd43128e6d6c5fb40e59fb) · [Ειδικοί όροι](https://www.ktimatologio.gr/e-services/22) · [Αναφορά πηγής](https://www.ktimatologio.gr/oroi-xrisis) |
 | Copernicus Sentinel-2 L2A | Πρόσφατες εικόνες Αθήνας και Θεσσαλονίκης | [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a) |
 | Open-Meteo · DWD ICON / ECMWF WAM | Εκτιμήσεις ανέμου, υετού και κύματος | [Καιρός](https://open-meteo.com/en/docs) · [Θάλασσα](https://open-meteo.com/en/docs/marine-weather-api) |
 | USGS | Σεισμοί M2.5+ τελευταίων 24 ωρών | [GeoJSON summary](https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php) |
