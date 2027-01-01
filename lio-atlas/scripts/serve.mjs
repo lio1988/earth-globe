@@ -2,14 +2,23 @@ import http from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
+import { createGateway } from '../gateway/live.js';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const port = Number(process.env.PORT || 4173);
+// HOST=127.0.0.1 keeps the server off the local network.
+const host = process.env.HOST || '0.0.0.0';
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.json': 'application/json; charset=utf-8', '.md': 'text/plain; charset=utf-8' };
+// The same handler that Netlify runs, so live sources work locally too.
+const gateway = createGateway();
 const server = http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, 'http://localhost');
     const pathname = decodeURIComponent(url.pathname);
+    if (pathname.startsWith('/api/live/')) {
+      const response = await gateway(new Request(url, { method: req.method }));
+      res.writeHead(response.status, Object.fromEntries(response.headers)); res.end(await response.text()); return;
+    }
     const target = path.resolve(root, '.' + pathname);
     const relative = path.relative(root, target);
     if (relative.startsWith('..') || path.isAbsolute(relative) || relative.split(path.sep).some(p => p.startsWith('.'))) {
@@ -25,4 +34,4 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('Not found');
   }
 });
-server.listen(port, '0.0.0.0', () => console.log(`Lio Atlas: http://localhost:${port}`));
+server.listen(port, host, () => console.log(`Lio Atlas: http://localhost:${port}`));

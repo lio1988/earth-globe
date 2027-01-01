@@ -423,3 +423,88 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
   #ortho-credit{font-size:clamp(8px,2.5vw,10px);left:calc(50% - 16px);bottom:9px}
 }
 @media(max-width:360px){.city-places button{padding-inline:4px}}
+
+/* Thessaloniki live: the city comes first, the rest of the world below it. */
+.watch-modes .watch-city{grid-column:1/-1;grid-template-columns:auto 1fr;justify-items:start;align-items:center;gap:12px;padding:12px 14px;text-align:left;color:var(--ink);border-color:var(--accent);background:var(--accent-soft)}
+.watch-city .icon{width:26px;height:26px;color:var(--accent)}
+.watch-city strong,.watch-city small{display:block}
+.watch-city strong{font-size:14px;font-weight:600;line-height:1.35}
+.watch-city small{font-size:12px;color:var(--muted);margin-top:2px}
+.watch-modes .watch-city[aria-pressed=true]{background:var(--accent);color:var(--surface-solid)}
+.watch-modes .watch-city[aria-pressed=true] :is(.icon,small){color:inherit}
+.city-actions{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 18px}
+.city-actions button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--soft);font-size:12.5px;font-weight:550;white-space:nowrap}
+.city-actions button:hover{border-color:var(--accent);color:var(--accent)}
+.city-actions .icon{width:17px;height:17px;color:var(--accent)}
+#camera-count{color:var(--muted);font-weight:500}
+.layer-group{margin:12px 0 2px}
+.layer-group:first-child{margin-top:0}
+.layer-icon.cameras{color:#17718b;background:#e2f3f8}
+.layer-icon.traffic{color:#a3650a;background:#fdf0d9}
+.layer-icon.aircraft{color:#8a6a06;background:#faf2d5}
+.dark .layer-icon.cameras{color:#7fe3ff;background:#123a4c}
+.dark .layer-icon.traffic{color:#ffbe55;background:#43310f}
+.dark .layer-icon.aircraft{color:#ffd45e;background:#3d3612}
+.view-place{position:absolute;z-index:2;display:flex;align-items:center;gap:8px}
+.view-place .view-location{position:static}
+.city-live{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 15px;border-radius:22px;background:var(--accent);color:var(--surface-solid);font-size:13px;font-weight:600;box-shadow:var(--shadow);white-space:nowrap}
+.city-live:hover{background:var(--ink)}
+.city-live .icon{width:18px;height:18px}
+.timeline-part{display:flex;align-items:center;gap:10px}
+.traffic-legend b{font-weight:500;color:var(--muted)}
+.traffic-legend [class^=level]{display:flex;align-items:center;gap:6px}
+.traffic-legend [class^=level]:before{content:"";width:14px;height:4px;border-radius:3px}
+.traffic-legend .level-1:before{background:#3ecf8e}
+.traffic-legend .level-2:before{background:#f6a821}
+.traffic-legend .level-3:before{background:#f0483e}
+
+/* Camera viewer: a card beside the map, or a wall of four over it. */
+.workspace:has(.camera-viewer:not([hidden])) .view-caption{display:none}
+.camera-viewer{position:absolute;right:82px;bottom:64px;z-index:4;width:min(430px,calc(100% - 400px));max-height:calc(100% - 84px);display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;background:var(--surface-solid);box-shadow:0 18px 60px #01081180;overflow:hidden;outline:none}
+.camera-viewer:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.camera-header,.camera-footer{display:flex;align-items:center;gap:4px;padding:6px 8px 6px 16px;flex-shrink:0}
+.camera-header h2{flex:1;min-width:0;margin:0;font-size:16px;font-weight:600;letter-spacing:0;line-height:1.35;overflow-wrap:anywhere}
+.camera-header button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
+.camera-footer{justify-content:center;gap:14px;padding:4px 8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+.camera-tiles{overflow-y:auto;min-height:0}
+.camera-frame{position:relative;aspect-ratio:16/9;background:#02070d;display:grid;place-items:center;overflow:hidden}
+.camera-frame[data-loading]:before{content:attr(data-loading);position:absolute;color:#a3b8c8;font-size:13px}
+.camera-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.camera-frame a{display:block;width:100%;height:100%}
+.camera-frame img{display:block;width:100%;height:100%;object-fit:contain}
+.camera-error{margin:0;padding:20px;color:#d5e0ec;font-size:13px;text-align:center}
+.camera-info{padding:11px 16px 13px}
+.camera-info h3{margin:0 0 2px;font-size:14px;font-weight:600;line-height:1.4}
+.camera-info p{margin:0;font-size:13px;line-height:1.5}
+.camera-info .camera-meta{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin-top:6px;color:var(--muted);font-size:12px}
+.camera-kind:before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--accent)}
+.camera-kind.video:before{background:#ff4d5e}
+.camera-source{color:var(--accent);text-underline-offset:3px}
+.camera-viewer.wall{left:372px;right:82px;top:22px;bottom:64px;width:auto;max-height:none}
+.wall .camera-tiles{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(210px,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.wall .camera-tile{display:flex;flex-direction:column;min-height:0;background:var(--surface-solid)}
+.wall .camera-frame{flex:1;min-height:0;aspect-ratio:auto}
+.wall .camera-info{padding:8px 14px 10px}
+.wall .camera-info .camera-meta{margin-top:2px}
+.clean-view :is(.camera-viewer,.view-place){display:none!important}
+@media(min-width:761px){
+  .view-place{left:370px;top:23px}
+  .timeline{min-height:42px}
+}
+@media(min-width:761px) and (max-width:1050px){
+  .view-place{left:344px}
+  .camera-viewer{width:min(360px,calc(100% - 360px))}
+  .camera-viewer.wall{left:344px;right:74px}
+}
+@media(max-width:760px){
+  .view-place{top:60px;left:13px}
+  .camera-viewer,.camera-viewer.wall{left:0;right:0;top:auto;bottom:0;width:100%;max-height:min(72dvh,620px);border-radius:18px 18px 0 0;border-width:1px 0 0;z-index:14;padding-bottom:env(safe-area-inset-bottom,0px)}
+  .camera-viewer.wall{max-height:calc(100% - 12px)}
+  .camera-header .icon-button,.camera-footer .icon-button{width:44px;height:44px}
+  .traffic-legend b{display:none}
+  .timeline-part{gap:8px}
+}
+@media(max-width:560px){
+  .wall .camera-tiles{grid-template-columns:minmax(0,1fr);grid-auto-rows:max-content}
+  .wall .camera-frame{flex:none;aspect-ratio:16/9}
+}

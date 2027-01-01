@@ -1,0 +1,119 @@
+{
+  "city": "thessaloniki",
+  "checkedAt": "2027-01-01",
+  "rule": "Only cameras that their operator publishes for the public, shown through the host's own embed. No scanned devices, no private addresses, no views into homes, no saved or copied images.",
+  "cameras": [
+    {
+      "id": "aristotelous",
+      "name": { "el": "Πλατεία Αριστοτέλους", "en": "Aristotelous Square" },
+      "view": { "el": "Η πλατεία προς τον Θερμαϊκό, από το Electra Palace", "en": "The square towards the gulf, from the Electra Palace hotel" },
+      "lon": 22.94115, "lat": 40.63318, "heading": 215,
+      "operator": { "name": "SkylineWebcams", "url": "https://www.skylinewebcams.com/en/webcam/ellada/makedonia/thessaloniki/plateia-aristotelous.html" },
+      "embed": { "kind": "skyline", "id": "570", "title": "【LIVE】 Webcam Thessaloniki - Aristotelous Square | SkylineWebcams" }
+    },
+    {
+      "id": "nea-paralia",
+      "name": { "el": "Νέα Παραλία", "en": "New Waterfront" },
+      "view": { "el": "Ο παραλιακός πεζόδρομος και το κέντρο, από το Makedonia Palace", "en": "The promenade and the city centre, from the Makedonia Palace hotel" },
+      "lon": 22.95239, "lat": 40.6181, "heading": 325,
+      "operator": { "name": "SkylineWebcams", "url": "https://www.skylinewebcams.com/en/webcam/ellada/makedonia/thessaloniki/thessaloniki.html" },
+      "embed": { "kind": "skyline", "id": "1097", "title": "【LIVE】 Live Cam Thessaloniki | SkylineWebcams" }
+    },
+    {
+      "id": "thermaikos",
+      "name": { "el": "Θερμαϊκός", "en": "Thermaic Gulf" },
+      "view": { "el": "Η θάλασσα και τα πλοία στο αγκυροβόλιο", "en": "The sea and the ships at anchor" },
+      "lon": 22.9505, "lat": 40.6171, "approximate": true,
+      "operator": { "name": "SkylineWebcams", "url": "https://www.skylinewebcams.com/en/webcam/ellada/makedonia/thessaloniki/thermaikos.html" },
+      "embed": { "kind": "skyline", "id": "610", "title": "【LIVE】 Live Cam Thessaloniki - Thermaic Gulf | SkylineWebcams" }
+    },
+    {
+      "id": "historic-centre",
+      "name": { "el": "Ιστορικό κέντρο", "en": "Historic centre" },
+      "view": { "el": "Ζωντανό βίντεο πάνω από τις στέγες της πόλης", "en": "Live video over the rooftops of the city" },
+      "lon": 22.948172, "lat": 40.631749,
+      "operator": { "name": "meteothes.gr", "url": "https://www.meteothes.gr/" },
+      "embed": { "kind": "youtube-live", "id": "UCUb_aiP_pedbSzLmbrQN9vw" }
+    },
+    {
+      "id": "kamara",
+      "name": { "el": "Καμάρα", "en": "Arch of Galerius" },
+      "view": { "el": "Η Αψίδα του Γαλερίου στην Εγνατία", "en": "The Arch of Galerius on Egnatia street" },
+      "lon": 22.95114, "lat": 40.63212,
+      "operator": { "name": "iama.gr", "url": "https://www.iama.gr/" },
+      "embed": { "kind": "windy", "id": "1171040535" }
+    },
+    {
+      "id": "germanou",
+      "name": { "el": "Παλαιών Πατρών Γερμανού", "en": "Palaion Patron Germanou street" },
+      "view": { "el": "Ο δρόμος προς τη Λεωφόρο Νίκης και τη θάλασσα", "en": "The street towards Nikis Avenue and the sea" },
+      "lon": 22.94795, "lat": 40.63174, "heading": 200,
+      "operator": { "name": "meteothes.gr", "url": "https://www.meteothes.gr/wxstreetcam.php" },
+      "embed": { "kind": "windy", "id": "1341763045" }
+    },
+    {
+      "id": "nautical-club",
+      "name": { "el": "Ναυτικός Όμιλος", "en": "Nautical Club marina" },
+      "view": { "el": "Τα ιστιοπλοϊκά στην Καλαμαριά", "en": "Sailing boats in Kalamaria" },
+      "lon": 22.9419, "lat": 40.58798, "heading": 315,
+      "operator": { "name": "MeteoLive · Northellas.eyes", "url": "https://www.meteolive.gr/p/thessaloniki.html" },
+      "embed": { "kind": "windy", "id": "1664117000" }
+    },
+    {
+      "id": "polichni",
+      "name": { "el": "Πολίχνη", "en": "Polichni" },
+      "view": { "el": "Ο ουρανός πάνω από την πόλη, προς τα νότια", "en": "The sky over the city, looking south" },
+      "lon": 22.94591, "lat": 40.67147, "heading": 180,
+      "operator": { "name": "Meteohellas Weathercams", "url": "http://meteohellas-weathercams.gr/cam/thessaloniki/index.php" },
+      "embed": { "kind": "windy", "id": "1587509768" }
+    },
+    {
+      "id": "oraiokastro",
+      "name": { "el": "Ωραιόκαστρο", "en": "Oraiokastro" },
+      "view": { "el": "Οι λόφοι βόρεια της πόλης", "en": "The hills north of the city" },
+      "lon": 22.9193, "lat": 40.73168, "heading": 45,
+      "operator": { "name": "meteokastro.gr", "url": "http://www.meteokastro.gr/" },
+      "embed": { "kind": "windy", "id": "1322588481" }
+    },
+    {
+      "id": "diavata",
+      "name": { "el": "Διαβατά", "en": "Diavata" },
+      "view": { "el": "Η δυτική Θεσσαλονίκη προς τα βόρεια", "en": "Western Thessaloniki, looking north" },
+      "lon": 22.8563, "lat": 40.6862, "heading": 0,
+      "operator": { "name": "SV2BZQ", "url": "https://www.sv2bzq.gr/" },
+      "embed": { "kind": "windy", "id": "1334763149" }
+    },
+    {
+      "id": "liti",
+      "name": { "el": "Λητή", "en": "Liti" },
+      "view": { "el": "Ζωντανό βίντεο προς την πεδιάδα του Λαγκαδά", "en": "Live video towards the Lagkadas plain" },
+      "lon": 22.98484, "lat": 40.73988, "heading": 315,
+      "operator": { "name": "Northellas.eyes", "url": "https://northellaseyes.blogspot.com/2022/06/Liti-Thessaloniki-camera.html" },
+      "embed": { "kind": "windy", "id": "1654960490", "player": "live" }
+    },
+    {
+      "id": "drymos",
+      "name": { "el": "Δρυμός", "en": "Drymos" },
+      "view": { "el": "Το χωριό και τα βουνά, προς τα νοτιοανατολικά", "en": "The village and the mountains, looking south-east" },
+      "lon": 22.95877, "lat": 40.78192, "heading": 135,
+      "operator": { "name": "drymos.gr", "url": "http://drymos.gr/" },
+      "embed": { "kind": "windy", "id": "1687357482" }
+    },
+    {
+      "id": "tagarades",
+      "name": { "el": "Ταγαράδες", "en": "Tagarades" },
+      "view": { "el": "Ο Χορτιάτης από τα νότια", "en": "Mount Chortiatis from the south" },
+      "lon": 23.02411, "lat": 40.48985, "heading": 45,
+      "operator": { "name": "Meteoclub Ταγαράδων", "url": "http://tagarades.meteoclub.gr/" },
+      "embed": { "kind": "windy", "id": "1608371592" }
+    },
+    {
+      "id": "makrygialos",
+      "name": { "el": "Μακρύγιαλος", "en": "Makrygialos" },
+      "view": { "el": "Ο Θερμαϊκός από την ακτή της Πιερίας", "en": "The Thermaic Gulf from the Pieria coast" },
+      "lon": 22.61015, "lat": 40.41078, "heading": 45,
+      "operator": { "name": "MeteoLive · Dali cafe bar", "url": "https://www.meteolive.gr/p/makrigialos.html" },
+      "embed": { "kind": "windy", "id": "1658340425" }
+    }
+  ]
+}
