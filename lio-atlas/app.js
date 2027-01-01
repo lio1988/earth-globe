@@ -79,6 +79,10 @@ Object.assign(words.el,{
   filterLayer:'Επίπεδο', allLayers:'Όλα τα ενεργά',cacheNote:'* Αποθηκευμένη μέτρηση',
   recent:'Πρόσφατες λήψεις πόλεων', cloud:'Νέφωση σκηνής', recentWaiting:'Αναζήτηση λήψης Sentinel-2…',
   recentMissing:'Δεν φορτώθηκε πρόσφατη λήψη Sentinel-2.',
+  recentEmpty:'Δεν βρέθηκε κατάλληλη λήψη Sentinel-2 στις τελευταίες 60 ημέρες με νέφωση έως 10%.',
+  recentCatalog:'Δεν ήταν δυνατή η αναζήτηση στον κατάλογο Sentinel-2.',
+  recentTiles:'Η εικόνα Sentinel-2 για το κέντρο της πόλης δεν φόρτωσε.',
+  recentTimeout:'Η υπηρεσία Sentinel-2 άργησε να απαντήσει.',
   recentInfo:'Αθήνα και Θεσσαλονίκη · ζουμ 9+ · έως 60 ημέρες · νέφωση σκηνής έως 10%',
   worldShort:'Κόσμος', cleanView:'Καθαρή θέα', toolsBack:'Εργαλεία', labels:'Ονόματα στον χάρτη',
   localSearch:'Αποτελέσματα από τον τοπικό κατάλογο.', globalCaption:'Παγκόσμια εικόνα',
@@ -94,6 +98,10 @@ Object.assign(words.en,{
   filterLayer:'Layer',allLayers:'All active',cacheNote:'* Cached reading',
   recent:'Recent city imagery', cloud:'Scene cloud cover', recentWaiting:'Looking for a Sentinel-2 scene…',
   recentMissing:'No recent Sentinel-2 scene loaded.',
+  recentEmpty:'No suitable Sentinel-2 scene in the last 60 days with up to 10% cloud cover.',
+  recentCatalog:'The Sentinel-2 catalogue could not be searched.',
+  recentTiles:'Sentinel-2 imagery for the city centre could not be loaded.',
+  recentTimeout:'The Sentinel-2 request timed out.',
   recentInfo:'Athens and Thessaloniki · zoom 9+ · last 60 days · up to 10% scene cloud cover',
   worldShort:'World',cleanView:'Clean view',toolsBack:'Show tools',labels:'Map labels',
   localSearch:'Results from the offline index.',globalCaption:'World imagery',
@@ -273,13 +281,18 @@ function sceneCaption(scene) {
     return 'Sentinel-2 · '+date+' · 10 m · '+t('cloud')+' '+scene.cloud.toFixed(1)+'%';
   }
   if(scene?.status==='loading')return t('recentWaiting');
-  return scene?.status==='fallback'?t('recentMissing'):t('recentInfo');
+  if(scene?.status==='fallback'){
+    const captions={empty:'recentEmpty',catalog:'recentCatalog',tiles:'recentTiles',timeout:'recentTimeout'};
+    return t(captions[scene.reason]||'recentMissing');
+  }
+  return t('recentInfo');
 }
 function renderAppearance() {
   const satellite=appearance.basemap==='satellite';
   const zoom=mapReady?map.getZoom():startingView.zoom;
   const {globalStatus,regionalStatus,scene}=appearanceState;
   const fresh=scene?.status==='ready'&&zoom>=9;
+  const retryScene=satellite&&appearance.recent&&zoom>=9&&scene?.status==='fallback'&&scene.reason!=='empty';
   $('recent-toggle').checked=appearance.recent;
   $('recent-row').hidden=!satellite;
   const near=!map?.isCanvasGlobe&&zoom>=NASA_IMAGERY.regionalStart;
@@ -307,7 +320,7 @@ function renderAppearance() {
       imagery.append(makeLink('EOxCloudless · EOX','https://cloudless.eox.at/'),document.createTextNode(` — ${t(local&&!online?'localCaption':'satelliteCaption')}`));
       if(appearance.lighting!=='day')imagery.append(document.createElement('br'),document.createTextNode(t('regionalNightCaption')));
     }
-    if(scene && scene.status!=='idle' && zoom>=9){
+    if(scene && scene.status!=='idle' && !retryScene && zoom>=9){
       if(imagery.textContent)imagery.append(document.createElement('br'));
       imagery.append(fresh?makeLink(sceneCaption(scene),SENTINEL_CATALOG+'/items/'+encodeURIComponent(scene.id)):document.createTextNode(sceneCaption(scene)));
       if(fresh&&appearance.lighting!=='day')imagery.append(document.createElement('br'),document.createTextNode(t('regionalNightCaption')));
@@ -326,7 +339,7 @@ function renderAppearance() {
   if(!fresh&&local&&!online&&zoom>12.5&&zoom<=SATELLITE.maxzoom)imagery.append(document.createElement('br'),document.createTextNode(t('limited')));
   const globalFailed=!fresh&&globalStatus==='error'&&(satellite||appearanceState.imageryStatus==='error')&&(!near||!showRegional);
   const regionalFailed=!fresh&&satellite&&near&&['error','partial'].includes(regionalStatus);
-  const failed=globalFailed||regionalFailed;
+  const failed=globalFailed||regionalFailed||retryScene;
   $('imagery-error').hidden=!failed;
   let warning='';
   if(globalFailed)warning=t('globalImageryFailed');
@@ -335,6 +348,7 @@ function renderAppearance() {
     if(local)warning+=' '+t('localFallback');
     else if(globalStatus==='ready')warning+=' '+t('globalFallback');
   }
+  if(retryScene)warning=(warning?warning+' ':'')+sceneCaption(scene);
   $('imagery-error-message').textContent=warning;
   $('retry-imagery').textContent=t('retry');
   $('appearance-status').hidden=!satellite&&appearance.lighting==='day'&&!failed;

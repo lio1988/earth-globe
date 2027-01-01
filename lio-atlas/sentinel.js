@@ -61,24 +61,37 @@ export function selectScene(features, point, now, frame) {
 
 export async function fetchScene(point, now, signal, request=fetch, frame) {
   const [x,y]=point;
+  // Use a stable interval during the UTC day so repeat visits can share a
+  // cached search. The exact rolling 60-day window is enforced by selectScene.
+  const start = new Date(now-AGE).toISOString().slice(0,10)+'T00:00:00Z';
   const query=new URLSearchParams({
     collections:COLLECTION, bbox:[x-.002,y-.002,x+.002,y+.002].map(v=>v.toFixed(4)).join(','),
-    datetime:new Date(now-AGE).toISOString()+'/'+new Date(now).toISOString(),
+    datetime:start+'/..',
     query:JSON.stringify({'eo:cloud_cover':{lte:MAX_CLOUD}}),limit:'50'
   });
-  async function get(url) {
-    const response=await request(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
-    if (!response.ok) throw new Error('Imagery request unavailable');
-    return response.json();
+  async function get(url,stage) {
+    try {
+      const response=await request(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
+      if (!response.ok) throw new Error('HTTP '+response.status);
+      return await response.json();
+    } catch (error) {
+      if (signal?.aborted) throw error;
+      throw Object.assign(new Error('Sentinel-2 '+stage+' unavailable', {cause:error}),{stage});
+    }
   }
-  const result=await get(BASE+'/api/stac/v1/search?'+query);
+  const result=await get(BASE+'/api/stac/v1/search?'+query,'catalog');
+  if (!Array.isArray(result?.features)) throw Object.assign(new Error('Invalid STAC response'),{stage:'catalog'});
   const scene=selectScene(result.features,point,now,frame);
   if (!scene) return null;
-  const data=await get(scene.url);
-  const tile=data.tiles?.find(t=>onProvider(t) && ['{z}','{x}','{y}'].every(piece=>t.includes(piece)));
-  if (!tile) return null;
+  const data=await get(scene.url,'tiles');
+  const tile=(Array.isArray(data?.tiles)?data.tiles:[])
+    .filter(t=>typeof t==='string' && onProvider(t))
+    .map(t=>t.replace(/%7B([xyz])%7D/gi,'{$1}'))
+    .find(t=>new URL(t).pathname.startsWith('/api/data/v1/item/tiles/') &&
+      ['{z}','{x}','{y}'].every(piece=>t.includes(piece)));
+  if (!tile) throw Object.assign(new Error('Invalid TileJSON template'),{stage:'tiles'});
   const maxzoom=Number.isInteger(data.maxzoom) ? Math.min(MAX_ZOOM,data.maxzoom) : MAX_ZOOM;
-  if (maxzoom<MIN_ZOOM) return null;
+  if (maxzoom<MIN_ZOOM) throw Object.assign(new Error('No city tiles at this zoom'),{stage:'tiles'});
   const bounds=scene.bounds || (validBounds(data.bounds) ? data.bounds : undefined);
   return {id:scene.id, date:scene.date, cloud:scene.cloud, tile, maxzoom,bounds};
 }
@@ -106,13 +119,13 @@ export function cityImagery(map, destinations, publish, find=fetchScene) {
     if (map.getLayer(id)) map.removeLayer(id);
     if (map.getSource(id)) map.removeSource(id);
   }
-  function fail(task) {
+  function fail(task,reason='tiles') {
     if (task!==active || task.failed) return;
     reset();
     // Do not retry on every lighting or map style change.
     active={...task, failed:true};
     cache.delete(task.city);
-    publish({city:task.city,status:'fallback'});
+    publish({city:task.city,status:'fallback',reason});
   }
   async function load(task) {
     const {city,id,abort}=task, [[w,s],[e,n]]=destinations[city].bounds;
@@ -123,7 +136,7 @@ export function cityImagery(map, destinations, publish, find=fetchScene) {
       const scene=cached && now-cached.at<900000 ? cached.scene :
         await find([(w+e)/2,(s+n)/2],now,abort.signal,undefined,destinations[city].bounds);
       if (active!==task) return;
-      if (!scene) return fail(task);
+      if (!scene) return fail(task,'empty');
       cache.set(city,{scene,at:now});
       task.scene=scene;
       map.addSource(id,{type:'raster',tiles:[scene.tile],tileSize:256,
@@ -135,7 +148,12 @@ export function cityImagery(map, destinations, publish, find=fetchScene) {
         'raster-fade-duration':220,'raster-resampling':'linear',
         'raster-brightness-min':.035,'raster-contrast':.04
       }},'atlas-streets');
-    } catch { fail(task); }
+    } catch (error) {
+      if(active!==task)return;
+      const reason=error?.stage || (task.scene?'tiles':'catalog');
+      console.warn('Atlas Sentinel-2',reason,error?.cause?.message || error?.message);
+      fail(task,reason);
+    }
   }
   function sync(force=false) {
     const p=enabled && map.getZoom()>=MIN_ZOOM && map.getCenter?.();
@@ -151,7 +169,7 @@ export function cityImagery(map, destinations, publish, find=fetchScene) {
     reset();
     if (force) cache.delete(city);
     const task=active={id:'atlas-sentinel-'+(++serial),city,abort:new AbortController()};
-    task.timer=setTimeout(()=>fail(task),18000);
+    task.timer=setTimeout(()=>fail(task,'timeout'),18000);
     publish({city,status:'loading'});
     load(task);
   }
