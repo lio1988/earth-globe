@@ -82,11 +82,11 @@ export function congestedRoads(features) {
 }
 
 let roads = null;
-export async function loadTraffic({ lang = 'el', ...options } = {}) {
-  roads ??= fetchJSON(new URL('./assets/roads/thessaloniki.json', import.meta.url).href, options)
+export async function loadTraffic({ lang = 'el', base = import.meta.url, ...options } = {}) {
+  roads ??= fetchJSON(new URL('./assets/roads/thessaloniki.json', base).href, options)
     .catch(error => { roads = null; throw error; });
   const [table, payload] = await Promise.all([
-    roads, fetchJSON(new URL('./api/live/traffic/thessaloniki', import.meta.url).href, options),
+    roads, fetchJSON(new URL('./api/live/traffic/thessaloniki', base).href, options),
   ]);
   return { features: joinTraffic(table, payload, lang), fetchedAt: payload.fetchedAt, newest: payload.newest, ...SOURCE };
 }

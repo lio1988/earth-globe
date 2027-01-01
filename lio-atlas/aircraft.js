@@ -34,7 +34,7 @@ export function parseAircraft(payload, lang = 'el') {
   return features;
 }
 
-export async function loadAircraft({ lang = 'el', ...options } = {}) {
-  const payload = await fetchJSON(new URL('./api/live/aircraft/thessaloniki', import.meta.url).href, options);
+export async function loadAircraft({ lang = 'el', base = import.meta.url, ...options } = {}) {
+  const payload = await fetchJSON(new URL('./api/live/aircraft/thessaloniki', base).href, options);
   return { features: parseAircraft(payload, lang), fetchedAt: payload.fetchedAt, ...SOURCE };
 }

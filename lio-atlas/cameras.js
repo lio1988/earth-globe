@@ -26,14 +26,14 @@ const words = (value, limit) => typeof value?.el === 'string' && typeof value?.e
 
 /** Why an entry is not accepted, or an empty string. Shared by the app, the tests and the live check. */
 export function cameraProblem(camera) {
-  if (!ID.test(camera?.id)) return 'id';
+  if (typeof camera?.id !== 'string' || !ID.test(camera.id)) return 'id';
   if (!words(camera.name, 60) || !words(camera.view, 120)) return 'name or view in both languages';
   if (!isValidCoordinates(camera.lon, camera.lat)) return 'coordinates';
   if (camera.heading !== undefined && !(camera.heading >= 0 && camera.heading < 360)) return 'heading';
   if (!camera.operator?.name || !safeUrl(camera.operator.url)) return 'operator name and page';
   const kind = Object.hasOwn(KINDS, camera.embed?.kind) ? KINDS[camera.embed.kind] : null;
   if (!kind) return 'embed kind';
-  if (!kind.id.test(camera.embed.id)) return 'embed id';
+  if (typeof camera.embed.id !== 'string' || !kind.id.test(camera.embed.id)) return 'embed id';
   if (camera.embed.player !== undefined && !['day', 'live'].includes(camera.embed.player)) return 'embed player';
   if (kind.host && (new URL(camera.operator.url).origin !== kind.host || !camera.embed.title)) return 'embed page and title';
   return '';
@@ -61,7 +61,7 @@ export function cameraFeatures(cameras, lang = 'el') {
   });
 }
 
-export async function loadCameras({ lang = 'el', ...options } = {}) {
-  const payload = await fetchJSON(new URL('./assets/cameras/thessaloniki.json', import.meta.url).href, options);
+export async function loadCameras({ lang = 'el', base = import.meta.url, ...options } = {}) {
+  const payload = await fetchJSON(new URL('./assets/cameras/thessaloniki.json', base).href, options);
   return { features: cameraFeatures(parseCameras(payload), lang), fetchedAt: Date.now(), checkedAt: payload.checkedAt };
 }
