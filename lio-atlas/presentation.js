@@ -1,3 +1,4 @@
+import { cityOrtho, ORTHO } from './orthophoto.js';
 import { cityImagery } from './sentinel.js';
 import { nightGeometry, solarPosition } from './solar.js';
 import { createSurface } from './earth-texture.js';
@@ -37,7 +38,8 @@ export function presentationOptions(value = {}) {
     basemap: value.basemap === 'satellite' ? 'satellite' : 'map',
     lighting: ['day', 'night', 'live'].includes(value.lighting) ? value.lighting : 'day',
     atmosphere: value.atmosphere !== false,
-    recent: value.recent !== false
+    recent: value.recent !== false,
+    aerial: value.aerial !== false
   };
 }
 
@@ -60,7 +62,7 @@ export function createPresentation(map, {
   const near=()=>!map.isCanvasGlobe&&map.getZoom()>=NASA_IMAGERY.regionalStart;
   const usingSurface=()=>satellite()&&globalStatus==='ready';
   let closeUp=near();
-  let scene={status:'idle'};
+  let scene={status:'idle'},aerialStatus='idle';
   const surface=makeSurface(map,{day:NASA_IMAGERY.dayURL,night:NASA_IMAGERY.nightURL},regional,event=>{
     if(disposed)return;
     if(event==='ready')globalStatus='ready';
@@ -71,12 +73,13 @@ export function createPresentation(map, {
     notify();
   });
   const state=()=>({
-    ...options,globalStatus,regionalStatus,nightStatus,scene,localViews:surface.ids,
+    ...options,globalStatus,regionalStatus,nightStatus,scene,aerialStatus,localViews:surface.ids,
     imageryStatus:!satellite()?'idle':near()?regionalStatus:globalStatus,
     solarTime:sun?.timestamp??null
   });
   const notify=()=>{if(!disposed)onChange(state())};
   const recent = cityImagery(map,DESTINATIONS,next=>{scene=next;notify()});
+  const aerial=cityOrtho(map,status=>{aerialStatus=status;notify()});
   const clearWait=()=>{clearTimeout(watchdog);watchdog=null};
   const view=(id,on)=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none')};
   function showGround(){
@@ -90,7 +93,7 @@ export function createPresentation(map, {
       layout:{visibility:'none'},paint:{'raster-fade-duration':170,'raster-opacity':fade(0,1),
         'raster-brightness-min':.085,'raster-brightness-max':1,
         'raster-contrast':.075,'raster-saturation':.08,'raster-resampling':'linear'}
-    },recent.layerId || 'atlas-streets');
+    },recent.layerId || (map.getLayer(ORTHO.id)?ORTHO.id:'atlas-streets'));
   }
   function failRegional(){
     clearWait();
@@ -186,14 +189,16 @@ export function createPresentation(map, {
       if(satellite()&&globalStatus==='idle'){
         globalStatus='loading';nightStatus='loading';surface.load();
       }
-      updateSun();synchronize();recent.show(visible&&satellite()&&options.recent);syncTimer();notify();
+      updateSun();synchronize();recent.show(visible&&satellite()&&options.recent);
+      aerial.show(visible&&satellite()&&options.aerial);syncTimer();notify();
     },
     setTheme(next){if(!disposed){theme={...theme,...next};synchronize()}},
     setVisible(value){
       if(disposed||visible===!!value)return;
       visible=!!value;
       if(visible)updateSun();
-      syncRegional();recent.show(visible&&satellite()&&options.recent);showGround();syncTimer();notify();
+      syncRegional();recent.show(visible&&satellite()&&options.recent);
+      aerial.show(visible&&satellite()&&options.aerial);showGround();syncTimer();notify();
     },
     retryImagery(){
       if(disposed)return;
@@ -204,12 +209,13 @@ export function createPresentation(map, {
         if(map.getSource(SATELLITE.id))map.removeSource(SATELLITE.id);
         regionalStatus='idle';hasTiles=false;failures=0;
       }
+      if(aerialStatus==='fallback')aerial.show(visible&&satellite()&&options.aerial,true);
       if(scene.status==='fallback')recent.show(visible&&satellite()&&options.recent,true);
       api.setOptions({basemap:'satellite'});
     },
     destroy(){
       if(disposed)return;
-      disposed=true;clearInterval(timer);clearWait();recent.destroy();surface.destroy();
+      disposed=true;clearInterval(timer);clearWait();recent.destroy();aerial.destroy();surface.destroy();
       map.off('sourcedata',onSource);map.off('error',onError);map.off('zoom',onZoom);
     }
   };

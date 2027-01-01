@@ -1,3 +1,5 @@
+import { ORTHO } from './orthophoto.js';
+
 // North-up Mercator raster overlay for the Canvas renderer. No speculative
 // requests: a tile is queued only while it intersects the visible viewport.
 const CAPACITY = 192;
@@ -16,6 +18,7 @@ function permitted(template) {
   try {
     const url=new URL(template);
     return !url.username && !url.password && (
+      template===ORTHO.tiles ||
       url.origin==='https://tile.openstreetmap.org' ||
       url.origin==='https://tiles.maps.eox.at' ||
       (url.origin==='https://planetarycomputer.microsoft.com' &&
@@ -107,6 +110,18 @@ export function createTiles(redraw, emit) {
           needed.add(key);
           const entry=cache.get(key);
           if (!entry) {
+            // During a zoom keep an already visible parent sharp enough to
+            // navigate until the new detail arrives, without fetching parents.
+            if(id===ORTHO.id){
+              for(let dz=1;dz<=3&&z-dz>=source.minzoom;dz++){
+                const cells=2**dz;
+                const parent=cache.get(id+'/'+(z-dz)+'/'+Math.floor(x/cells)+'/'+Math.floor(y/cells));
+                if(parent?.state!=='loaded')continue;
+                const step=source.tileSize/cells;
+                ctx.drawImage(parent.image,(x%cells)*step,(y%cells)*step,step,step,...rect);
+                break;
+              }
+            }
             if (request) queue.push({...tile,key,id,template});
             continue;
           }
@@ -129,7 +144,7 @@ export function createTiles(redraw, emit) {
       if (!needed.has(key)) discard(key,entry);
     }
     // Interleave base and recent imagery by distance from the map focus.
-    queue.sort((a,b)=>a.distance-b.distance);
+    queue.sort((a,b)=>a.distance-b.distance || Number(b.id===ORTHO.id)-Number(a.id===ORTHO.id));
     for (let i=0;i<count && cache.size<CAPACITY;i++) start(queue[i]);
   }
   function remove(id) {

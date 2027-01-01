@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { canvasCamera } from '../canvas-camera.js';
+import { anchoredView, canvasCamera } from '../canvas-camera.js';
+import { CanvasMap } from '../canvas-map.js';
 import { drawFrame } from '../earth-texture.js';
 
 const home = {lng:20, lat:30};
@@ -67,6 +68,53 @@ test('north-up close-ups match the exact 512-based tile grid and invert linearly
     const {x,y}=tr.screenPointToMercatorCoordinate(p);
     close((x-.5)*360,22.98);
     close(Math.atan(Math.sinh(Math.PI*(1-2*y)))*180/Math.PI,40.68);
+  }
+});
+
+const thessaloniki={lng:22.9484,lat:40.6264};
+test('wheel and double-click zoom keep an off-centre pixel over the same roof at all zoom steps',()=>{
+  for(const dimensions of [basic,{width:1440,height:896,padding:{left:368,right:80,top:14,bottom:88}}]){
+    const initial=canvasCamera({...dimensions,zoom:16.5,center:thessaloniki});
+    const focus={x:dimensions.width*.76,y:dimensions.height*.28};
+    const anchor=initial.screenPointToMercatorCoordinate(focus);
+    for (const zoom of [14.5,16.75,17.4,18,19,20]){
+      const current=canvasCamera({...dimensions,...anchoredView(initial,zoom,focus)});
+      const next=current.screenPointToMercatorCoordinate(focus);
+      assert.equal(current.zoom,Math.min(19,zoom));
+      close(next.x,anchor.x,1e-14);close(next.y,anchor.y,1e-14);
+    }
+  }
+  const globe=canvasCamera(basic);
+  assert.deepEqual(anchoredView(globe,2,{x:0,y:0}),{zoom:2,center:home});
+});
+
+test('pinching and then lifting either finger continues with a one-finger pan without a jump',()=>{
+  // The host can be a scaled preview iframe or sit below a toolbar.
+  for (const remaining of [1,2]){
+    const events={},rect={left:35,top:98,width:195,height:373};
+    const canvas={width:basic.width,height:basic.height,getBoundingClientRect:()=>rect,
+      setPointerCapture(){},addEventListener:(name,fn)=>{events[name]=fn}};
+    const map=Object.assign(Object.create(CanvasMap.prototype),{
+      canvas,globe:true,center:thessaloniki,zoom:15,padding:basic.padding,
+      events:new Map(),redraw(){},stop(){this.moving=false}
+    });
+    map.update();map.controls();
+    const move=(kind,id,x,y)=>events[kind]({pointerId:id,button:0,clientX:rect.left+x/2,clientY:rect.top+y/2});
+    move('pointerdown',1,90,200);move('pointerdown',2,170,200);
+    const initial=map.transform.screenPointToMercatorCoordinate({x:130,y:200});
+    move('pointermove',1,60,220);move('pointermove',2,220,220);
+    const after=map.transform.screenPointToMercatorCoordinate({x:140,y:220});
+    close(map.getZoom(),16);
+    close(initial.x,after.x,1e-14);close(initial.y,after.y,1e-14);
+    events.pointerup({pointerId:3-remaining});
+    assert.ok(map.isMoving());
+    const x=remaining===1?60:220;
+    const beforePan=map.transform.screenPointToMercatorCoordinate({x,y:220});
+    move('pointermove',remaining,x+30,270);
+    const afterPan=map.transform.screenPointToMercatorCoordinate({x:x+30,y:270});
+    close(beforePan.x,afterPan.x,1e-14);close(beforePan.y,afterPan.y,1e-14);
+    events.lostpointercapture({pointerId:remaining});
+    assert.equal(map.isMoving(),false);
   }
 });
 

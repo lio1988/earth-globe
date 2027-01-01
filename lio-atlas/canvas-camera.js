@@ -13,6 +13,26 @@ function mercator({lng, lat}) {
   return {x: .5 + lng/360, y: .5 - Math.asinh(Math.tan(phi))/tau};
 }
 
+// Keep the same ground point under a cursor, or carry it from the previous
+// touch midpoint to the new midpoint. The map centre can be off-screen-centre
+// because the controls reserve more space on the left than on the right.
+export function anchoredView(camera, targetZoom, from, to = from) {
+  const zoom = Math.max(0, Math.min(19, targetZoom));
+  if (camera.isGlobeRendering || camera.zoom < 5 || zoom < 4.2 ||
+      (zoom === camera.zoom && from.x === to.x && from.y === to.y)) {
+    return {zoom, center: camera.center};
+  }
+  const focus = camera.screenPointToMercatorCoordinate(from);
+  const size = 512 * 2**zoom;
+  const x = focus.x - (to.x - camera.centerPoint.x)/size;
+  const y = focus.y - (to.y - camera.centerPoint.y)/size;
+  // The flat map renders a single world. Do not pan to the opposite edge
+  // when a finger reaches the date line.
+  const lng = Math.min(180 - 1e-10, Math.max(-180, (x-.5)*360));
+  const lat = Math.atan(Math.sinh(Math.PI*(1-2*y))) / rad;
+  return {zoom, center: {lng, lat: Math.min(85, Math.max(-85, lat))}};
+}
+
 export function canvasCamera({width, height, center, zoom, padding = {}, globe = true}) {
   const {left = 0, right = 0, top = 0, bottom = 0} = padding;
   const centerPoint = {x: (width + left - right)/2, y: (height + top - bottom)/2};

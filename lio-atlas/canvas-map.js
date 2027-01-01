@@ -1,7 +1,7 @@
 // North-up, portable rendering path for clients without a WebGL context.
 // This implements the subset of camera, layer and event operations used by
 // this app. The NASA renderer, imagery sources and UI remain shared.
-import { canvasCamera } from './canvas-camera.js';
+import { anchoredView, canvasCamera } from './canvas-camera.js';
 import { createTiles } from './canvas-tiles.js';
 import { drawFrame } from './earth-texture.js';
 import { solarAltitude, solarPosition } from './solar.js';
@@ -141,15 +141,16 @@ export class CanvasMap {
   stop(){clearTimeout(this.endTimer);cancelAnimationFrame(this.flight);this.moving=false;}
   flyTo(opts){
     this.stop();
-    const start=this.center,end=point(opts.center||start),z=this.zoom;
+    const camera=this.transform,start=this.center,end=point(opts.center||start),z=this.zoom;
     const delta=wrap(end.lng-start.lng),duration=Math.min(opts.duration??300,650);
-    if(!duration){this.jumpTo(opts);return;}
+    if(!duration){this.jumpTo(opts.anchor?anchoredView(camera,opts.zoom,opts.anchor):opts);return;}
     const startTime=performance.now();
     const step=time=>{
       const t=clamp((time-startTime)/duration,0,1),k=t*t*(3-2*t);
       this.moving=t<1;
-      this.jumpTo({center:[start.lng+delta*k,start.lat+(end.lat-start.lat)*k],
-        zoom:z+((opts.zoom??z)-z)*k,padding:opts.padding});
+      const zoom=z+((opts.zoom??z)-z)*k;
+      this.jumpTo(opts.anchor?anchoredView(camera,zoom,opts.anchor):
+        {center:[start.lng+delta*k,start.lat+(end.lat-start.lat)*k],zoom,padding:opts.padding});
       if(this.moving)this.flight=requestAnimationFrame(step);
     };
     this.flight=requestAnimationFrame(step);
@@ -159,30 +160,45 @@ export class CanvasMap {
   zoomOut(opts){this.flyTo({...opts,zoom:this.zoom-1});}
   controls(){
     const c=this.canvas,contacts=new Map();
-    const distance=()=>{const [a,b]=contacts.values();return a&&b?Math.hypot(a.x-b.x,a.y-b.y):0;};
+    const pixel=e=>{
+      const rect=c.getBoundingClientRect();
+      return {x:(e.clientX-rect.left)*c.width/rect.width,y:(e.clientY-rect.top)*c.height/rect.height};
+    };
+    const pinch=()=>{
+      const [a,b]=contacts.values();
+      return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,distance:Math.hypot(a.x-b.x,a.y-b.y)};
+    };
     const finish=()=>{this.moving=false;this.emit('moveend');this.redraw();};
     let travelled=0;
     c.addEventListener('pointerdown',e=>{
-      if(e.button!==0)return;
-      this.stop();c.setPointerCapture(e.pointerId);
-      contacts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+      if(e.button!==0||contacts.size>=2)return;
+      if(!contacts.size)this.stop();
+      c.setPointerCapture(e.pointerId);
+      contacts.set(e.pointerId,pixel(e));
       travelled=contacts.size>1?10:0;
     });
     c.addEventListener('pointermove',e=>{
       const p=contacts.get(e.pointerId);if(!p)return;
-      const before=distance(),dx=e.clientX-p.x,dy=e.clientY-p.y;
-      p.x=e.clientX;p.y=e.clientY;
+      const before=contacts.size===2?pinch():null, next=pixel(e);
+      const dx=next.x-p.x,dy=next.y-p.y;
+      contacts.set(e.pointerId,next);
       travelled+=Math.hypot(dx,dy);if(travelled<3)return;
       this.moving=true;
-      if(contacts.size>1){
-        if(before&&distance())this.jumpTo({zoom:this.zoom+Math.log2(distance()/before)});
+      if(before){
+        const after=pinch();
+        if(before.distance&&after.distance){
+          const zoom=this.zoom+Math.log2(after.distance/before.distance);
+          this.jumpTo(anchoredView(this.transform,zoom,before,after));
+        }
         return;
       }
+      if(this.zoom>=5){this.jumpTo(anchoredView(this.transform,this.zoom,p,next));return;}
       const {lng,lat}=this.center,scale=360/this.transform.worldSize;
       this.jumpTo({center:[lng-dx*scale,lat+dy*scale*Math.cos(lat*Math.PI/180)]});
     });
     const up=e=>{if(contacts.delete(e.pointerId)&&!contacts.size)finish();};
     c.addEventListener('pointerup',up);c.addEventListener('pointercancel',up);
+    c.addEventListener('lostpointercapture',up);
     c.addEventListener('click',e=>{
       if(travelled>5)return;
       const hit=this.hits?.find(p=>Math.hypot(e.offsetX-p.x,e.offsetY-p.y)<=p.r+6);
@@ -191,9 +207,16 @@ export class CanvasMap {
     });
     c.addEventListener('wheel',e=>{
       e.preventDefault();this.stop();this.moving=true;
-      this.jumpTo({zoom:this.zoom-clamp(e.deltaY*(e.deltaMode?16:1)*.003,-1,1)});
+      const zoom=this.zoom-clamp(e.deltaY*(e.deltaMode?16:1)*.003,-1,1);
+      this.jumpTo(anchoredView(this.transform,zoom,pixel(e)));
       this.endTimer=setTimeout(finish,140);
     },{passive:false});
+    c.addEventListener('dblclick',e=>{
+      if(this.zoom<5||travelled>5)return;
+      e.preventDefault();
+      const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      this.flyTo({anchor:pixel(e),zoom:clamp(this.zoom+(e.shiftKey?-1:1),0,19),duration:reduced?0:240});
+    });
     c.addEventListener('keydown',e=>{
       const dir={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowDown:[0,-1],ArrowUp:[0,1]}[e.key];
       if(dir){e.preventDefault();this.stop();const k=22000/this.transform.worldSize;

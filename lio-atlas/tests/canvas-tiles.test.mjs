@@ -125,3 +125,17 @@ test('dragging can draw cached tiles while deferring new requests until the view
   h.paint(moved,layers);
   assert.equal(h.images.length,2);
 });
+
+import {ORTHO} from '../orthophoto.js';
+test('White Tower native z19 uses the exact Cadastre URL in row/column order with no colour filters',t=>{
+  const h=harness(t), map=new Map([[ORTHO.id,{tiles:[ORTHO.tiles],minzoom:14,maxzoom:19,tileSize:256,bounds:ORTHO.bounds}]]);
+  const tr=view(18,295565/2**19,197288/2**19);
+  const layers=[raster(ORTHO.id)];
+  h.paint(tr,layers,map);
+  assert.equal(h.images.length,1);
+  assert.match(h.images[0].url,/Greece_Basemap_v2\/MapServer\/tile\/19\/197288\/295565$/);
+  h.images[0].onload();h.paint(tr,layers,map);assert.equal(h.draws[0].filter,'none');
+  h.tiles.remove(ORTHO.id);
+  map.get(ORTHO.id).tiles=[ORTHO.tiles.replace('Greece_Basemap_v2','other')];
+  h.paint(tr,layers,map);assert.equal(h.images.length,1);
+});

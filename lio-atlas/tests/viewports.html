@@ -43,6 +43,11 @@
       <button data-size="360x740" aria-pressed="false">360×740</button>
       <button data-size="1366x910" aria-pressed="false">1366×910</button>
     </div>
+    <div role="group" aria-label="Προβολή">
+      <button data-location="" aria-pressed="true">Γη</button>
+      <button data-location="22.9500,40.6300,10.0" aria-pressed="false">Πόλη</button>
+      <button data-location="22.94838,40.62636,18" aria-pressed="false">Πύργος</button>
+    </div>
     <div role="group" aria-label="Φωτισμός">
       <button data-light="day" aria-pressed="true">Ημέρα</button>
       <button data-light="night" aria-pressed="false">Νύχτα</button>
@@ -63,7 +68,9 @@
       const frame = document.createElement('iframe');
       [frame.width, frame.height] = size.split('x');
       frame.title = 'Lio Atlas · ' + size + ' · ' + mode.textContent;
-      frame.src = '../index.html#layers=&basemap=satellite&lighting=' + mode.dataset.light + '&projection=globe';
+      const view = document.querySelector('[data-location][aria-pressed=true]').dataset.location;
+      frame.src = '../index.html#layers=&basemap=satellite&lighting=' + mode.dataset.light +
+        '&projection=globe&aerial=1&recent=1' + (view ? '&view=' + view : '');
       // The app reads its initial presentation from the fragment on startup.
       stage.replaceChildren(frame);
       fit();

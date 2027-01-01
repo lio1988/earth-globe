@@ -394,3 +394,31 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
 .canvas-popup button{float:right;border:none;font-size:20px;line-height:1;background:transparent}
 .clean-view :is(.canvas-pin,.canvas-popup){display:none}
 @media(max-width:760px){.canvas-credits{bottom:8px;right:10px}}
+
+/* Thessaloniki close-ups stay separate from the time and layer controls. */
+.city-places,#ortho-credit{position:absolute;z-index:2;backdrop-filter:blur(16px);box-shadow:0 3px 14px #02112429}
+.city-places{display:flex;align-items:center;gap:3px;top:21px;left:370px;background:var(--surface);border:1px solid var(--line);border-radius:24px;padding:4px}
+.city-places button,#city-places-title{display:inline-flex;align-items:center;justify-content:center;gap:5px;font-size:12px;line-height:1.2;white-space:nowrap;min-height:34px;padding:0 12px;border:0;border-radius:20px}
+#city-places-title{color:var(--accent);font-weight:600}
+#city-places-title .icon{width:15px;height:15px}
+.city-places button{background:transparent;color:var(--ink)}
+.city-places button[aria-pressed=true],.city-places button:hover{background:var(--accent-soft);color:var(--accent)}
+.clean-view .city-places,.city-places[hidden],#ortho-credit[hidden],#aerial-row[hidden]{display:none}
+#ortho-credit{font-size:10px;line-height:1.35;bottom:8px;left:50%;transform:translateX(-50%);white-space:nowrap;text-decoration:none;background:#071725e8;color:#f1faff;padding:4px 9px;border-radius:7px}
+#ortho-credit:hover{text-decoration:underline}
+@media(min-width:761px){
+  body:not(.clean-view) #ortho-credit{left:calc(50% + 140px)}
+  body:has(#ortho-credit:not([hidden])) .timeline{bottom:38px}
+  body:has(#ortho-credit:not([hidden])) .view-caption{bottom:91px}
+}
+@media(max-width:1050px){.city-places{left:343px}}
+@media(max-width:865px){
+  #city-places-title{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;padding:0}
+  .city-places button{padding-inline:9px}
+}
+@media(max-width:760px){
+  .city-places{top:61px;left:12px;gap:0;max-width:calc(100% - 77px);padding:3px}
+  .city-places button{padding-inline:clamp(4px,2.4vw,14px);font-size:clamp(10px,3vw,12px);min-height:36px}
+  #ortho-credit{font-size:clamp(8px,2.5vw,10px);left:calc(50% - 16px);bottom:9px}
+}
+@media(max-width:360px){.city-places button{padding-inline:4px}}

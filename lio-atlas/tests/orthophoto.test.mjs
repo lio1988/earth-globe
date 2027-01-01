@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { ORTHO, LANDMARKS, cityOrtho, inThessaloniki } from '../orthophoto.js';
+import { cityImagery } from '../sentinel.js';
+import { DESTINATIONS } from '../presentation.js';
+
+const position=([lng,lat])=>({lng,lat});
+const tower=position(LANDMARKS.tower);
+const athens={lng:23.73,lat:37.99};
+function fixture(t) {
+  t.mock.timers.enable({apis:['setTimeout']});
+  const changes=[],listeners=new Map(),layers=['atlas-satellite','atlas-streets','atlas-night','atlas-quakes'],sources=new Map();
+  const map={
+    center:tower,zoom:18,layers,sources,
+    getCenter(){return this.center},getZoom(){return this.zoom},
+    getSource:k=>sources.get(k),addSource(k,v){assert.ok(!sources.has(k));sources.set(k,v)},
+    removeSource:k=>sources.delete(k),getLayer:k=>layers.find(id=>id===k),
+    addLayer(layer,before){const n=layers.indexOf(before);assert.ok(n>=0);layers.splice(n,0,layer.id)},
+    removeLayer:k=>layers.splice(layers.indexOf(k),1),
+    on(type,fn){if(!listeners.has(type))listeners.set(type,new Set());listeners.get(type).add(fn)},
+    off(type,fn){listeners.get(type)?.delete(fn)},
+    emit(type,data){for(const fn of listeners.get(type)||[])fn(data)}
+  };
+  const control=cityOrtho(map,s=>changes.push(s));
+  t.after(()=>control.destroy());
+  const tile=(state,dx=0)=>map.emit(state==='loaded'?'sourcedata':'error',{
+    sourceId:ORTHO.id,tile:{state,tileID:{canonical:{z:19,x:295565+dx,y:197288}}}
+  });
+  return {control,map,tile,changes};
+}
+test('aerial imagery is opt-in by area, style, and zoom, and released when leaving',t=>{
+  for(const coords of Object.values(LANDMARKS))assert.ok(inThessaloniki(position(coords)));
+  const {control,map,changes}=fixture(t);
+  control.show(false);assert.equal(map.sources.size,0);
+  map.center=athens;control.show(true);assert.equal(map.sources.size,0);
+  map.center=tower;map.zoom=12.99;map.emit('moveend');assert.equal(map.sources.size,0);
+  map.zoom=13;map.emit('moveend');
+  const src=map.getSource(ORTHO.id);
+  assert.equal(src.maxzoom,19);assert.equal(src.tileSize,256);
+  assert.match(src.attribution,/ΕΛΛΗΝΙΚΟ ΚΤΗΜΑΤΟΛΟΓΙΟ/);
+  assert.equal(changes.at(-1),'loading');
+  assert.deepEqual(map.layers,['atlas-satellite',ORTHO.id,'atlas-streets','atlas-night','atlas-quakes']);
+  map.zoom=11;map.emit('zoom');assert.equal(map.sources.size,0);assert.equal(changes.at(-1),'idle');
+  map.zoom=18;map.emit('moveend');map.center=athens;map.emit('moveend');
+  assert.ok(!map.getLayer(ORTHO.id));assert.equal(map.sources.size,0);
+});
+test('only the focus tile confirms detail and stale tiles cannot set the new view ready',t=>{
+  const {control,map,tile,changes}=fixture(t);
+  control.show(true);tile('loaded',3);tile('error',2);assert.equal(changes.at(-1),'loading');
+  tile('loaded');assert.equal(changes.at(-1),'ready');
+  map.center=position(LANDMARKS.rotunda);map.emit('moveend');tile('loaded');assert.equal(changes.at(-1),'loading');
+  map.center=tower;map.emit('moveend');assert.equal(changes.at(-1),'ready');
+  control.show(false);tile('loaded');assert.equal(changes.at(-1),'idle');
+});
+test('a failed or slow aerial request keeps underlying imagery and allows a retry',t=>{
+  const {control,map,tile,changes}=fixture(t);
+  control.show(true);tile('error');assert.equal(changes.at(-1),'fallback');
+  control.show(true,true);assert.equal(changes.at(-1),'loading');
+  t.mock.timers.tick(16500);assert.equal(changes.at(-1),'fallback');
+  control.show(true,true);tile('loaded');assert.equal(changes.at(-1),'ready');
+  control.destroy();tile('error');
+  assert.deepEqual(map.layers,['atlas-satellite','atlas-streets','atlas-night','atlas-quakes']);
+});
+test('late Sentinel images appear below the aerial layer and above EOX',async t=>{
+  const {control,map}=fixture(t);
+  control.show(true);
+  const recent=cityImagery(map,DESTINATIONS,()=>{},async()=>({
+    id:'sample',date:Date.now(),cloud:1,maxzoom:14,tile:'test'
+  }));
+  t.after(()=>recent.destroy());
+  recent.show(true);await Promise.resolve();
+  assert.deepEqual(map.layers.slice(0,4),['atlas-satellite',recent.layerId,ORTHO.id,'atlas-streets']);
+  control.show(false);assert.ok(map.getLayer(recent.layerId));
+});

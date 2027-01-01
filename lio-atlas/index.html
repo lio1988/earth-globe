@@ -42,7 +42,7 @@
 
   <a class="skip-link" href="#workspace" data-i18n="skip">Μετάβαση στα εργαλεία</a>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Lio Atlas home"><span class="brand-mark"><svg class="icon"><use href="#i-globe"/></svg></span><span class="brand-word">LIO<span>ATLAS</span></span><span class="brand-rule"></span><span class="brand-caption" >1.4</span></a>
+    <a class="brand" href="./" aria-label="Lio Atlas home"><span class="brand-mark"><svg class="icon"><use href="#i-globe"/></svg></span><span class="brand-word">LIO<span>ATLAS</span></span><span class="brand-rule"></span><span class="brand-caption" >1.5</span></a>
     <div class="destination-shortcuts map-shortcuts" role="group" aria-labelledby="map-shortcuts-label">
       <span id="map-shortcuts-label" class="sr-only" data-i18n="quickDestinations">Γρήγορες μεταβάσεις</span>
       <button id="quick-world" type="button" data-i18n="worldShort" aria-pressed="true">Κόσμος</button>
@@ -68,6 +68,14 @@
 
     <canvas id="atlas-text" aria-hidden="true"></canvas>
     <div class="view-location" aria-live="polite" id="view-location" hidden></div>
+
+    <div id="city-places" class="city-places" role="group" aria-labelledby="city-places-title" hidden>
+      <span id="city-places-title"><svg class="icon"><use href="#i-pin"/></svg><span data-i18n="cityZoom">Κοντινά</span></span>
+      <button type="button" data-place="tower" data-i18n="tower" aria-pressed="false">Λευκός Πύργος</button>
+      <button type="button" data-place="square" data-i18n="square" aria-pressed="false">Αριστοτέλους</button>
+      <button type="button" data-place="rotunda" data-i18n="rotunda" aria-pressed="false">Ροτόντα</button>
+    </div>
+    <a id="ortho-credit" href="https://www.ktimatologio.gr/e-services/22" rel="noopener noreferrer" target="_blank" hidden>Πηγή δεδομένων: Ν.Π.Δ.Δ. ΕΛΛΗΝΙΚΟ ΚΤΗΜΑΤΟΛΟΓΙΟ</a>
 
     <aside class="panel" id="panel" aria-label="Εργαλεία εξερεύνησης">
       <div class="panel-mobile-handle"></div>
@@ -106,6 +114,7 @@
               <option value="live" data-i18n="lightingLive">Μέρα / νύχτα τώρα</option>
             </select>
           </div>
+          <label class="appearance-row" id="aerial-row" hidden><span><svg class="icon"><use href="#i-layers"/></svg><span data-i18n="aerial">Αεροφωτογραφία</span></span><input type="checkbox" id="aerial-toggle" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
           <label class="appearance-row" id="recent-row"><span><svg class="icon"><use href="#i-satellite"/></svg><span data-i18n="recent">Πρόσφατες λήψεις πόλεων</span></span><input type="checkbox" id="recent-toggle" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
     <div class="appearance-status" id="appearance-status" hidden>
       <p id="imagery-note" hidden></p>

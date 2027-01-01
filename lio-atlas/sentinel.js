@@ -1,3 +1,5 @@
+import { ORTHO } from './orthophoto.js';
+
 // Look up low-cloud visual scenes only at settled city views. EOX remains
 // underneath the entire time, including at the edges of a Sentinel footprint.
 const BASE = 'https://planetarycomputer.microsoft.com';
@@ -140,7 +142,7 @@ export function cityImagery(map, destinations, publish, find=fetchScene) {
       map.addLayer({id,type:'raster',source:id,minzoom:MIN_ZOOM,paint:{
         'raster-fade-duration':220,'raster-resampling':'linear',
         'raster-brightness-min':.035,'raster-contrast':.04
-      }},'atlas-streets');
+      }},map.getLayer(ORTHO.id)?ORTHO.id:'atlas-streets');
     } catch (error) {
       if(active!==task)return;
       const reason=error?.stage || (task.scene?'tiles':'catalog');
