@@ -355,7 +355,7 @@ function applyTheme() {
   presenter?.setTheme({dark,projection,labels:false});drawText();syncCity();
 }
 // Up close in Thessaloniki the aerial photograph shows the real roofs: boxes would cover them.
-const photoShown=()=>mapReady&&appearance.basemap==='satellite'&&appearance.aerial&&appearanceState.aerialStatus!=='fallback'
+const photoShown=()=>mapReady&&appearance.basemap==='satellite'&&appearance.aerial&&!['fallback','timeout'].includes(appearanceState.aerialStatus)
   &&map.getZoom()>=ORTHO.start&&inThessaloniki(map.getCenter());
 function syncCity() {
   const photo=photoShown(),reason=mapReady&&!cityMap?'buildingsNeedWebGL':photo?'buildingsOnMap':'';
@@ -1111,7 +1111,8 @@ function attachControls() {
   $('buildings-toggle').checked=buildings;$('buildings-toggle').addEventListener('change',e=>{buildings=e.target.checked;syncCity();persist();});
   $('city-live').addEventListener('click',()=>watchView('city'));
   $('open-wall').addEventListener('click',()=>{if(mobile.matches)closePanel();cameraViewer.openWall();});
-  for(const [button,id] of [['list-cameras','cameras'],['list-places','places']])$(button).addEventListener('click',()=>{$('activity-filter').value=id;renderActivity();openPanel('activity');});
+  // The list may not have been drawn yet: first its choices, then the choice.
+  for(const [button,id] of [['list-cameras','cameras'],['list-places','places']])$(button).addEventListener('click',()=>{renderActivity();$('activity-filter').value=id;renderActivity();openPanel('activity');});
   $('labels-toggle').checked=labels;$('labels-toggle').addEventListener('change',e=>{labels=e.target.checked;applyTheme();persist();});
   $('time-filter').value=String(hours);$('time-filter').addEventListener('change',e=>{hours=Number(e.target.value);updateMapSource(feeds.get('quakes'));renderActivity();renderWatch();persist();writeHash();});
   $('home-tool').addEventListener('click',()=>{if(mapReady){if(mobile.matches)closePanel();if(projection!=='globe')setProjection('globe');placeMarker?.remove();activePopup?.remove();weatherSequence++;$('weather-card').hidden=true;moveMap({center:[20,30],zoom:overviewZoom(),bearing:0,pitch:0},1350);}});
