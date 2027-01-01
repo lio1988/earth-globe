@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Aristotelous · footprint check</title>
+<style>body{font:15px system-ui;color:#122535;margin:2rem}th,td{text-align:left;padding:.4rem;border-bottom:1px solid #ccc}th{background:#e8f4f4}table{border-collapse:collapse}</style>
+<h1>Aristotelous · footprint check</h1>
+<p>Metres relative to the plaza POI. Across / inland axes rotated 28.4° from north. Heights are rendering estimates.</p>
+<p><a href="https://openfreemap.org/">OpenFreeMap</a> · OpenMapTiles · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> (ODbL)</p>
+<table><thead><tr><th>Tile ID</th><th>Height</th><th>Base</th><th>Exterior vertices (across, inland)</th></tr></thead><tbody></tbody></table>
+<output>Loading…</output>
+<script type="module">
+import {sites,rad} from '../street/geo.js';
+import {vectors} from '../street/vector.js';
+const c=Math.cos(28.4*rad),s=Math.sin(28.4*rad);
+const local=([x,y])=>[c*x-s*y,s*x+c*y];
+const output=document.querySelector('output');
+try{
+  const {items,partial}=await vectors(sites.square,AbortSignal.timeout(15000));
+  const table=document.querySelector('tbody');
+  for(const item of items){
+    if(item.name!=='building'||item.props.hide_3d)continue;
+    const ring=item.rings[0].map(local);
+    if(!ring.some(([u,v])=>Math.abs(u)<58&&v>0&&v<103))continue;
+    const row=table.insertRow();
+    for(const text of [item.id,item.props.render_height,item.props.render_min_height||0,ring.map(p=>p.map(x=>x.toFixed(1)).join(',')).join(' ')])row.insertCell().textContent=text;
+  }
+  output.textContent=table.rows.length+' outlines'+(partial?' (partial)':'');
+}catch(error){output.textContent=error.message}
+</script></html>
