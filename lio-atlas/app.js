@@ -700,6 +700,9 @@ function renderActivityList() {
     option.value=f?.id||'';filter.append(option);
   }
   filter.value=choice;
+  // A list of cameras, roads or places is not a list of recent events.
+  const only=feeds.get(choice);
+  $('activity-panel').querySelector('h2').textContent=only?.city?feedLabel(only):t('latestActivity');
   const entries=active.filter(f=>!choice||f.id===choice).flatMap(feed=>listed(feed).map(feature=>({feed,feature})));
   // The city sources keep their own order: cameras, worst roads first, aircraft, best known places.
   entries.sort((a,b)=>Number(Boolean(b.feed.city))-Number(Boolean(a.feed.city))||(a.feed.city?0:(b.feature.properties?.time||0)-(a.feature.properties?.time||0)));
