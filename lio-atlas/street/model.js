@@ -26,6 +26,7 @@ export function roofSlices(rings,emit){
   }
 }
 export function geometry(site,items,relief){
+  const roofs=random(49);
   const ground=relief.ground,r=random(125),faces=[],walls=[],shapes=[],trees=[];
   const base=ground(0,0),fronts={};
   function face(tex,p,q,s,t,light=1,width=1,height=1){
@@ -198,7 +199,8 @@ export function geometry(site,items,relief){
         }
       }
     }
-    roofSlices(f.rings,points=>face('roof',...points.map(p=>[...p,roof]),1.04));
+    const light=site===sites.square?.84+.23*roofs():1.04;
+    roofSlices(f.rings,points=>face('roof',...points.map(p=>[...p,roof]),light));
     if(site===sites.square&&h>12&&dist<210){
       // Low parapets and indicative roof stair enclosures, kept off courtyard openings.
       const ring=f.rings[0];
@@ -209,8 +211,10 @@ export function geometry(site,items,relief){
       }
       const clear=(u,v)=>inside(u,v,ring)&&!f.rings.slice(1).some(r=>inside(u,v,r));
       if(!special&&[[0,0],[3,2],[3,-2],[-3,2],[-3,-2]].every(([u,v])=>clear(x+u,y+v))){
-        box(x,y,roof,4.7,3.3,1.85,-.65,'plaster');
-        box(x,y,roof+1.85,4.99,3.65,.18,-.65,'trim');
+        const width=2.7+roofs()*2,height=.9+roofs()*1.7;
+        box(x,y,roof,width,3.3,height,-.65,'plaster');
+        box(x,y,roof+height,width+.3,3.65,.18,-.65,'trim');
+        if(roofs()<.65&&clear(x+5,y)&&clear(x+4,y-2))box(x+4,y-1,roof,1.85,1.6,.79,-.65,'roof');
       }
     }
   }

@@ -235,7 +235,7 @@ export function overview(aspect=1.5){
   const portrait=aspect<.75;
   const [x,y]=plaza(portrait?-14:-37,-106);
   const [tx,ty]=plaza(0,14);
-  return {x,y,heading:Math.atan2(tx-x,ty-y)/rad,pitch:portrait?-34:-32,eye:65};
+  return {x,y,heading:Math.atan2(tx-x,ty-y)/rad,pitch:portrait?-25:-24,eye:65};
 }
 // Interpretive plan. No pixels from the oblique reference are used as map data.
 export function gardens(g){

@@ -20,7 +20,7 @@ export function nearClip(points,near=.16){
 const rgb=(r,g,b)=>0xff000000|(b<<16)|(g<<8)|r;
 export function renderer(canvas){
   const ctx=canvas.getContext('2d',{alpha:false});
-  let color,depth,image,width,height;
+  let color,depth,image,width,height,highView=0;
   function resize(w,h){
     if(w===width&&h===height&&canvas.width===w&&canvas.height===h)return;
     width=canvas.width=w;height=canvas.height=h;
@@ -66,7 +66,8 @@ export function renderer(canvas){
         if(mat.cutout&&(packed>>>24)<124)continue;
         depth[d]=z;
         const red=packed&255,green=(packed>>>8)&255,blue=(packed>>>16)&255;
-        const fog=min(.95,max(0,(dist-24)*.00355));
+        // Keep the curved fronts distinct from the distant city at the 65 m viewpoint.
+        const fog=min(.95,max(0,(dist-24)*(.00355-.00235*highView))+max(0,dist-225)*.006*highView);
         let coeff=light;
         if(land&&dist<70){
           const grid=px*.41,row=py*.57;
@@ -103,6 +104,7 @@ export function renderer(canvas){
     const k=height*.5/tan(cam.fov*rad*.5),sy=sin(cam.heading*rad),cy=cos(cam.heading*rad);
     const sp=sin(cam.pitch*rad),cp=cos(cam.pitch*rad),level=ground(cam.x,cam.y)+cam.eye;
     const cx=width/2,cy0=height/2;
+    highView=clamp((cam.eye-25)/40,0,1);
     depth.fill(0);
     for(let j=0;j<height;j++){
       const alt=clamp(sp+(cy0-j)*cp/k,0,1),v=Math.sqrt(alt);
