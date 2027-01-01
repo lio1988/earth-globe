@@ -1,3 +1,4 @@
+import { cityImagery } from './sentinel.js';
 import { nightGeometry, solarPosition } from './solar.js';
 import { createSurface } from './earth-texture.js';
 
@@ -27,6 +28,7 @@ export const SATELLITE = Object.freeze({
 export const DESTINATIONS = Object.freeze({
   greece: { bounds: [[19.25, 34.65], [29.75, 41.85]], maxZoom: 6.4 },
   crete: { bounds: [[23.42, 34.76], [26.56, 35.76]], maxZoom: 8.6 },
+  thessaloniki: { bounds: [[22.84, 40.55], [23.06, 40.71]], maxZoom: 12.5 },
   athens: { bounds: [[23.61, 37.90], [23.88, 38.09]], maxZoom: 12.5 }
 });
 
@@ -34,7 +36,8 @@ export function presentationOptions(value = {}) {
   return {
     basemap: value.basemap === 'satellite' ? 'satellite' : 'map',
     lighting: ['day', 'night', 'live'].includes(value.lighting) ? value.lighting : 'day',
-    atmosphere: value.atmosphere !== false
+    atmosphere: value.atmosphere !== false,
+    recent: value.recent !== false
   };
 }
 
@@ -57,6 +60,7 @@ export function createPresentation(map, {
   const near=()=>map.getZoom()>=NASA_IMAGERY.regionalStart;
   const usingSurface=()=>satellite()&&globalStatus==='ready';
   let closeUp=near();
+  let scene={status:'idle'};
   const surface=makeSurface(map,{day:NASA_IMAGERY.dayURL,night:NASA_IMAGERY.nightURL},regional,event=>{
     if(disposed)return;
     if(event==='ready')globalStatus='ready';
@@ -67,11 +71,12 @@ export function createPresentation(map, {
     notify();
   });
   const state=()=>({
-    ...options,globalStatus,regionalStatus,nightStatus,localViews:surface.ids,
+    ...options,globalStatus,regionalStatus,nightStatus,scene,localViews:surface.ids,
     imageryStatus:!satellite()?'idle':near()?regionalStatus:globalStatus,
     solarTime:sun?.timestamp??null
   });
   const notify=()=>{if(!disposed)onChange(state())};
+  const recent = cityImagery(map,DESTINATIONS,next=>{scene=next;notify()});
   const clearWait=()=>{clearTimeout(watchdog);watchdog=null};
   const view=(id,on)=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none')};
   function showGround(){
@@ -85,7 +90,7 @@ export function createPresentation(map, {
       layout:{visibility:'none'},paint:{'raster-fade-duration':170,'raster-opacity':fade(0,1),
         'raster-brightness-min':.085,'raster-brightness-max':1,
         'raster-contrast':.075,'raster-saturation':.08,'raster-resampling':'linear'}
-    },'atlas-streets');
+    },recent.layerId || 'atlas-streets');
   }
   function failRegional(){
     clearWait();
@@ -181,14 +186,14 @@ export function createPresentation(map, {
       if(satellite()&&globalStatus==='idle'){
         globalStatus='loading';nightStatus='loading';surface.load();
       }
-      updateSun();synchronize();syncTimer();notify();
+      updateSun();synchronize();recent.show(visible&&satellite()&&options.recent);syncTimer();notify();
     },
     setTheme(next){if(!disposed){theme={...theme,...next};synchronize()}},
     setVisible(value){
       if(disposed||visible===!!value)return;
       visible=!!value;
       if(visible)updateSun();
-      syncRegional();showGround();syncTimer();notify();
+      syncRegional();recent.show(visible&&satellite()&&options.recent);showGround();syncTimer();notify();
     },
     retryImagery(){
       if(disposed)return;
@@ -199,11 +204,12 @@ export function createPresentation(map, {
         if(map.getSource(SATELLITE.id))map.removeSource(SATELLITE.id);
         regionalStatus='idle';hasTiles=false;failures=0;
       }
+      if(scene.status==='fallback')recent.show(visible&&satellite()&&options.recent,true);
       api.setOptions({basemap:'satellite'});
     },
     destroy(){
       if(disposed)return;
-      disposed=true;clearInterval(timer);clearWait();surface.destroy();
+      disposed=true;clearInterval(timer);clearWait();recent.destroy();surface.destroy();
       map.off('sourcedata',onSource);map.off('error',onError);map.off('zoom',onZoom);
     }
   };

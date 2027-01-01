@@ -170,8 +170,8 @@ body{font-size:14px}
 .destination-shortcuts button{min-height:42px;padding:9px 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface-solid);color:var(--ink);font-size:12px;line-height:1.3;white-space:nowrap}
 .destination-shortcuts button:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
 .destination-shortcuts button:focus-visible{outline-offset:3px}
-.panel-shortcuts{flex-wrap:wrap;margin-top:17px;margin-bottom:16px}
-.panel-shortcuts button{flex:1;padding-left:9px;padding-right:9px;background:var(--soft)}
+.panel-shortcuts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin-top:17px;margin-bottom:16px}
+.panel-shortcuts button{padding-inline:7px;background:var(--soft);white-space:normal;overflow-wrap:anywhere}
 .map-shortcuts{position:absolute;top:24px;right:91px;z-index:3;max-width:calc(100% - 470px)}
 .map-shortcuts button{box-shadow:var(--shadow);backdrop-filter:blur(12px)}
 .appearance-status{position:absolute;top:80px;right:91px;z-index:3;max-width:min(330px,calc(100% - 470px));padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);backdrop-filter:blur(14px);font-size:11px;line-height:1.6;overflow-wrap:anywhere;pointer-events:none}
@@ -255,7 +255,11 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
 .topbar .map-shortcuts button{font-size:13px;font-weight:500;line-height:1;padding:10px 15px;min-height:36px;box-shadow:none;border:0;background:transparent;color:var(--muted);backdrop-filter:none}
 .topbar .map-shortcuts button:hover{color:var(--ink);background:var(--soft)}
 .topbar .map-shortcuts button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
-@media(min-width:1210px){.topbar .map-shortcuts{position:absolute;top:14px;left:50%;transform:translateX(-50%)}}
+@media(min-width:1320px){.topbar .map-shortcuts{position:absolute;top:14px;left:50%;transform:translateX(-50%)}}
+@media(min-width:1051px) and (max-width:1180px){
+  .topbar .brand-rule,.topbar .brand-caption{display:none}
+  .topbar .map-shortcuts button{padding-inline:10px}
+}
 @media(min-width:761px){
   body .workspace .panel{top:22px;left:22px;width:328px;max-height:calc(100% - 44px);border-radius:16px}
   .panel-topline{display:none}
@@ -321,8 +325,13 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
   .topbar{height:98px;padding:0 12px 44px;gap:3px}
   .workspace{height:calc(100dvh - 98px)}
   .topbar .brand-word{font-size:15px}
-  .topbar .map-shortcuts{position:absolute;top:auto;bottom:6px;left:8px;right:8px;justify-content:center;gap:3px}
-  .topbar .map-shortcuts button{padding:10px clamp(8px,3vw,16px);min-height:34px;font-size:12px}
+  /* The shortcuts stay in a dedicated header row above the globe. At
+     enlarged text sizes only this row scrolls, with both ends reachable. */
+  .topbar .map-shortcuts{position:absolute;top:auto;bottom:2px;left:6px;right:6px;gap:2px;overflow-x:auto;scrollbar-width:thin;padding:4px 0}
+  .topbar .map-shortcuts button{flex:0 0 auto;padding:10px clamp(4px,5vw - 12px,16px);min-height:38px;font-size:12px}
+  .topbar .map-shortcuts button:first-of-type{margin-inline-start:auto}
+  .topbar .map-shortcuts button:last-of-type{margin-inline-end:auto}
+  .topbar .map-shortcuts button:focus-visible{outline-offset:-2px}
   .header-actions{gap:0}
   .header-actions .icon-button,.header-actions .language-button{width:32px;height:36px}
   .header-actions .view-focus{font-size:11px;min-height:34px;padding:6px 9px;margin:0 1px}
@@ -345,7 +354,7 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
   .header-actions .view-focus{padding-inline:6px}
   .topbar .brand-word{font-size:11px;letter-spacing:.5px}
   .topbar .brand-word span{letter-spacing:1px}
-  .topbar .map-shortcuts button{font-size:11px;padding-inline:8px}
+  .topbar .map-shortcuts button{font-size:11px;padding-inline:4px}
 }
 @media(max-height:500px){
   .map-tools{gap:2px}
@@ -356,3 +365,17 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 @media (max-width:760px){.topbar .brand-mark{display:grid}.header-actions .view-focus{margin-right:4px}.panel .appearance-setting{margin-top:7px}}
+
+/* Monitoring controls occupy the panel, leaving the globe unobstructed. */
+.watch-head,.watch-filter{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#watch-events{display:flex;align-items:center;gap:4px;padding:5px 0;color:var(--accent);border:0;background:transparent;font-size:12px}
+#watch-events .icon{width:15px;height:15px}
+.watch-modes{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin:9px 0 10px}
+.watch-modes button{min-width:0;background:var(--soft);border:1px solid var(--line);border-radius:9px;display:grid;justify-items:center;gap:6px;padding:10px 0;font:inherit;font-size:11px;color:var(--muted)}
+.watch-modes button[aria-pressed=true],.watch-modes button:hover{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
+.watch-modes .icon{width:18px;height:18px}
+.watch-caption{font-size:11px;color:var(--muted);line-height:1.55;margin:5px 0 14px}
+.watch-filter{margin-bottom:13px;font-size:12px}
+.watch-filter select{width:70%;color:var(--ink);background:var(--soft);border:1px solid var(--line);padding:8px;border-radius:8px}
+.layer-icon.wind,.layer-icon.rain,.layer-icon.waves{color:var(--accent);background:var(--accent-soft)}
+.dark .layer-icon.rain,.dark .layer-icon.waves{color:#8acbfe;background:#16314a}

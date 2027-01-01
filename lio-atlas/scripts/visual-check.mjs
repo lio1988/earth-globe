@@ -66,6 +66,12 @@ try{
         return mean;
       };
       const day=await capture('day');
+      if(mobile){
+        const header=await page.locator('.topbar').boundingBox();
+        const globe=await page.locator('#workspace').boundingBox();
+        if(header && header.y+header.height>globe.y+globe.height/2-19-width*.41)
+          faults.push('Mobile navigation overlaps the globe');
+      }
       const setLight=async value=>{
         if(mobile)await page.locator('#open-panel').click();
         await page.locator('#lighting-mode').selectOption(value);
@@ -76,7 +82,7 @@ try{
       if(day-night<12)faults.push(name+' day/night did not change');
       await setLight('live');await capture('live');
       await setLight('day');
-      for(const destination of ['greece','crete','athens','world']){
+      for(const destination of ['greece','crete','athens','thessaloniki','world']){
         await page.locator('#quick-'+destination).click();
         await page.waitForFunction(id=>document.querySelector('#quick-'+id).getAttribute('aria-pressed')==='true',destination,{timeout:10000});
         if(destination!=='world')await page.waitForTimeout(1200);

@@ -59,6 +59,16 @@ Black Marble belong to the global view. The EOX close-ups use calculated night
 shading over daytime imagery. The current-time mode uses an approximate UTC
 solar calculation; it does not make either historical image a current observation.
 
+## Recent imagery requested at runtime
+
+For Athens and Thessaloniki the optional city layer queries the public
+[Sentinel-2 L2A collection](https://planetarycomputer.microsoft.com/api/stac/v1/collections/sentinel-2-l2a)
+through Microsoft Planetary Computer. The provider renders the visual bands.
+The map applies a small contrast and brightness adjustment, resampling, and
+optional lighting. The layer credits modified Copernicus Sentinel data using
+the acquisition year. No downloaded scene, access key or signed URL is bundled.
+EOX remains below this layer in case of gaps.
+
 ## Natural Earth vector geography
 
 ## Provenance

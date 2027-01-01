@@ -361,9 +361,9 @@ test('disposal stops timers and ignores late image, tile and control events', as
 
 test('stored appearance values are restricted to supported modes', () => {
   assert.deepEqual(presentationOptions({ basemap: 'javascript:bad', lighting: 'anything', atmosphere: 'false' }), {
-    basemap: 'map', lighting: 'day', atmosphere: true
+    basemap: 'map', lighting: 'day', atmosphere: true, recent: true
   });
   assert.deepEqual(presentationOptions({ basemap: 'satellite', lighting: 'live', atmosphere: false }), {
-    basemap: 'satellite', lighting: 'live', atmosphere: false
+    basemap: 'satellite', lighting: 'live', atmosphere: false, recent: true
   });
 });
