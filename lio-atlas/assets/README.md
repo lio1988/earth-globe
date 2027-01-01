@@ -75,6 +75,25 @@ optional lighting. The layer credits modified Copernicus Sentinel data using
 the acquisition year. No downloaded scene, access key or signed URL is bundled.
 EOX remains below this layer in case of gaps.
 
+## Thessaloniki city data — Lio Atlas 1.6
+
+| File | Contents | Source and licence | Made by |
+| --- | --- | --- | --- |
+| `roads/thessaloniki.json` | 3,802 road centre lines with name, class and direction | © OpenStreetMap contributors, ODbL 1.0 | `scripts/build-roads.mjs` |
+| `places/thessaloniki.json` | 172 points of interest with Greek and English names | © OpenStreetMap contributors, ODbL 1.0; order, article titles and missing English names from Wikidata, CC0 | `scripts/build-places.mjs` |
+| `cameras/thessaloniki.json` | 14 public cameras: position, view, operator and embed id | Compiled by hand from the operators' public pages; no pictures are stored | checked by `scripts/check-cameras.mjs` |
+
+The traffic provider identifies each road by the OpenStreetMap way id of its own,
+older network. The road lines therefore come from OpenStreetMap as it was in
+**early 2018**; the file records the main date, 2018-02-15. Newer streets and small
+residential streets are missing. The places carry the date of their data as well and
+are not a live source.
+
+Both OpenStreetMap files are derivative databases and stay under the
+[ODbL](https://www.openstreetmap.org/copyright): keep the credit and the licence when
+you publish them again. The cameras belong to their operators. Only the embed of each
+host may be shown, never a stored copy or a screenshot of the picture.
+
 ## Natural Earth vector geography
 
 ## Provenance
