@@ -12,7 +12,9 @@ const KINDS = {
     media: ({ id }) => ({ type: 'frame', src: `https://www.youtube-nocookie.com/embed/live_stream?channel=${id}&autoplay=1&mute=1&playsinline=1&rel=0` }) },
   // Windy allows its player on other sites free of charge: https://api.windy.com/webcams
   windy: { id: /^\d{9,11}$/, feed: ({ player }) => player === 'live' ? 'video' : 'images',
-    media: ({ id, player }) => ({ type: 'frame', src: `https://webcams.windy.com/webcams/public/embed/player?webcamId=${id}&playerType=${player === 'live' ? 'live' : 'day'}` }) },
+    media: ({ id, player }) => ({ type: 'frame', src: `https://webcams.windy.com/webcams/public/embed/player?webcamId=${id}&playerType=${player === 'live' ? 'live' : 'day'}` }),
+    // The line their terms ask for: https://api.windy.com/webcams/terms
+    credit: [['Webcams provided by windy.com', 'https://www.windy.com/'], ['add a webcam', 'https://www.windy.com/webcams/add']] },
   // The unmodified code of SkylineWebcams' Embed button: a picture that links to
   // the live video. Their terms allow exactly this: /en/terms-of-use.html
   skyline: { id: /^\d{1,6}$/, feed: () => 'snapshot', host: 'https://www.skylinewebcams.com',
@@ -45,6 +47,8 @@ export function parseCameras(payload) {
 
 /** What to put on the page: {type:'frame',src} or {type:'picture',src,alt,href}. */
 export const cameraMedia = camera => KINDS[camera.embed.kind].media(camera.embed, camera.operator.url);
+/** [text, address] links that the host asks for next to its player. */
+export const cameraCredit = camera => KINDS[camera.embed.kind].credit ?? [];
 /** 'video' (live stream), 'images' (new picture every few minutes) or 'snapshot'. */
 export const cameraFeed = camera => KINDS[camera.embed.kind].feed(camera.embed);
 

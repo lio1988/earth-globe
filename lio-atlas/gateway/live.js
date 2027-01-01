@@ -4,18 +4,24 @@
 // This is deliberately not a proxy. Every route has one fixed upstream address,
 // nothing from the visitor's request is forwarded, and unknown routes are 404.
 // It runs unchanged as a Netlify Function (netlify/functions/live.mjs) and in
-// the local server (scripts/serve.mjs). No keys, no storage, no visitor data.
+// the local server (scripts/serve.mjs). It stores nothing about visitors and needs
+// no key. The one optional key stays in the server's environment (see Aircraft).
 
 const CLIENT = 'public-map-gateway/1.0';
 const MAX_BYTES = 2_000_000;
 const TIMEOUT_MS = 9_000;
 const finite = value => typeof value === 'number' && Number.isFinite(value);
 
-async function readJSON(fetchImpl, url, signal) {
+async function readJSON(fetchImpl, url, signal, headers = {}) {
   const response = await fetchImpl(url, {
-    headers: { Accept: 'application/json', 'User-Agent': CLIENT }, redirect: 'error', signal,
+    headers: { Accept: 'application/json', 'User-Agent': CLIENT, ...headers }, redirect: 'error', signal,
   });
-  if (!response.ok) throw new Error(`Upstream returned ${response.status}`);
+  if (!response.ok) {
+    const error = new Error(`Upstream returned ${response.status}`);
+    // Over its limit, a provider says in how many seconds to come back.
+    if (response.status === 429) error.comeBack = Math.min(86_400, Number(response.headers.get('retry-after')) || 3_600);
+    throw error;
+  }
   const body = await response.text();
   if (body.length > MAX_BYTES) throw new Error('Upstream response is too large');
   return JSON.parse(body);
@@ -103,6 +109,11 @@ async function traffic(fetchImpl, now) {
 // --- Aircraft -------------------------------------------------------------
 // adsb.lol community receivers, ODbL 1.0. https://www.adsb.lol/docs/open-data/api/
 // A fixed 100 nautical mile circle around Thessaloniki airport (SKG).
+//
+// Without a key the provider allows 500 requests a day per address. Everyone who
+// is watching shares one request per 30 seconds: about four hours of viewing a
+// day. A free key raises the limit: set ADSB_LOL_KEY in the environment of the
+// server or of the Netlify site, never in a file of this repository.
 export const AIRCRAFT_URL = 'https://api.adsb.lol/v2/point/40.52/22.97/100';
 const label = (value, limit) => typeof value === 'string' ? value.replace(/[^\w .-]/g, '').trim().slice(0, limit) : '';
 
@@ -127,37 +138,42 @@ export function currentAircraft(payload, now) {
   return aircraft;
 }
 
-async function aircraft(fetchImpl, now) {
-  const payload = await readJSON(fetchImpl, AIRCRAFT_URL, AbortSignal.timeout(TIMEOUT_MS));
+async function aircraft(fetchImpl, now, { ADSB_LOL_KEY: key } = {}) {
+  const payload = await readJSON(fetchImpl, AIRCRAFT_URL, AbortSignal.timeout(TIMEOUT_MS), key ? { 'x-api-key': key } : {});
   return { fetchedAt: now(), aircraft: currentAircraft(payload, now()) };
 }
 
 // --- Routes ---------------------------------------------------------------
 // Seconds. fresh: served from memory. stale: how old a reading may get while the
-// provider is down. pause: no new attempt this soon after a failure.
+// provider is down. pause: no new attempt this soon after a failure; a provider
+// that reports its limit (429) decides itself how long.
 // A new public source is one entry here plus a test.
 export const ROUTES = Object.freeze({
   'traffic/thessaloniki': { load: traffic, fresh: 600, stale: 1800, pause: 120 },
-  'aircraft/thessaloniki': { load: aircraft, fresh: 10, stale: 30, pause: 10 },
+  'aircraft/thessaloniki': { load: aircraft, fresh: 30, stale: 90, pause: 30 },
 });
 
 const reply = (status, body, headers) => new Response(typeof body === 'string' ? body : JSON.stringify(body), {
   status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'X-Content-Type-Options': 'nosniff', ...headers },
 });
 
-export function createGateway({ fetchImpl = globalThis.fetch, now = Date.now } = {}) {
+export function createGateway({ fetchImpl = globalThis.fetch, now = Date.now, env = globalThis.process?.env ?? {} } = {}) {
   const cache = new Map();
   async function read(name, route) {
-    if (!cache.has(name)) cache.set(name, { body: '', at: 0, pending: null, failedAt: -Infinity });
+    if (!cache.has(name)) cache.set(name, { body: '', at: 0, pending: null, waitUntil: 0, limited: false });
     const entry = cache.get(name);
     if (entry.body && now() - entry.at < route.fresh * 1000) return entry.body;
     try {
-      if (!entry.pending && now() - entry.failedAt < route.pause * 1000) throw new Error('Waiting before the next attempt');
+      if (!entry.pending && now() < entry.waitUntil) throw new Error('Waiting before the next attempt');
       // Visitors who arrive together share one upstream request.
-      entry.pending ??= route.load(fetchImpl, now).then(data => {
+      entry.pending ??= route.load(fetchImpl, now, env).then(data => {
         entry.body = JSON.stringify(data);
         entry.at = now();
-      }, error => { entry.failedAt = now(); throw error; }).finally(() => { entry.pending = null; });
+      }, error => {
+        entry.limited = error.comeBack > 0;
+        entry.waitUntil = now() + Math.max(route.pause, error.comeBack ?? 0) * 1000;
+        throw error;
+      }).finally(() => { entry.pending = null; });
       await entry.pending;
     } catch (error) {
       // A short outage keeps the last real reading. It carries its own fetchedAt.
@@ -176,7 +192,10 @@ export function createGateway({ fetchImpl = globalThis.fetch, now = Date.now } =
         'Netlify-CDN-Cache-Control': `public, durable, max-age=${route.fresh}, stale-while-revalidate=${route.fresh}`,
       });
     } catch {
-      return reply(502, { error: 'The public source is not available right now.' }, { 'Cache-Control': 'no-store' });
+      const { limited, waitUntil } = cache.get(name);
+      if (!limited) return reply(502, { error: 'The public source is not available right now.' }, { 'Cache-Control': 'no-store' });
+      return reply(429, { error: 'The public source has reached its request limit.' },
+        { 'Cache-Control': 'no-store', 'Retry-After': String(Math.max(1, Math.ceil((waitUntil - now()) / 1000))) });
     }
   };
 }

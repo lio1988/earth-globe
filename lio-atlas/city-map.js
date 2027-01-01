@@ -2,7 +2,8 @@
 // (OpenMapTiles schema, OpenStreetMap data, no key). https://openfreemap.org
 //
 // "Map" basemap: a complete vector city. "Satellite" basemap: only faint roads,
-// names and buildings, because 10 m imagery shows none of them up close.
+// names and buildings, because 10 m imagery shows none of them up close. Over the
+// aerial photograph (orthophoto.js) only the names, since it shows the real roofs.
 // Until the first tile arrives, and whenever the service is down, the previous
 // basemap stays visible underneath.
 import { solarAltitude } from './solar.js';
@@ -78,19 +79,19 @@ export function createCityMap(map, { under, above }) {
 
   function apply(options) {
     const palette = cityPalette({ ...options, center: map.getCenter() }), colors = PALETTES[palette];
-    const satellite = options.basemap === 'satellite';
-    const key = [ready, palette, satellite, options.language, options.labels, options.buildings].join();
+    const satellite = options.basemap === 'satellite', photo = satellite && Boolean(options.photo);
+    const key = [ready, palette, satellite, photo, options.language, options.labels, options.buildings].join();
     if (key === applied) return;
     applied = key;
     for (const layer of [...layers.ground, ...layers.above]) {
       const name = layer.id.slice(CITY.id.length + 1);
       // Tiles load for visible layers only: roads are the first to appear.
-      const shown = name === 'roads' || (ready && (name === 'buildings' ? options.buildings : names.includes(name) ? options.labels : !satellite));
+      const shown = name === 'roads' || (ready && (name === 'buildings' ? options.buildings && !photo : names.includes(name) ? options.labels : !satellite));
       map.setLayoutProperty(layer.id, 'visibility', shown ? 'visible' : 'none');
     }
     // The raster streets are not needed under a vector map that has loaded.
     map.setLayerZoomRange('atlas-streets', 4, ready && !satellite ? CITY.start + .5 : 24);
-    paint('roads', { 'line-color': byClass(...Array(3).fill(colors.major), colors.road, colors.road, colors.road), 'line-opacity': satellite ? .3 : 1 });
+    paint('roads', { 'line-color': byClass(...Array(3).fill(colors.major), colors.road, colors.road, colors.road), 'line-opacity': photo ? 0 : satellite ? .3 : 1 });
     paint('buildings', { 'fill-extrusion-color': ['interpolate', ['linear'], ['coalesce', ['get', 'render_height'], 6], 3, colors.low, 36, colors.high] });
     for (const name of names) {
       paint(name, { 'text-color': colors.text, 'text-halo-color': colors.halo });
@@ -121,7 +122,7 @@ export function createCityMap(map, { under, above }) {
   return {
     /** Ask for the tile index early, while the map is still flying to a city. */
     prepare() { if (!added) add(); },
-    /** options: { basemap, dark, lighting, language, labels, buildings } */
+    /** options: { basemap, photo, dark, lighting, language, labels, buildings } */
     sync(options) {
       current = options;
       if (!added) { if (map.getZoom() < CITY.start - .5) return; add(); }

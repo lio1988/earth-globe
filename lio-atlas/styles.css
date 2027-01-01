@@ -445,8 +445,25 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
 .dark .layer-icon.cameras{color:#7fe3ff;background:#123a4c}
 .dark .layer-icon.traffic{color:#ffbe55;background:#43310f}
 .dark .layer-icon.aircraft{color:#ffd45e;background:#3d3612}
-.view-place{position:absolute;z-index:2;display:flex;align-items:center;gap:8px}
-.view-place .view-location{position:static}
+/* Where you are, the close-ups, the live button and the state of every live source
+   share one corner and wrap. The map can still be dragged between them. */
+.view-place{position:absolute;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;pointer-events:none}
+.view-place>*{pointer-events:auto}
+.view-place .view-location,.view-place .city-places{position:static}
+.view-place .view-location{pointer-events:none}
+.live-status{flex-basis:100%;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none}
+.live-source{position:relative;pointer-events:auto;max-width:100%;padding:5px 13px 5px 27px;border:1px solid var(--line);border-radius:15px;background:var(--surface);color:var(--ink);font-size:12px;line-height:1.45;text-align:left;backdrop-filter:blur(12px)}
+.live-source:before{content:"";position:absolute;left:12px;top:calc(5px + .725em - 3.5px);width:7px;height:7px;border-radius:50%;background:#3ecf8e}
+.live-source.wait:before{background:var(--muted)}
+.live-source.warn{border-color:#f6a821}
+.live-source.warn:before{background:#f6a821}
+.live-source b{font-weight:600}
+.live-source .live-provider{margin:0 4px;color:var(--muted)}
+.live-source .live-when{display:inline-block;font-variant-numeric:tabular-nums}
+.appearance-row small{display:block;margin-top:2px;color:var(--muted);font-size:11px}
+.appearance-row:has(input:disabled){cursor:default}
+.appearance-row input:disabled{cursor:default}
+.appearance-row input:disabled+.switch{opacity:.45}
 .city-live{display:flex;align-items:center;gap:8px;min-height:38px;padding:8px 15px;border-radius:22px;background:var(--accent);color:var(--surface-solid);font-size:13px;font-weight:600;box-shadow:var(--shadow);white-space:nowrap}
 .city-live:hover{background:var(--ink)}
 .city-live .icon{width:18px;height:18px}
@@ -467,7 +484,8 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
 .camera-header button[aria-pressed=true]{color:var(--accent);background:var(--accent-soft)}
 .camera-footer{justify-content:center;gap:14px;padding:4px 8px;border-top:1px solid var(--line);font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .camera-tiles{overflow-y:auto;min-height:0}
-.camera-frame{position:relative;aspect-ratio:16/9;background:#02070d;display:grid;place-items:center;overflow:hidden}
+/* YouTube asks for a player of at least 200 by 200 pixels. */
+.camera-frame{position:relative;aspect-ratio:16/9;min-height:200px;background:#02070d;display:grid;place-items:center;overflow:hidden}
 .camera-frame[data-loading]:before{content:attr(data-loading);position:absolute;color:#a3b8c8;font-size:13px}
 .camera-frame iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .camera-frame a{display:block;width:100%;height:100%}
@@ -480,24 +498,36 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
 .camera-kind:before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--accent)}
 .camera-kind.video:before{background:#ff4d5e}
 .camera-source{color:var(--accent);text-underline-offset:3px}
+.camera-info .camera-credit{margin-top:4px;color:var(--muted);font-size:12px}
+.camera-credit a{text-underline-offset:3px}
 .camera-viewer.wall{left:372px;right:82px;top:22px;bottom:64px;width:auto;max-height:none}
-.wall .camera-tiles{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(210px,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
+.wall .camera-tiles{flex:1;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(284px,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line)}
 .wall .camera-tile{display:flex;flex-direction:column;min-height:0;background:var(--surface-solid)}
-.wall .camera-frame{flex:1;min-height:0;aspect-ratio:auto}
+.wall .camera-frame{flex:1;aspect-ratio:auto}
 .wall .camera-info{padding:8px 14px 10px}
 .wall .camera-info .camera-meta{margin-top:2px}
 .clean-view :is(.camera-viewer,.view-place){display:none!important}
 @media(min-width:761px){
-  .view-place{left:370px;top:23px}
+  .view-place{left:370px;right:82px;top:21px}
   .timeline{min-height:42px}
+  /* The cadastre credit takes the lowest line and lifts the bar above it. */
+  body:has(#ortho-credit:not([hidden])) .camera-viewer{bottom:88px}
 }
 @media(min-width:761px) and (max-width:1050px){
-  .view-place{left:344px}
+  .view-place{left:344px;right:74px}
   .camera-viewer{width:min(360px,calc(100% - 360px))}
   .camera-viewer.wall{left:344px;right:74px}
 }
 @media(max-width:760px){
-  .view-place{top:60px;left:13px}
+  .view-place{top:60px;left:12px;right:60px;gap:6px}
+  .view-place .city-places{max-width:100%}
+  .live-status{flex-direction:column;align-items:flex-start;gap:4px}
+  .live-source{font-size:11.5px;padding-block:4px}
+  .live-source:before{top:calc(4px + .725em - 3.5px)}
+  /* Map credits stay readable above an open camera. */
+  #map .maplibregl-ctrl-bottom-right{bottom:calc(7px + var(--sheet,0px))}
+  .canvas-credits{bottom:calc(8px + var(--sheet,0px))}
+  #ortho-credit{bottom:calc(9px + var(--sheet,0px))}
   .camera-viewer,.camera-viewer.wall{left:0;right:0;top:auto;bottom:0;width:100%;max-height:min(72dvh,620px);border-radius:18px 18px 0 0;border-width:1px 0 0;z-index:14;padding-bottom:env(safe-area-inset-bottom,0px)}
   .camera-viewer.wall{max-height:calc(100% - 12px)}
   .camera-header .icon-button,.camera-footer .icon-button{width:44px;height:44px}

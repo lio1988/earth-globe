@@ -1,6 +1,6 @@
 {
   "name": "lio-atlas",
-  "version": "1.5.0",
+  "version": "1.6.0-claude.1",
   "private": true,
   "type": "module",
   "description": "An independent interactive globe with detailed city maps and transparent public data feeds.",
@@ -9,6 +9,7 @@
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs",
-    "check": "node --check app.js && node --check data.js && node --check sources.js && node --check source-ui.js && node --check presentation.js && node --check solar.js && node --check earth-texture.js && node --check orthophoto.js && node --check sentinel.js && node --check conditions.js && node --check monitor.js && node --check canvas-map.js && node --check canvas-camera.js && node --check canvas-tiles.js"
+    "check": "node scripts/check.mjs",
+    "check:cameras": "node scripts/check-cameras.mjs"
   }
 }

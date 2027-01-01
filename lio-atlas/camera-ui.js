@@ -1,6 +1,6 @@
 // Camera viewer: one camera, or a wall of four. Nothing is requested from a
 // camera host before the visitor opens a camera, and closing stops the stream.
-import { cameraFeed, cameraMedia } from './cameras.js';
+import { cameraCredit, cameraFeed, cameraMedia } from './cameras.js';
 
 const WALL = 4;
 const SNAPSHOT_MS = 60_000;
@@ -11,13 +11,19 @@ const element = (tag, className, text) => {
   return node;
 };
 
+const link = (text, address, className) => {
+  const node = element('a', className, text);
+  node.href = address; node.target = '_blank'; node.rel = 'noopener noreferrer';
+  return node;
+};
+
 function picture({ src, alt, href }) {
   // The provider's embed code, attribute for attribute.
-  const link = document.createElement('a'), image = document.createElement('img');
-  link.href = href; link.target = '_blank';
+  const anchor = document.createElement('a'), image = document.createElement('img');
+  anchor.href = href; anchor.target = '_blank';
   image.src = src; image.alt = alt;
-  link.append(image);
-  return link;
+  anchor.append(image);
+  return anchor;
 }
 
 function player({ src }, title) {
@@ -40,12 +46,13 @@ export function createCameraViewer({ t, onShow = () => {}, onClose = () => {} })
 
   function describe(tile, camera) {
     const info = tile.querySelector('.camera-info'), feed = cameraFeed(camera);
-    const source = element('a', 'camera-source', `${camera.operator.name} ↗`);
-    source.href = camera.operator.url; source.target = '_blank'; source.rel = 'noopener noreferrer';
+    const source = link(`${camera.operator.name} ↗`, camera.operator.url, 'camera-source');
     const meta = element('p', 'camera-meta');
     meta.append(element('span', `camera-kind ${feed}`, t(`feed_${feed}`)), source);
     if (camera.approximate && !wall) meta.append(element('span', 'camera-approximate', t('approximatePosition')));
     info.replaceChildren(wall ? element('h3', '', text(camera.name)) : element('p', 'camera-view', text(camera.view)), meta);
+    const credit = cameraCredit(camera).flatMap(([name, address], position) => [position ? ' — ' : '', link(name, address)]);
+    if (credit.length) { const line = element('p', 'camera-credit'); line.append(...credit); info.append(line); }
     tile.querySelector('iframe')?.setAttribute('title', text(camera.name));
     const frame = tile.querySelector('.camera-frame');
     if (frame.dataset.loading) frame.dataset.loading = t('cameraLoading');

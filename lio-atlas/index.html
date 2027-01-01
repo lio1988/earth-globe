@@ -81,6 +81,7 @@
         <button type="button" data-place="rotunda" data-i18n="rotunda" aria-pressed="false">Ροτόντα</button>
       </div>
       <button type="button" id="city-live" class="city-live" hidden><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-i18n="cityLive">Δες την πόλη ζωντανά</span></button>
+      <div id="live-status" class="live-status" role="group" aria-label="Ζωντανές πηγές" hidden></div>
     </div>
 
     <a id="ortho-credit" href="https://www.ktimatologio.gr/e-services/22" rel="noopener noreferrer" target="_blank" hidden>Πηγή δεδομένων: Ν.Π.Δ.Δ. ΕΛΛΗΝΙΚΟ ΚΤΗΜΑΤΟΛΟΓΙΟ</a>
@@ -136,7 +137,7 @@
     </div>
 
           <label class="appearance-row"><span><svg class="icon"><use href="#i-globe"/></svg><span data-i18n="atmosphere">Ατμόσφαιρα</span></span><input type="checkbox" id="atmosphere-toggle" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
-          <label class="appearance-row"><span><svg class="icon"><use href="#i-city"/></svg><span data-i18n="buildings">Κτίρια σε 3D</span></span><input type="checkbox" id="buildings-toggle" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
+          <label class="appearance-row"><span><svg class="icon"><use href="#i-city"/></svg><span><span data-i18n="buildings">Κτίρια σε 3D</span><small id="buildings-note" hidden></small></span></span><input type="checkbox" id="buildings-toggle" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
           <label class="appearance-row"><span><svg class="icon"><use href="#i-grid"/></svg><span data-i18n="grid">Γεωγραφικό πλέγμα</span></span><input type="checkbox" id="grid-toggle" role="switch"><span class="switch" aria-hidden="true"></span></label>
           <label class="appearance-row"><span><span class="text-icon">Aa</span><span data-i18n="labels">Ονόματα περιοχών</span></span><input type="checkbox" id="labels-toggle" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
           <div class="basemap-picker" role="group" aria-label="Map projection"><button type="button" id="globe-button" class="active"><svg class="icon"><use href="#i-globe"/></svg><span data-i18n="globe">Υδρόγειος</span></button><button type="button" id="flat-button"><svg class="icon"><use href="#i-map"/></svg><span data-i18n="flatMap">Επίπεδος</span></button></div>
@@ -164,6 +165,7 @@
 
     <div class="map-tools" role="group" aria-label="Map controls">
       <button class="tool-button" id="search-tool" type="button" aria-label="Αναζήτηση περιοχής" title="Αναζήτηση περιοχής"><svg class="icon"><use href="#i-search"/></svg></button>
+      <button class="tool-button" id="basemap-tool" type="button" aria-label="Υπόβαθρο: Χάρτης" title="Χάρτης"><svg class="icon"><use href="#i-map"/></svg></button>
       <span class="tool-gap"></span>
       <button class="tool-button" id="home-tool" type="button" aria-label="Επιστροφή στον κόσμο" title="Επιστροφή στον κόσμο"><svg class="icon"><use href="#i-globe"/></svg></button>
       <button class="tool-button" id="greece-tool" hidden type="button" aria-label="Μετάβαση στην Ελλάδα" title="Μετάβαση στην Ελλάδα"><svg class="icon"><use href="#i-pin"/></svg></button>
