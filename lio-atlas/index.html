@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f7f3">
+  <meta name="description" content="Lio Atlas — an independent interactive globe with public earthquake, natural event, space station and weather data.">
+  <title>Lio Atlas · A world to explore</title>
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.css">
+  <link rel="stylesheet" href="./styles.css">
+  <script defer src="https://unpkg.com/maplibre-gl@5.6.1/dist/maplibre-gl.js"></script>
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./source-ui.js"></script>
+</head>
+<body>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs>
+    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6.5h14M5 17.5h14"/></symbol>
+    <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5M3 16l9 5 9-5"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h4l3-7 5 14 3-7h5"/></symbol>
+    <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m16 8-2.5 5.5L8 16l2.5-5.5L16 8Z"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20.7 13.4A9 9 0 0 1 10.6 3.3a9 9 0 1 0 10.1 10.1Z"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 16V3m-4 4 4-4 4 4M5 12v8h14v-8"/></symbol>
+    <symbol id="i-cross" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-5-5 5 5-5 5"/></symbol>
+    <symbol id="i-leaf" viewBox="0 0 24 24"><path d="M20 3C8 2 3 8 6 15s14 2 14-12ZM3 21 15 9"/></symbol>
+    <symbol id="i-satellite" viewBox="0 0 24 24"><path d="m9 8 7 7-3 3-7-7 3-3Zm6-5 6 6-4 4-6-6 4-4ZM3 15l6 6 4-4-6-6-4 4Zm13 0 4 4M5 3a5 5 0 0 0-2 2"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M9 3v18m6-18v18M3 9h18M3 15h18"/></symbol>
+    <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 9a8 8 0 0 0-14-4L3 8m0-5v5h5m-4 7a8 8 0 0 0 14 4l3-3m0 5v-5h-5"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
+    <symbol id="i-map" viewBox="0 0 24 24"><path d="m3 5 6-2 6 2 6-2v16l-6 2-6-2-6 2V5Zm6-2v16m6-14v16"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+  </defs></svg>
+
+  <a class="skip-link" href="#workspace" data-i18n="skip">Μετάβαση στα εργαλεία</a>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="Lio Atlas home"><span class="brand-mark"><svg class="icon"><use href="#i-globe"/></svg></span><span class="brand-word">LIO<span>ATLAS</span></span><span class="brand-rule"></span><span class="brand-caption" data-i18n="explorer">WORLD EXPLORER</span></a>
+    <div class="header-actions">
+      <span class="header-caption" data-i18n="openWorld">Ο κόσμος, λίγο πιο κοντά.</span>
+      <button class="language-button" id="language-button" type="button" title="Switch language" aria-label="Switch to English">EN</button>
+      <button class="icon-button" id="theme-button" type="button" aria-label="Σκοτεινό θέμα" title="Σκοτεινό θέμα"><svg class="icon"><use href="#i-moon"/></svg></button>
+      <button class="icon-button" id="about-button" type="button" aria-label="Σχετικά" title="Σχετικά"><svg class="icon"><use href="#i-info"/></svg></button>
+    </div>
+  </header>
+
+  <main id="workspace" class="workspace" tabindex="-1">
+    <div id="map" role="region" aria-label="Διαδραστικός παγκόσμιος χάρτης"></div>
+    <div class="map-loading" id="map-loading" role="status"><span class="loading-orbit"></span><p data-i18n="loadingMap">Ανοίγουμε τον κόσμο…</p></div>
+    <div class="map-error" id="map-error" hidden><svg class="icon"><use href="#i-globe"/></svg><h2 data-i18n="mapUnavailable">Ο χάρτης δεν είναι διαθέσιμος</h2><p id="map-error-message"></p><button id="reload-map" class="primary-button" type="button" data-i18n="tryAgain">Νέα προσπάθεια</button></div>
+
+    <section class="intro" aria-label="Explorer introduction"><span class="eyebrow" data-i18n="yourPerspective">ΜΙΑ ΝΕΑ ΟΠΤΙΚΗ</span><h1 data-i18n="onePlanet">Ένας πλανήτης.<br>Χιλιάδες ιστορίες.</h1><p data-i18n="introText">Περιστρέψτε τη Γη. Ανακαλύψτε τι συμβαίνει.</p></section>
+
+    <aside class="panel" id="panel" aria-label="Εργαλεία εξερεύνησης">
+      <div class="panel-mobile-handle"></div>
+      <div class="panel-topline"><span class="eyebrow" data-i18n="exploreWorld">ΕΞΕΡΕΥΝΗΣΗ</span><button class="icon-button mobile-only" id="close-panel" type="button" aria-label="Κλείσιμο"><svg class="icon"><use href="#i-cross"/></svg></button></div>
+      <div class="tabs" role="tablist" aria-label="Map panels">
+        <button type="button" class="tab active" role="tab" aria-selected="true" aria-controls="layers-panel" id="tab-layers" data-tab="layers"><svg class="icon"><use href="#i-layers"/></svg><span data-i18n="layers">Επίπεδα</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="activity-panel" id="tab-activity" data-tab="activity"><svg class="icon"><use href="#i-pulse"/></svg><span data-i18n="activity">Συμβάντα</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="explore-panel" id="tab-explore" data-tab="explore"><svg class="icon"><use href="#i-compass"/></svg><span data-i18n="explore">Προορισμοί</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" aria-controls="sources-panel" id="tab-sources" data-tab="sources"><svg class="icon"><use href="#i-info"/></svg><span data-i18n="sources">Πηγές</span></button>
+      </div>
+      <div class="panel-body">
+        <section id="layers-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-layers">
+          <div class="section-heading"><h2 data-i18n="planetInMotion">Ο πλανήτης σε κίνηση</h2><span class="small-pill" id="active-count">2</span></div>
+          <p class="section-description" data-i18n="chooseLayers">Επιλέξτε όσα θέλετε να δείτε.</p>
+          <div id="layer-list" class="layer-list"></div>
+          <div class="section-divider"></div>
+          <h3 class="eyebrow" data-i18n="mapAppearance">ΕΜΦΑΝΙΣΗ ΧΑΡΤΗ</h3>
+          <label class="appearance-row"><span><svg class="icon"><use href="#i-grid"/></svg><span data-i18n="grid">Γεωγραφικό πλέγμα</span></span><input type="checkbox" id="grid-toggle" role="switch"><span class="switch" aria-hidden="true"></span></label>
+          <label class="appearance-row"><span><span class="text-icon">Aa</span><span data-i18n="labels">Ονόματα περιοχών</span></span><input type="checkbox" id="labels-toggle" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
+          <div class="basemap-picker" role="group" aria-label="Map projection"><button type="button" id="globe-button" class="active"><svg class="icon"><use href="#i-globe"/></svg><span data-i18n="globe">Υδρόγειος</span></button><button type="button" id="flat-button"><svg class="icon"><use href="#i-map"/></svg><span data-i18n="flatMap">Επίπεδος</span></button></div>
+          <div class="layer-note"><svg class="icon"><use href="#i-info"/></svg><p data-i18n="sourceNote">Ανοιχτές πηγές, με ξεχωριστό χρόνο ενημέρωσης. Επιλέξτε ένα σημείο για λεπτομέρειες.</p></div>
+        </section>
+        <section id="activity-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-activity" hidden><div class="section-heading"><h2 data-i18n="latestActivity">Πρόσφατα συμβάντα</h2><button class="small-icon-button" id="refresh-feeds" type="button" aria-label="Ανανέωση"><svg class="icon"><use href="#i-refresh"/></svg></button></div><p class="section-description" data-i18n="activityHint">Από τα ενεργά επίπεδα. Πατήστε για μετάβαση.</p><div id="activity-list"></div></section>
+        <section id="explore-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-explore" hidden><div class="section-heading"><h2 data-i18n="somewhereNew">Πού θα πάμε;</h2></div><form class="search-form" id="search-form" role="search"><svg class="icon"><use href="#i-search"/></svg><input id="place-search" type="search" placeholder="Πόλη ή περιοχή…" autocomplete="off" aria-label="Αναζήτηση πόλης"><button type="submit" class="search-submit" aria-label="Αναζήτηση"><svg class="icon"><use href="#i-arrow"/></svg></button></form><p id="search-status" class="subtle-message" role="status"></p><div id="search-results"></div><h3 class="eyebrow destinations-heading" data-i18n="startExploring">ΑΦΕΤΗΡΙΕΣ</h3><div id="destination-list"></div><div id="weather-card" class="weather-card" hidden></div></section>
+        <section id="sources-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-sources" hidden><div class="section-heading"><h2 data-i18n="dataSources">Πηγές δεδομένων</h2></div><p class="section-description" data-i18n="sourceIntro">Κάθε πηγή λειτουργεί και ενημερώνεται ανεξάρτητα.</p><div id="builtin-source-list"></div><div class="section-divider"></div><h3 class="eyebrow" data-i18n="addSource">ΠΡΟΣΘΗΚΗ ΔΙΚΗΣ ΣΑΣ ΠΗΓΗΣ</h3><form id="add-source-form" class="source-form"><label for="source-name" data-i18n="sourceName">Όνομα πηγής</label><input id="source-name" name="name" required maxlength="60" placeholder="My observations"><label for="source-url" data-i18n="sourceURL">Διεύθυνση HTTPS GeoJSON</label><input id="source-url" name="url" type="url" required maxlength="2048" placeholder="https://example.com/events.geojson"><p class="subtle-message" data-i18n="sourceRequirements">Δημόσιο GeoJSON με σημεία και άδεια πρόσβασης από browser (CORS). Για RSS ή μυστικά API keys χρειάζεται server.</p><button class="primary-button" type="submit" data-i18n="addSourceButton">Προσθήκη πηγής</button></form><p id="custom-source-feedback" role="status" class="subtle-message"></p><div id="custom-source-list"></div><div class="panel-credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://maplibre.org" target="_blank" rel="noopener noreferrer">MapLibre</a> / Natural Earth</div></section>
+      </div>
+      <footer class="panel-footer"><span class="status-dot" id="feed-status-dot"></span><span id="feed-summary" role="status"></span><button id="sources-button" type="button" data-i18n="sources">Πηγές</button></footer><div class="mobile-map-credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · MapLibre / Natural Earth</div>
+    </aside>
+
+    <div class="map-tools" role="group" aria-label="Map controls">
+      <button class="tool-button" id="search-tool" type="button" aria-label="Αναζήτηση περιοχής" title="Αναζήτηση περιοχής"><svg class="icon"><use href="#i-search"/></svg></button>
+      <span class="tool-gap"></span>
+      <button class="tool-button" id="home-tool" type="button" aria-label="Επιστροφή στον κόσμο" title="Επιστροφή στον κόσμο"><svg class="icon"><use href="#i-globe"/></svg></button>
+      <button class="tool-button" id="greece-tool" type="button" aria-label="Μετάβαση στην Ελλάδα" title="Μετάβαση στην Ελλάδα"><svg class="icon"><use href="#i-pin"/></svg></button>
+      <button class="tool-button" id="north-tool" type="button" aria-label="Βορράς επάνω" title="Βορράς επάνω"><svg class="icon"><use href="#i-compass"/></svg></button>
+      <span class="tool-gap"></span>
+      <button class="tool-button" id="zoom-in" type="button" aria-label="Μεγέθυνση" title="Μεγέθυνση"><svg class="icon"><use href="#i-plus"/></svg></button>
+      <button class="tool-button" id="zoom-out" type="button" aria-label="Σμίκρυνση" title="Σμίκρυνση"><svg class="icon"><use href="#i-minus"/></svg></button>
+      <span class="tool-gap"></span>
+      <button class="tool-button" id="share-tool" type="button" aria-label="Κοινοποίηση προβολής" title="Κοινοποίηση προβολής"><svg class="icon"><use href="#i-share"/></svg></button>
+    </div>
+
+    <div class="view-caption"><span class="crosshair">+</span><span id="coordinates">30.00° N · 20.00° E</span><span class="caption-divider"></span><span data-i18n="dragToExplore">Σύρετε για εξερεύνηση</span></div>
+    <div class="timeline"><span class="timeline-symbol"><svg class="icon"><use href="#i-pulse"/></svg></span><label for="time-filter" data-i18n="earthquakePeriod">Σεισμοί</label><select id="time-filter" aria-label="Earthquake time range"><option value="1" data-i18n="lastHour">Τελευταία ώρα</option><option value="6" data-i18n="lastSixHours">Τελευταίες 6 ώρες</option><option value="24" selected data-i18n="lastDay">Τελευταίες 24 ώρες</option></select><span class="timeline-divider"></span><span id="clock">--:-- UTC</span></div>
+    <button class="mobile-panel-button" id="open-panel" type="button" aria-controls="panel" aria-expanded="false"><svg class="icon"><use href="#i-layers"/></svg><span data-i18n="exploreMap">Εξερεύνηση χάρτη</span></button>
+  </main>
+
+  <div class="toast" id="toast" role="status" hidden></div>
+  <dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-header"><span class="brand-word">LIO<span>ATLAS</span></span><button class="icon-button" id="close-about" type="button" aria-label="Κλείσιμο"><svg class="icon"><use href="#i-cross"/></svg></button></div><span class="eyebrow">INDEPENDENT WORLD EXPLORER</span><h2 id="about-title" data-i18n="aboutTitle">Μια ανοιχτή ματιά στον κόσμο.</h2><p data-i18n="aboutText">Ανεξάρτητη εφαρμογή για την εξερεύνηση δημόσιων γεωγραφικών δεδομένων. Οι ενδείξεις εμφανίζουν την τελευταία διαθέσιμη ενημέρωση κάθε πηγής· δεν αποτελούν σύστημα προειδοποίησης.</p><div id="source-details" class="source-details"></div><p class="about-footnote" data-i18n="aboutFootnote">Αρχική ιδέα εξερεύνησης: nortonbreads.com/map. Το Lio Atlas έχει δικό του κώδικα και σχεδιασμό και δεν συνδέεται με το αρχικό site. Χωρίς λογαριασμό, διαφημίσεις ή εντοπισμό θέσης.</p><a class="source-link" href="https://github.com/lio1988" target="_blank" rel="noopener noreferrer">lio1988 / GitHub <span aria-hidden="true">↗</span></a></dialog>
+  <noscript><div class="no-script">Το Lio Atlas χρειάζεται ενεργή JavaScript για τον διαδραστικό χάρτη και τα δεδομένα. / JavaScript is required for the interactive map.</div></noscript>
+</body>
+</html>

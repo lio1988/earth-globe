@@ -1,0 +1,14 @@
+{
+  "name": "lio-atlas",
+  "version": "1.0.1",
+  "private": true,
+  "type": "module",
+  "description": "An independent interactive globe with detailed city maps and transparent public data feeds.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node scripts/serve.mjs",
+    "build": "node scripts/build.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "check": "node --check app.js && node --check data.js && node --check sources.js && node --check source-ui.js"
+  }
+}
