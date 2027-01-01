@@ -53,7 +53,7 @@
 
   <a class="skip-link" href="#workspace" data-i18n="skip">Μετάβαση στα εργαλεία</a>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Lio Atlas home"><span class="brand-mark"><svg class="icon"><use href="#i-globe"/></svg></span><span class="brand-word">LIO<span>ATLAS</span></span><span class="brand-rule"></span><span class="brand-caption" >1.6</span></a>
+    <a class="brand" href="./" aria-label="Lio Atlas home"><span class="brand-mark"><svg class="icon"><use href="#i-globe"/></svg></span><span class="brand-word">LIO<span>ATLAS</span></span><span class="brand-rule"></span><span class="brand-caption" >1.7</span></a>
     <div class="destination-shortcuts map-shortcuts" role="group" aria-labelledby="map-shortcuts-label">
       <span id="map-shortcuts-label" class="sr-only" data-i18n="quickDestinations">Γρήγορες μεταβάσεις</span>
       <button id="quick-world" type="button" data-i18n="worldShort" aria-pressed="true">Κόσμος</button>
@@ -86,6 +86,7 @@
         <button type="button" data-place="square" data-i18n="square" aria-pressed="false">Αριστοτέλους</button>
         <button type="button" data-place="rotunda" data-i18n="rotunda" aria-pressed="false">Ροτόντα</button>
       </div>
+      <a id="street-enter" class="city-live" href="./street.html" hidden style="text-decoration:none"><svg class="icon" aria-hidden="true"><use href="#i-city"/></svg><span data-i18n="streetWalk">Περίπατος 3D</span></a>
       <button type="button" id="city-live" class="city-live" hidden><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg><span data-i18n="cityLive">Δες την πόλη ζωντανά</span></button>
       <div id="live-status" class="live-status" role="group" aria-label="Ζωντανές πηγές" hidden></div>
       <div id="city-status" hidden>
@@ -211,7 +212,7 @@
   </main>
 
   <div class="toast" id="toast" role="status" hidden></div>
-  <dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-header"><span class="brand-word">LIO<span>ATLAS</span></span><button class="icon-button" id="close-about" type="button" aria-label="Κλείσιμο"><svg class="icon"><use href="#i-cross"/></svg></button></div><span class="eyebrow">INDEPENDENT 1.6</span><h2 id="about-title" data-i18n="aboutTitle">Μια ανοιχτή ματιά στον κόσμο.</h2><p data-i18n="aboutText">Ανεξάρτητη εφαρμογή για την εξερεύνηση δημόσιων γεωγραφικών δεδομένων. Οι ενδείξεις εμφανίζουν την τελευταία διαθέσιμη ενημέρωση κάθε πηγής· δεν αποτελούν σύστημα προειδοποίησης.</p><div id="source-details" class="source-details"></div><p class="about-footnote" data-i18n="aboutFootnote">Αρχική ιδέα εξερεύνησης: nortonbreads.com/map. Το Lio Atlas έχει δικό του κώδικα και σχεδιασμό και δεν συνδέεται με το αρχικό site. Χωρίς λογαριασμό, διαφημίσεις ή εντοπισμό θέσης.</p><a class="source-link" href="https://github.com/lio1988" target="_blank" rel="noopener noreferrer">lio1988 / GitHub <span aria-hidden="true">↗</span></a></dialog>
+  <dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-header"><span class="brand-word">LIO<span>ATLAS</span></span><button class="icon-button" id="close-about" type="button" aria-label="Κλείσιμο"><svg class="icon"><use href="#i-cross"/></svg></button></div><span class="eyebrow">INDEPENDENT 1.7</span><h2 id="about-title" data-i18n="aboutTitle">Μια ανοιχτή ματιά στον κόσμο.</h2><p data-i18n="aboutText">Ανεξάρτητη εφαρμογή για την εξερεύνηση δημόσιων γεωγραφικών δεδομένων. Οι ενδείξεις εμφανίζουν την τελευταία διαθέσιμη ενημέρωση κάθε πηγής· δεν αποτελούν σύστημα προειδοποίησης.</p><div id="source-details" class="source-details"></div><p class="about-footnote" data-i18n="aboutFootnote">Αρχική ιδέα εξερεύνησης: nortonbreads.com/map. Το Lio Atlas έχει δικό του κώδικα και σχεδιασμό και δεν συνδέεται με το αρχικό site. Χωρίς λογαριασμό, διαφημίσεις ή εντοπισμό θέσης.</p><a class="source-link" href="https://github.com/lio1988" target="_blank" rel="noopener noreferrer">lio1988 / GitHub <span aria-hidden="true">↗</span></a></dialog>
   <noscript><div class="no-script">Το Lio Atlas χρειάζεται ενεργή JavaScript για τον διαδραστικό χάρτη και τα δεδομένα. / JavaScript is required for the interactive map.</div></noscript>
 </body>
 </html>

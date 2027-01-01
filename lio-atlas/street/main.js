@@ -1,0 +1,180 @@
+import {camera,sites,advance,frame,obstructed,clamp} from './geo.js';
+import {terrain} from './relief.js';
+import {vectors,fallbackRoads} from './vector.js';
+import {geometry} from './model.js';
+import {materials,surface} from './materials.js';
+import {renderer} from './render.js';
+
+const $=id=>document.getElementById(id);
+const query=new URLSearchParams(location.search),english=query.get('lang')==='en';
+const tr=(a,b)=>english?b:a;
+if(english){
+  document.documentElement.lang='en';
+  document.querySelectorAll('[data-en]').forEach(node=>node.textContent=node.dataset.en);
+  document.querySelectorAll('[data-label]').forEach(node=>node.setAttribute('aria-label',node.dataset.label));
+}
+const canvas=$('scene'),engine=renderer(canvas),keys=new Set();
+let scene,cam,controller,siteID,textures,request,settle,previous,drag,lift=0,stick=[0,0],stickID,elapsed;
+const directions=['N','NE','E','SE','S','SW','W','NW'];
+const degrees=()=>((cam.heading%360)+360)%360;
+const gps=()=>{
+  const [x,y]=frame(sites[siteID].center).ll([cam.x,cam.y]);
+  return y.toFixed(5)+'° N  ·  '+x.toFixed(5)+'° E';
+};
+function draw(moving=false){
+  if(!scene)return;
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  const limit=moving?(w<600?155000:295000):1500000;
+  const scale=Math.min(devicePixelRatio||1,Math.sqrt(limit/Math.max(1,w*h)));
+  engine.resize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
+  cam.fov=w/h<.65?84:66;
+  engine.draw(scene.mesh,cam,scene.relief.ground);
+  $('coords').textContent=gps();
+  $('eye').textContent=cam.eye.toFixed(cam.eye<10?2:1)+' m';
+  $('north').style.transform='rotate('+(-cam.heading)+'deg)';
+  $('heading').textContent=directions[Math.round(degrees()/45)%8]+' '+Math.round(degrees())%360+'°';
+}
+function inform(){
+  const {count,heightCount,relief}=scene;
+  const altitude=relief.available?'≈ '+Math.round(relief.ground(cam.x,cam.y))+' m':tr('χωρίς δεδομένα, επίπεδο','unavailable, flat');
+  $('metrics').textContent=[
+    gps(),
+    tr('Μάτι','Eye')+' '+cam.eye.toFixed(2)+' m · '+tr('Έδαφος','Ground')+' '+altitude,
+    tr('Κατεύθυνση','Heading')+' '+degrees().toFixed(1)+'° · '+tr('Κλίση','Pitch')+' '+cam.pitch.toFixed(1)+'° · FOV ↕ '+cam.fov+'°',
+    count+tr(' κτιριακά περιγράμματα, ',' building outlines, ')+heightCount+tr(' με ύψος από την πηγή',' with render height'),
+    tr('Πρώτη προβολή','First render')+' '+elapsed+' ms · '+canvas.clientWidth+' × '+canvas.clientHeight
+  ].join('\n');
+}
+function notice(text,retry=false){
+  $('notice').hidden=!text;$('status').textContent=text;
+  $('retry').hidden=!retry;
+}
+function reset(){
+  stop();
+  cam=camera(sites[siteID]);
+  if(scene&&obstructed(cam.x,cam.y,scene.walls)){
+    // If updated footprints cover a preset, find the nearest free viewpoint.
+    const {x,y}=cam;
+    search:for(let r=1;r<=45;r++)for(let i=0;i<24;i++){
+      const a=x+r*Math.cos(i*Math.PI/12),b=y+r*Math.sin(i*Math.PI/12);
+      if(!obstructed(a,b,scene.walls)){cam.x=a;cam.y=b;cam.heading=Math.atan2(-a,-b)*180/Math.PI;break search}
+    }
+  }
+  draw();
+}
+async function load(id){
+  const start=performance.now();
+  controller?.abort();stop();scene=null;siteID=id;canvas.width=1;
+  const site=sites[id],ac=new AbortController();controller=ac;
+  const timeout=setTimeout(()=>ac.abort(),12000);
+  const title=site.name[Number(english)];
+  document.title=title+' · World Mirror | Lio Atlas';$('title').textContent=title;
+  document.querySelectorAll('[data-site]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.site===id));
+  query.set('site',id);
+  try{history.replaceState(null,'','?'+query)}catch{ /* embedded preview */ }
+  $('back').href='./index.html#view='+site.center+',15.30,0,45&basemap=map&layers=cameras,places';
+  notice(tr('Φόρτωση περιγραμμάτων και εδάφους…','Loading outlines and terrain…'));
+  try{
+    const [data,relief]=await Promise.all([
+      vectors(site,ac.signal).catch(()=>fallbackRoads(site,AbortSignal.timeout(4500))).catch(()=>({items:[],partial:true})),
+      terrain(site,ac.signal).catch(()=>({available:false,ground:()=>0}))
+    ]);
+    if(controller!==ac)return;
+    const geo=geometry(site,data.items,relief);
+    textures??=materials();
+    const ground=surface(data.items,site,relief.ground,geo.shapes,geo.trees);
+    const mesh=engine.upload({...textures,ground},geo.faces);
+    scene={mesh,relief,walls:geo.walls,count:geo.count,heightCount:geo.heightCount};
+    reset();
+    elapsed=Math.round(performance.now()-start);
+    const alerts=[];
+    if(!geo.count)alerts.push(tr('Δεν φορτώθηκαν κτίρια','No building outlines'));
+    else if(data.partial)alerts.push(tr('Μερική κάλυψη','Partial coverage'));
+    if(!relief.available)alerts.push(tr('Επίπεδο έδαφος','Flat terrain'));
+    notice(alerts.join(' · '),true);
+  }catch(error){
+    if(controller===ac){scene=null;notice(tr('Η σκηνή δεν φορτώθηκε','Scene unavailable'),true);console.error(error)}
+  }finally{clearTimeout(timeout)}
+}
+function tick(time){
+  request=0;
+  if(!scene)return;
+  const dt=previous?clamp((time-previous)/1000,0,.065):.017;
+  previous=time;
+  const axis=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
+  const turn=axis('ArrowRight','ArrowLeft'),tilt=axis('ArrowUp','ArrowDown');
+  cam.heading+=turn*dt*62;
+  cam.pitch=clamp(cam.pitch+tilt*dt*48,-78,78);
+  const forward=axis('KeyW','KeyS')-stick[1],right=axis('KeyD','KeyA')+stick[0];
+  const vertical=lift||axis('KeyE','KeyQ');
+  advance(cam,{forward,right,lift:vertical,fast:keys.has('ShiftLeft')||keys.has('ShiftRight')},dt,
+    (x,y)=>obstructed(x,y,scene.walls));
+  draw(true);
+  if(forward||right||turn||tilt||vertical||Math.hypot(cam.vx,cam.vy)>.035)wake();
+  else settle=setTimeout(()=>{previous=0;draw()},130);
+}
+function wake(){
+  clearTimeout(settle);
+  if(!request&&scene)request=requestAnimationFrame(tick);
+}
+function centerStick(){
+  stickID=null;stick=[0,0];$('stick').firstElementChild.style.transform='';
+}
+function stop(){
+  keys.clear();centerStick();lift=0;drag=null;previous=0;
+  cancelAnimationFrame(request);request=0;clearTimeout(settle);
+  if(cam)cam.vx=cam.vy=0;
+}
+canvas.onpointerdown=e=>{
+  if(!scene||drag||e.button!==0)return;
+  canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY};
+};
+canvas.onpointermove=e=>{
+  if(!scene||drag?.id!==e.pointerId)return;
+  cam.heading+=(e.clientX-drag.x)*.21;
+  cam.pitch=clamp(cam.pitch-(e.clientY-drag.y)*.18,-78,78);
+  drag.x=e.clientX;drag.y=e.clientY;wake();
+};
+canvas.onlostpointercapture=()=>drag=null;
+const pad=$('stick');
+pad.onpointerdown=e=>{
+  if(stickID!=null)return;
+  stickID=e.pointerId;pad.setPointerCapture(stickID);pad.onpointermove(e);
+};
+pad.onpointermove=e=>{
+  if(e.pointerId!==stickID)return;
+  const box=pad.getBoundingClientRect(),x=e.clientX-box.left-box.width/2,y=e.clientY-box.top-box.height/2;
+  const scale=Math.max(26,Math.hypot(x,y));
+  stick=[x/scale,y/scale];
+  pad.firstElementChild.style.transform='translate('+stick[0]*24+'px,'+stick[1]*24+'px)';wake();
+};
+pad.onlostpointercapture=centerStick;
+for(const el of document.querySelectorAll('[data-lift]')){
+  el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);lift=Number(el.dataset.lift);wake()};
+  el.onlostpointercapture=()=>lift=0;
+  el.onclick=e=>{if(scene&&e.detail===0){cam.eye=clamp(cam.eye+Number(el.dataset.lift)*2,1.7,65);draw()}};
+}
+window.onkeydown=e=>{
+  if(!scene||$('details').open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(e.code==='Home'){e.preventDefault();reset();return}
+  if(!/^(Key[WASDEQ]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code))return;
+  e.preventDefault();keys.add(e.code);wake();
+};
+window.onkeyup=e=>keys.delete(e.code);
+window.onblur=stop;
+document.onvisibilitychange=()=>{stop();if(!document.hidden)draw()};
+window.onresize=()=>draw();
+$('home').onclick=reset;
+$('retry').onclick=()=>load(siteID);
+$('info').onclick=()=>{
+  stop();draw();
+  if(scene)inform();else $('metrics').textContent=$('status').textContent;
+  $('details').showModal();
+};
+$('back').onclick=e=>{
+  if(document.referrer.split('#')[0]===new URL('../index.html',import.meta.url).href&&history.length>1){
+    e.preventDefault();history.back();
+  }
+};
+for(const el of document.querySelectorAll('[data-site]'))el.onclick=()=>load(el.dataset.site);
+load(Object.hasOwn(sites,query.get('site'))?query.get('site'):'tower');

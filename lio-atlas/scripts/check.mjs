@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const folders = ['.', 'gateway', 'netlify/functions', 'scripts', 'tests'];
+const folders = ['.', 'street', 'gateway', 'netlify/functions', 'scripts', 'tests'];
 const files = (await Promise.all(folders.map(async folder => (await readdir(path.join(root, folder)))
   .filter(name => /\.m?js$/.test(name)).map(name => path.posix.join(folder, name))))).flat();
 const queue = [...files], failed = [];

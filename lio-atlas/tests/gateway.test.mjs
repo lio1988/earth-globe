@@ -153,3 +153,22 @@ test('aircraft keep their own measuring time and lose anything that could be mar
   assert.ok(list[1].ground && list[1].altitude === 0 && list[1].track === 40);
   assert.throws(() => currentAircraft({ error: 'x' }, NOON), /Unexpected aircraft format/);
 });
+
+test('the public layer returns one-shot positions without aircraft identifiers', async () => {
+  const at=bench(planes);
+  const data=await (await at.ask('aircraft/thessaloniki')).json();
+  assert.equal(data.aircraft[0].lon,plane.lon);
+  assert.match(data.aircraft[0].id,/^snap-/);
+  assert.doesNotMatch(JSON.stringify(data),/4692d1|AEE123|SX-DNA|registration|flight/i);
+  at.time+=31000;
+  const next=await (await at.ask('aircraft/thessaloniki')).json();
+  assert.notEqual(next.aircraft[0].id,data.aircraft[0].id);
+});
+
+test('traffic rate limits stop immediate retries',async()=>{
+  const at=bench(()=>new Response('limited',{status:429,headers:{'retry-after':'90'}}));
+  assert.equal((await at.ask('traffic/thessaloniki')).status,429);
+  assert.equal(at.calls.length,3);
+  assert.equal((await at.ask('traffic/thessaloniki')).status,429);
+  assert.equal(at.calls.length,3);
+});

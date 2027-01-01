@@ -50,7 +50,7 @@ export async function congestionRows(fetchImpl, signal, timeoutMs = PAGE_TIMEOUT
   async function read(index, attempts = 2) {
     try { return await readJSON(fetchImpl, `${CONGESTION_URL}?offset=${index * PAGE}`, AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)])); }
     catch (error) {
-      if (signal.aborted || attempts < 2) throw error;
+      if (error.comeBack || signal.aborted || attempts < 2) throw error;
       return read(index, attempts - 1);
     }
   }
@@ -145,7 +145,12 @@ export function currentAircraft(payload, now) {
 
 async function aircraft(fetchImpl, now, { ADSB_LOL_KEY: key } = {}) {
   const payload = await readJSON(fetchImpl, AIRCRAFT_URL, AbortSignal.timeout(TIMEOUT_MS), key ? { 'x-api-key': key } : {});
-  return { fetchedAt: now(), aircraft: currentAircraft(payload, now()) };
+  // The public layer is a snapshot. Never send transponders, registrations or callsigns.
+  const fetchedAt = now();
+  const snapshots = currentAircraft(payload, fetchedAt).map(({ type, lon, lat, ground, altitude, speed, climb, track, time, position }, i) => ({
+    id: 'snap-' + fetchedAt + '-' + i, type, lon, lat, ground, altitude, speed, climb, track, time, position
+  }));
+  return { fetchedAt, aircraft: snapshots };
 }
 
 // --- Routes ---------------------------------------------------------------

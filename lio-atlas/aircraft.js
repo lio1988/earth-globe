@@ -15,7 +15,8 @@ export function parseAircraft(payload, lang = 'el') {
   const features = [];
   for (const plane of payload.aircraft) {
     if (!isValidCoordinates(plane?.lon, plane?.lat) || typeof plane.id !== 'string' || !Number.isFinite(plane.time)) continue;
-    const detail = [plane.type, plane.registration !== plane.flight && plane.registration].filter(Boolean);
+    const snapshot = plane.id.startsWith('snap-');
+    const detail = [plane.type, !snapshot && plane.registration !== plane.flight && plane.registration].filter(Boolean);
     if (plane.ground) detail.push(words.ground);
     else if (Number.isFinite(plane.altitude)) {
       detail.push(`${number.format(Math.round(plane.altitude * 0.3048 / 10) * 10)} m (${number.format(plane.altitude)} ft)`);
@@ -26,9 +27,9 @@ export function parseAircraft(payload, lang = 'el') {
     const id = `aircraft-${plane.id}`;
     features.push({
       type: 'Feature', id, geometry: { type: 'Point', coordinates: [plane.lon, plane.lat] },
-      properties: { id, kind: 'aircraft', title: plane.flight || plane.registration || `${words.unknown} ${plane.id}`,
+      properties: { id, kind: 'aircraft', title: snapshot ? words.unknown : plane.flight || plane.registration || `${words.unknown} ${plane.id}`,
         detail: detail.join(' · '), time: plane.time, basis: plane.position ?? 'unknown', track: plane.track ?? 0, ground: Boolean(plane.ground),
-        url: `https://adsb.lol/?icao=${encodeURIComponent(plane.id)}` },
+        url: snapshot ? SOURCE.sourceUrl : `https://adsb.lol/?icao=${encodeURIComponent(plane.id)}` },
     });
   }
   return features;

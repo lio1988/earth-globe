@@ -51,7 +51,7 @@ function middle(p,z) {
 export function cityOrtho(map,publish) {
   let enabled=false, mounted=false, state='idle', focus='', destroyed=false;
   let received=false, credited=false, slowTimer, limitTimer, retryTimer;
-  let retried=false;
+  let retried=false, deferred=false;
   const seen=new Map();
   function clearWait(){
     clearTimeout(slowTimer);
@@ -77,7 +77,7 @@ export function cityOrtho(map,publish) {
       if(map.getLayer(ORTHO.id))map.removeLayer(ORTHO.id);
       if(map.getSource(ORTHO.id))map.removeSource(ORTHO.id);
     }
-    focus='';seen.clear();received=false;
+    deferred=false;focus='';seen.clear();received=false;
   }
   function coordinates(key){
     const [z,x,y]=key.split('/').map(Number);
@@ -86,6 +86,7 @@ export function cityOrtho(map,publish) {
   function retry(automatic=false){
     if(!enabled||destroyed)return;
     clearTimeout(retryTimer);retryTimer=null;
+    deferred=false;
     const target=focus && coordinates(focus);
     // A real timeout may still have a hung request which refreshTiles skips.
     // Only remount on explicit recovery from this condition or a missing API.
@@ -114,7 +115,8 @@ export function cityOrtho(map,publish) {
     if(retried||!map.refreshTiles||globalThis.navigator?.onLine===false)return false;
     if(!retryTimer)retryTimer=setTimeout(()=>{
       retryTimer=null;
-      if(!mounted||map.isMoving?.()||globalThis.navigator?.onLine===false){
+      if(mounted&&map.isMoving?.()&&globalThis.navigator?.onLine!==false){deferred=true;return;}
+      if(!mounted||globalThis.navigator?.onLine===false){
         if(state==='retrying')set('fallback');
         return;
       }
@@ -144,7 +146,11 @@ export function cityOrtho(map,publish) {
     // native 512 px world with this service's 256 px tiles.
     const z=map.getRasterZoom?.(ORTHO.id) ?? Math.min(ORTHO.maxzoom,Math.round(map.getZoom()+1));
     const key=middle(point,z);
-    if(focus===key)return;
+    if(focus===key){
+      if(deferred&&!map.isMoving?.()&&globalThis.navigator?.onLine!==false)retry(true);
+      return;
+    }
+    deferred=false;
     clearTimeout(retryTimer);retryTimer=null;retried=false;
     focus=key;
     const previous=seen.get(key);

@@ -205,3 +205,18 @@ test('explicit client errors, throttling and offline status do not start an auto
   control.reconnect();assert.equal(requests.length,1);
   tile('loaded');assert.equal(changes.at(-1),'ready');
 });
+
+test('a moving map defers the failed centre tile until the same view settles',t=>{
+  const {map,control,tile,changes}=fixture(t);
+  const calls=[];
+  map.refreshTiles=(id,tiles)=>calls.push(tiles);
+  map.isMoving=()=>true;
+  control.show(true);tile('error');
+  t.mock.timers.tick(1000);
+  assert.equal(calls.length,0);
+  map.isMoving=()=>false;
+  map.emit('moveend');map.emit('moveend');
+  assert.deepEqual(calls,[[{z:19,x:295565,y:197288}]]);
+  tile('loaded');
+  assert.equal(changes.at(-1),'ready');
+});

@@ -139,7 +139,7 @@ Object.assign(words.en,{
   limited:'Limited offline resolution',nightLight:'Night view',mapAppearance:'VIEW',dragToExplore:'Drag to rotate'
 });
 Object.assign(words.el,{
-  cityMode:'Θεσσαλονίκη ζωντανά',cityModeHint:'Κάμερες · Κίνηση · Πτήσεις',cityLive:'Δες την πόλη ζωντανά',
+  streetWalk:'Περίπατος 3D',serverOnly:'Χρειάζεται τοπικό server',cityMode:'Θεσσαλονίκη ζωντανά',cityModeHint:'Κάμερες · Κίνηση · Πτήσεις',cityLive:'Δες την πόλη ζωντανά',
   cityGroup:'ΘΕΣΣΑΛΟΝΙΚΗ',worldGroup:'ΕΛΛΑΔΑ ΚΑΙ ΚΟΣΜΟΣ',watchCity:'Δημόσιες κάμερες, κίνηση στους δρόμους, αεροσκάφη και σημεία ενδιαφέροντος',
   camerasLayer:'Δημόσιες κάμερες',trafficLayer:'Κίνηση στους δρόμους',aircraftLayer:'Αεροσκάφη',placesLayer:'Σημεία ενδιαφέροντος',dataOf:'δεδομένα',article:'Βικιπαίδεια',
   camerasUnit:'κάμερες',trafficUnit:'τμήματα δρόμων',aircraftUnit:'αεροσκάφη',
@@ -156,7 +156,7 @@ Object.assign(words.el,{
   aboutFootnote:'Ιδέες εξερεύνησης: nortonbreads.com/map και OSIRIS. Το Lio Atlas έχει δικό του κώδικα και σχεδιασμό και δεν συνδέεται με αυτά τα site. Χωρίς λογαριασμό, διαφημίσεις ή εντοπισμό θέσης.'
 });
 Object.assign(words.en,{
-  cityMode:'Thessaloniki live',cityModeHint:'Cameras · Traffic · Flights',cityLive:'See the city live',
+  streetWalk:'3D walk',serverOnly:'Local server needed',cityMode:'Thessaloniki live',cityModeHint:'Cameras · Traffic · Flights',cityLive:'See the city live',
   cityGroup:'THESSALONIKI',worldGroup:'GREECE AND THE WORLD',watchCity:'Public cameras, road traffic, aircraft and points of interest',
   camerasLayer:'Public cameras',trafficLayer:'Road traffic',aircraftLayer:'Aircraft',placesLayer:'Points of interest',dataOf:'data of',article:'Wikipedia',
   camerasUnit:'cameras',trafficUnit:'road sections',aircraftUnit:'aircraft',
@@ -564,8 +564,11 @@ function borrowStreetMap(zoom) {
   else if(streetMap==='borrowed'&&zoom<11){streetMap='';setAppearance({basemap:'satellite'});}
 }
 function chooseBasemap(basemap) {streetMap='';setAppearance({basemap});}
+const needsServer=feed=>['traffic','aircraft'].includes(feed.id)&&
+  (location.protocol==='file:'||/(^|\.)githack\.com$/.test(location.hostname));
 function stateText(feed) {
   if(!feed.enabled)return t('disabled');
+  if(needsServer(feed))return t('serverOnly');
   // Aircraft refresh every few seconds: keep the numbers steady instead of flashing.
   if(feed.loading&&!(feed.id==='aircraft'&&feed.status==='success'))return feed.features.length?t('updating'):t('loading');
   if(feed.status==='error')return feed.features.length?`${t('cached')} · ${t('unavailable')}`:t('unavailable');
@@ -577,6 +580,8 @@ function stateText(feed) {
 }
 /** [tone, text] for the live line on the map: 'ok', 'wait' or 'warn'. */
 function liveState(feed) {
+  if(needsServer(feed))return ['warn',t('serverOnly')];
+  if(feed.id==='aircraft'&&feed.fetchedAt&&Date.now()-feed.fetchedAt>60000)return ['warn',t('cached')+' · '+relativeTime(feed.fetchedAt)];
   const shown=filteredFeatures(feed).length,failed=feed.status==='error',problem=t(feed.limited?'limitReached':'notAnswering');
   if(!feed.fetchedAt)return failed?['warn',problem]:['wait',t('loading')];
   const reading=feed.id==='traffic'?feed.newest:feed.fetchedAt,today=athensDay.format(reading)===athensDay.format(Date.now());
@@ -677,7 +682,7 @@ function renderSourceList() {
   for(const feed of feeds.values()) {
     if(feed.custom)continue;
     const card=document.createElement('div');card.className='source-status-card';const heading=document.createElement('div');heading.className='source-status-heading';heading.append(textNode('strong',feed.provider));
-    const refresh=textNode('button',t('refresh'));refresh.type='button';refresh.disabled=feed.loading;refresh.dataset.key=`refresh-${feed.id}`;refresh.addEventListener('click',()=>refreshSource(feed.id));heading.append(refresh);card.append(heading,textNode('small',stateText(feed),feed.status==='error'?'source-status-error':''),makeLink(feed.id==='cameras'?t('cameraList'):feed.url,feed.url));
+    const refresh=textNode('button',t('refresh'));refresh.type='button';refresh.disabled=feed.loading||needsServer(feed);refresh.dataset.key=`refresh-${feed.id}`;refresh.addEventListener('click',()=>refreshSource(feed.id));heading.append(refresh);card.append(heading,textNode('small',stateText(feed),feed.status==='error'?'source-status-error':''),makeLink(feed.id==='cameras'?t('cameraList'):feed.url,feed.url));
     card.append(kindLine(feedQuality(feed)),textNode('small',`${t('licence')}: ${feed.licence||t(feed.licenceKey)}`));
     if(feed.fetchedAt)card.append(textNode('small',`${t('received')}: ${stamp(feed.fetchedAt,feed)}`));
     if(feed.id==='cameras')card.append(textNode('small',t('cameraPrivacy')));
@@ -790,6 +795,7 @@ export function setSourceEnabled(id,enabled) {toggleFeed(id,Boolean(enabled));}
 export function sourceStatus() {return Object.fromEntries([...feeds].map(([id,f])=>[id,{status:f.loading?'loading':f.status,quality:feedQuality(f).kind,error:f.error,fetchedAt:f.fetchedAt,count:f.features.length,enabled:f.enabled}]));}
 export async function refreshSource(id) {
   const feed=feeds.get(id);if(!feed||feed.loading)return;
+  if(needsServer(feed)){feed.status='error';feed.lastAttempt=Date.now();scheduleFeedUI();return;}
   feed.loading=true;feed.error=null;feed.lastAttempt=Date.now();scheduleFeedUI();
   try {
     const result=await feed.loader();
@@ -1080,6 +1086,12 @@ function updateLocation(){
   for(const button of document.querySelectorAll('[data-place]')){
     const [lon,lat]=LANDMARKS[button.dataset.place];
     button.setAttribute('aria-pressed',String(local&&z>=15&&Math.hypot((c.lng-lon)*.76,c.lat-lat)<.0006));
+  }
+  const walk=$('street-enter');
+  walk.hidden=!local;
+  if(local){
+    const place=document.querySelector('[data-place][aria-pressed=true]')?.dataset.place||'tower';
+    walk.href='./street.html?site='+place+'&lang='+language;
   }
   const location=$('view-location');
   location.hidden=!id||id==='world'||local;

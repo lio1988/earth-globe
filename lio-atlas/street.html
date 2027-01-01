@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1e2b">
+  <title>Θεσσαλονίκη · Περίπατος 3D | Lio Atlas</title>
+  <link rel="icon" href="./favicon.svg">
+  <link rel="stylesheet" href="./street/style.css">
+</head>
+<body>
+  <canvas id="scene" tabindex="0" aria-label="Θεσσαλονίκη 3D"></canvas>
+  <header>
+    <a id="back" href="./index.html"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><strong>LIO <span>ATLAS</span></strong><span data-en="Map">Χάρτης</span></a>
+    <nav aria-label="Thessaloniki">
+      <button data-site="tower" data-en="White Tower">Λευκός Πύργος</button>
+      <button data-site="square" data-en="Aristotelous">Αριστοτέλους</button>
+      <button data-site="rotunda" data-en="Rotunda">Ροτόντα</button>
+    </nav>
+    <button id="info" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></svg><span data-en="3D estimate">Εκτίμηση 3D</span></button>
+  </header>
+  <div id="notice" role="status"><span id="status">Προετοιμασία σκηνής…</span><button hidden id="retry" data-en="Retry">Επανάληψη</button></div>
+  <aside class="dial">
+    <svg viewBox="0 0 48 48" id="north"><circle cx="24" cy="24" r="21" stroke-dasharray="1 4.498"/><path fill="#94efdb" d="M24 7 18 27l6-3 6 3Z"/><path fill="#afbeca" d="M24 41 18 27l6-3 6 3Z"/></svg>
+    <output id="heading"></output>
+  </aside>
+  <section class="motion">
+    <button id="stick" aria-label="Μετακίνηση" data-label="Move"><i></i></button>
+    <div id="hint" data-en="Drag to look around · WASD to walk · Q / E for height">Σύρε για περιστροφή · WASD για βάδισμα · Q / E για ύψος</div>
+    <div class="lift">
+      <button id="home" data-label="Reset view" aria-label="Αρχική θέα"><svg viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v10h5v-6h4v6h5V10"/></svg></button>
+      <div>
+        <button data-lift="1" data-label="Rise" aria-label="Άνοδος"><svg viewBox="0 0 24 24"><path d="m5 15 7-7 7 7"/></svg></button>
+        <output id="eye">1.70 m</output>
+        <button data-lift="-1" data-label="Descend" aria-label="Κάθοδος"><svg viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></button>
+      </div>
+    </div>
+  </section>
+  <footer>
+    <span id="coords"></span>
+    <span><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen</a></span>
+  </footer>
+  <dialog id="details" aria-labelledby="title">
+    <form method="dialog"><button aria-label="Κλείσιμο" data-label="Close">×</button></form>
+    <small>WORLD MIRROR &nbsp; / &nbsp; LIO ATLAS 1.7</small>
+    <h1 id="title"></h1>
+    <p data-en="Drag to look around. Move with the left pad or WASD. Hold Shift to speed up. Arrow keys turn the camera. Q / E control eye height. Home resets the view.">Σύρε για να κοιτάξεις γύρω σου. Κινήσου με τον αριστερό μοχλό ή τα WASD. Κράτα Shift για πιο γρήγορο βήμα. Τα βέλη στρέφουν την κάμερα. Τα Q / E αλλάζουν το ύψος. Το Home επαναφέρει τη θέα.</p>
+    <div id="metrics"></div>
+    <p data-en="This is an estimated reconstruction. Building outlines and roads come from OpenStreetMap. Heights are rendering estimates, 6 m when missing. Façades, openings, paving, planting and light are illustrative. No photogrammetry.">Εκτιμώμενη ανακατασκευή χωρίς φωτογραμμετρία. Περιγράμματα και δρόμοι από το OpenStreetMap. Τα ύψη είναι εκτιμήσεις για απεικόνιση, με τιμή 6 μ. όταν λείπουν. Προσόψεις, ανοίγματα, πλακόστρωση, φύτευση και φως είναι ενδεικτικά.</p>
+    <p data-en="Landmark models use published dimensions. The terrain is an estimated slope from a grid of about 29 m, unsuitable for measuring pavements.">Τα μοντέλα των μνημείων βασίζονται σε δημοσιευμένες διαστάσεις. Η εκτίμηση της κλίσης από κάνναβο περίπου 29 μ. είναι ακατάλληλη για μέτρηση πεζοδρομίων.</p>
+    <p><a target="_blank" rel="noopener" href="https://www.lpth.gr/arxitektoniki-w-92795.html" data-en="White Tower Museum">Μουσείο Λευκού Πύργου</a> · <a target="_blank" rel="noopener" href="https://efapoth.gr/mnimeia/rotonta/" data-en="Rotunda">Ροτόντα</a> · <a target="_blank" rel="noopener" href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" data-en="Terrain sources">Πηγές υψομέτρου</a></p>
+    <p class="fine">© OpenStreetMap contributors (ODbL) · Mapzen Terrain Tiles · EU-DEM, SRTM, GMTED2010 (USGS), ETOPO1 (NOAA). Produced using Copernicus data and information funded by the European Union - EU-DEM layers.</p>
+  </dialog>
+  <script type="module" src="./street/main.js"></script>
+</body>
+</html>
