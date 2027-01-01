@@ -53,11 +53,13 @@
     <small data-en="LOCAL PHOTO · UPPER FLOORS">ΤΟΠΙΚΗ ΦΩΤΟΓΡΑΦΙΑ · ΠΑΝΩ ΟΡΟΦΟΙ</small>
     <h1 id="photoName"></h1>
     <p data-en="Use a frontal photo you have permission to use, without identifiable people or plates. No upload. Switching sites or reloading clears photos.">Διάλεξε μετωπική φωτογραφία που δικαιούσαι να χρησιμοποιήσεις, χωρίς αναγνωρίσιμα πρόσωπα ή πινακίδες. Μένει μόνο εδώ μέχρι να αλλάξεις στάση ή να ανανεώσεις τη σελίδα.</p>
+    <p><span data-en="Reference framing">Κάδρο αναφοράς</span> · <a id="refHotel" target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File:Electra_Palace.jpg">Electra Palace · Leandro Neumann Ciuffo, 2012 (CC BY 2.0) ↗</a><a id="refCinema" target="_blank" rel="noopener noreferrer" href="https://commons.wikimedia.org/wiki/File:Thessaloniki_Olympion_Cinema.jpg">Olympion · MWD, 2006 (Public Domain) ↗</a></p>
     <input type="file" id="file" aria-label="Τοπική φωτογραφία" data-label="Local photo" accept="image/jpeg,image/png,image/webp">
     <p data-en="Drag the top three points along the main cornice and the lower three just above the arcade sign. Align left edge, centre and right edge. The photo replaces the modelled windows and balconies on the curve. It adds no measured depth.">Σύρε τα τρία πάνω σημεία στο μεγάλο γείσο και τα τρία κάτω ακριβώς πάνω από την επιγραφή. Στόχευσε αριστερή άκρη, κέντρο και δεξιά άκρη. Η φωτογραφία αντικαθιστά τα παράθυρα και τους εξώστες στην καμπύλη, χωρίς μέτρηση βάθους.</p>
     <canvas id="crop" hidden></canvas>
     <output id="fileStatus" role="status"></output>
     <div class="actions">
+      <button id="fitPhoto" hidden data-en="Use reference alignment">Ευθυγράμμιση λήψης αναφοράς</button>
       <button id="applyPhoto" disabled data-en="Apply photo">Εφαρμογή</button>
       <button id="removePhoto" hidden data-en="Remove photo">Αφαίρεση φωτογραφίας</button>
     </div>

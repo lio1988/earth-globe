@@ -111,7 +111,8 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
     const lum=light(i+.5),n=i+1;
     pier(i);
     // Recessed glazing and a soffit behind each arch.
-    wall('vestibule',point(i,-2.5),point(i+1,-2.5),floor-3,z(a),lum*.69);
+    const shop=Math.abs(i+.5-bays/2)<1.1?'entrance':hotel?'foyer':'cafe';
+    wall(shop,point(i,-2.5),point(i+1,-2.5),floor-3,z(a),lum*.91);
     face('plaster',pos(i,a,-2.5),pos(i+1,a,-2.5),pos(i+1,a,.18),pos(i,a,.18),.39);
     const spring=a-.116;
     function arch(j,d,extra=0){
@@ -156,7 +157,7 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
       for(let j=0;j<4;j++)ledge(i+j/4,i+j/4+.043,.964,.25,.005,'ivory',-2);
       strip('glass',i,i+1,.938,.988,-3,.72);ledge(i,i+1,.996,-2.4,.009,'trim',-3.3);
     }else{
-      strip('shutter',i,i+1,cap,.955,-2.5,.87);
+      strip('shutter',i,i+1,cap,.955,-1.85,.88);
       if(n===3||n===7){
         strip('loggia',i,i+.5,cap,.955,-.4);
         strip('loggia',i+.5,i+1,cap,.955,-.4);
@@ -169,7 +170,7 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
         }
         ledge(i,i+1,.932,-.05,.011,'trim',-2.55);
       }
-      face('slate',pos(i,.957,-2.1),pos(i+1,.957,-2.1),pos(i+1,.999,-5),pos(i,.999,-5),.94);
+      face('slate',pos(i,.957,-1.8),pos(i+1,.957,-1.8),pos(i+1,.999,-5),pos(i,.999,-5),.94);
     }
   }
   pier(bays);
@@ -238,7 +239,26 @@ export function gardens(g){
   }
   g.restore();
 }
-export function furniture(ground,{box,cylinder}){
+export function furniture(ground,{box,cylinder},facades){
+  // Low planters and twin lanterns frame the entrances. Positions are illustrative.
+  for(const {point,bays} of Object.values(facades))for(const side of [-1,1]){
+    const u=side<0?1.52:bays-1.52;
+    const [x,y]=point(u,7),z=ground(x,y);
+    cylinder(x,y,z-.18,.83,.76,.62,'trim',12);
+    cylinder(x,y,z+.44,.64,.76,.43,'pine',10,1,null);
+    cylinder(x,y,z+.87,.76,.19,.38,'leaves',10,1,'pine');
+    const [a,b]=point(u-side*.7,6.6),level=ground(a,b);
+    cylinder(a,b,level-.22,.21,.16,1.08,'iron',8);
+    cylinder(a,b,level+.8,.102,.069,3.8,'iron',8);
+    const p=point(u,6),q=point(u+.1,6),angle=Math.atan2(q[1]-p[1],q[0]-p[0]);
+    box(a,b,level+3.58,1.34,.075,.09,angle,'iron');
+    for(let i=-1;i<=1;i++){
+      const X=a+i*.59*Math.cos(angle),Y=b+i*.59*Math.sin(angle),h=level+(i?3.6:4.15);
+      cylinder(X,Y,h,.08,.2,.24,'iron',6);
+      cylinder(X,Y,h+.24,.19,.24,.49,'trim',6);
+      cylinder(X,Y,h+.73,.31,.045,.27,'iron',6);
+    }
+  }
   for(const sign of [-1,1]){
     for(const v of [-40,-16,10,35]){
       for(const d of [0,5]){

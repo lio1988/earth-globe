@@ -236,7 +236,7 @@ export function geometry(site,items,relief){
     const z=ground(x+2,y);cylinder(x+2,y,z-.2,.09,.06,4.5,'iron',8);
     cylinder(x+2,y,z+4.3,.15,.37,.57,'trim',8);cylinder(x+2,y,z+4.87,.42,.02,.28,'iron',8);
   }
-  if(site===sites.square)furniture(ground,{box,cylinder});
+  if(site===sites.square)furniture(ground,{box,cylinder},fronts);
   const pos=(x,y)=>[x,y,ground(x,y)];
   // A 20 m terrain grid follows the interpolated neighbourhood slope.
   for(let x=-320;x<320;x+=20)for(let y=-320;y<320;y+=20){

@@ -24,6 +24,14 @@ export function photoPanels({bays,point,top,bottom},points){
   }
   return faces;
 }
+// Point positions for two unmodified reference frames, not copies of their pixels.
+export function referencePoints(key){
+  if(key==='electra')return [[165,130],[465,184],[782,138],[140,378],[462,398],[808,386]]
+    .map(([x,y])=>[x/960,y/644]);
+  if(key==='olympion')return [[126,126],[499,165],[874,126],[110,411],[499,428],[908,409]]
+    .map(([x,y])=>[x/1000,y/670]);
+  throw Error('Unknown reference');
+}
 export function photoTool({engine,tr,show}){
   const $=id=>document.getElementById(id);
   const dialog=$('photoDialog'),file=$('file'),crop=$('crop'),ctx=crop.getContext('2d');
@@ -64,6 +72,7 @@ export function photoTool({engine,tr,show}){
   crop.onlostpointercapture=()=>selection=null;
   function clear(){
     version++;preview?.close();preview=null;file.value='';selection=null;
+    $('fitPhoto').hidden=true;
     crop.width=crop.height=1;crop.hidden=true;$('applyPhoto').disabled=true;$('fileStatus').textContent='';
   }
   dialog.onclose=clear;
@@ -76,11 +85,16 @@ export function photoTool({engine,tr,show}){
       const decoded=await createImageBitmap(image,{resizeWidth:1536,resizeQuality:'high'});
       if(token!==version||!dialog.open){decoded.close();return}
       if(decoded.height>4096){decoded.close();throw Error()}
+      $('fitPhoto').hidden=false;
       preview=decoded;points=[[.12,.15],[.5,.22],[.88,.15],[.12,.68],[.5,.69],[.88,.68]];
       crop.width=preview.width;crop.height=preview.height;crop.hidden=false;refresh();
     }catch{
       if(token===version)$('fileStatus').textContent=tr('Χρειάζεται οριζόντια εικόνα JPEG, PNG ή WebP έως 20 MB.','Choose a landscape JPEG, PNG or WebP up to 20 MB.');
     }
+  };
+  $('fitPhoto').onclick=()=>{
+    if(!preview)return;
+    points=referencePoints(front.key);refresh();
   };
   $('applyPhoto').onclick=()=>{
     if(!preview)return;
@@ -95,6 +109,8 @@ export function photoTool({engine,tr,show}){
   return (selected,active)=>{
     front=selected;$('removePhoto').hidden=!active;
     $('photoName').textContent=front.key==='electra'?'Electra Palace':tr('Ολύμπιον','Olympion');
+    $('refHotel').hidden=front.key!=='electra';
+    $('refCinema').hidden=front.key!=='olympion';
     dialog.showModal();
   };
 }

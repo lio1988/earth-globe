@@ -84,8 +84,9 @@ button:disabled{opacity:.5;cursor:default}
 #photoBadge{top:calc(136px + env(safe-area-inset-top));font-size:11px;color:#ffe1b3;padding:6px 12px;white-space:nowrap;pointer-events:none}
 #views:not([hidden])~#notice{top:calc(180px + env(safe-area-inset-top))}
 #photoDialog{width:min(720px,94vw);max-width:94vw;max-height:93dvh;padding:18px}
+#photoDialog canvas{max-width:68dvh;margin:0 auto}
 #photoDialog p{font-size:13px;margin:9px 0}
-#crop{position:static;width:100%;height:auto;max-height:44dvh;cursor:crosshair;touch-action:none}
+#crop{position:static;width:100%;height:auto;cursor:crosshair;touch-action:none}
 #file{max-width:100%;margin:5px 0}
 #fileStatus{color:#ffcb98}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
@@ -94,7 +95,10 @@ button:disabled{opacity:.5;cursor:default}
   #views{top:calc(113px + env(safe-area-inset-top))}
   #views button{font-size:clamp(10px,2.95vw,12px);padding-inline:clamp(6px,2.6vw,12px)}
   #photoBadge{top:calc(166px + env(safe-area-inset-top))}
-  #views:not([hidden])~.dial{top:calc(202px + env(safe-area-inset-top))}
+  #views:not([hidden])~.dial{top:calc(165px + env(safe-area-inset-top));width:auto;padding:3px 9px;display:flex;align-items:center;gap:4px}
+  #views:not([hidden])~.dial svg{width:24px;height:24px}
+  #views:not([hidden])~.dial output{font-size:10px}
+  #views:not([hidden])~#photoBadge{left:10px;transform:none;max-width:calc(100vw - 120px);white-space:normal}
   #views:not([hidden])~#notice{top:calc(204px + env(safe-area-inset-top))}
 }
 @media(max-height:520px){

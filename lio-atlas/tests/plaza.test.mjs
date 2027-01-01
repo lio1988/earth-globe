@@ -4,7 +4,7 @@ import {sites,obstructed} from '../street/geo.js';
 import {geometry} from '../street/model.js';
 import {withOutlines} from '../street/outlines.js';
 import {findFront,viewpoint,balcony,local,xy} from '../street/plaza.js';
-import {register,photoPanels} from '../street/photo.js';
+import {register,photoPanels,referencePoints,photoTool} from '../street/photo.js';
 import {readFile} from 'node:fs/promises';
 
 const items=withOutlines([]);
@@ -81,4 +81,43 @@ test('photo strip passes through all six anchors, joins without gaps and rejects
 test('photo tool has no transport or persistent storage API',async()=>{
   const text=await readFile(new URL('../street/photo.js',import.meta.url),'utf8');
   assert.doesNotMatch(text,/fetch\(|XMLHttpRequest|sendBeacon|\.src\s*=|localStorage|indexedDB|sessionStorage|WebSocket/);
+});
+test('reference alignment is per building and produces a continuous photo mesh',()=>{
+  for(const [key,front] of Object.entries(geo.fronts)){
+    const anchors=referencePoints(key),quad=photoPanels(front,anchors);
+    assert.deepEqual(quad[0].uv[3],anchors[0]);
+    assert.deepEqual(quad.at(-1).uv[1],anchors[5]);
+    assert.deepEqual(quad[front.bays].uv[3],anchors[1]);
+    assert.deepEqual(quad[front.bays].uv[0],anchors[4]);
+  }
+  assert.notDeepEqual(referencePoints('olympion'),referencePoints('electra'));
+  assert.throws(()=>referencePoints('unknown'));
+});
+test('local editor rejects invalid input, applies the preset, frees the bitmap and removes the photo',async t=>{
+  const before=globalThis.document,decode=globalThis.createImageBitmap;
+  t.after(()=>{
+    if(before)globalThis.document=before;else delete globalThis.document;
+    if(decode)globalThis.createImageBitmap=decode;else delete globalThis.createImageBitmap;
+  });
+  const noop=()=>{},ctx={drawImage:noop,beginPath:noop,lineTo:noop,closePath:noop,stroke:noop,fill:noop,arc:noop};
+  const nodes={photoDialog:{showModal(){this.open=true},close(){this.open=false;this.onclose()}},crop:{getContext:()=>ctx}};
+  globalThis.document={getElementById:id=>nodes[id]??={},createElement:()=>({getContext:()=>ctx})};
+  let freed=false,applied;
+  globalThis.createImageBitmap=async()=>({width:1536,height:1024,close:()=>freed=true});
+  const editor=photoTool({engine:{upload:(_,faces)=>faces},tr:(_,en)=>en,show:(key,panels)=>applied={key,panels}});
+  editor(geo.fronts.electra,false);
+  nodes.file.files=[{type:'image/svg+xml',size:10}];
+  await nodes.file.onchange();
+  assert.ok(nodes.applyPhoto.disabled&&nodes.fileStatus.textContent);
+  nodes.file.files=[{type:'image/jpeg',size:90000}];
+  await nodes.file.onchange();
+  assert.equal(nodes.applyPhoto.disabled,false);
+  nodes.fitPhoto.onclick();nodes.applyPhoto.onclick();
+  assert.equal(applied.key,'electra');
+  assert.deepEqual(applied.panels[0].uv[3],referencePoints('electra')[0]);
+  assert.ok(freed&&nodes.crop.hidden&&!nodes.photoDialog.open);
+  editor(geo.fronts.electra,true);
+  assert.ok(!nodes.removePhoto.hidden);
+  nodes.removePhoto.onclick();
+  assert.equal(applied.panels,null);
 });

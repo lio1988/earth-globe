@@ -97,6 +97,49 @@ export function ornaments(){
       if(!arch)wash(118-w,top-12,w*2+20,10,'#fffdf0','#fff0d1','#bda485');
     });
   }
+  for(const kind of ['foyer','cafe','entrance']){
+    paint(kind,(g,rect,wash)=>{
+      const hotel=kind==='foyer';
+      wash(0,0,256,256,'#251d15','#212b38','#587078','#1e282b','#262629');
+      // Warm interior lights, reflected upper storeys and framed doors below the arcade.
+      for(let x=0;x<256;x+=24){
+        const y=77+Math.sin(x*.027)*12;
+        rect('#efd6af22',x,y,22,44);
+        rect('#0c1e2a53',x+3,y+4,12,16);
+        rect('#ebe3cd24',x,117,22,27);
+      }
+      for(let x=8;x<256;x+=49){
+        const grad=g.createRadialGradient(x,94,0,x,94,19);
+        grad.addColorStop(0,'#ffd978af');grad.addColorStop(1,'#ffb45700');
+        rect(grad,x-19,75,38,38);rect('#fff4c4',x-3,93,7,3);
+      }
+      for(let x=0;x<256;x+=64){
+        if(hotel)for(let i=7;i<=53;i+=4)rect(i%8===7?'#fff5cd45':'#ffe6c324',x+i,126,3,68);
+        rect('#29221a',x,20,7,188);
+        rect('#d5a362',x+2,20,2,188);
+      }
+      for(const y of [114,192])rect('#977446',0,y,256,5);
+      if(kind==='cafe'){
+        rect('#351a14',4,95,246,24);rect('#d7af5f',4,117,246,2);
+        for(let i=0;i<5;i++){
+          const x=i*56-10;
+          rect('#2b2019',x,162,20,24);rect('#8d603b',x+1,162,18,4);
+          rect('#2b2019',x+4,183,3,15);rect('#2b2019',x+15,183,3,15);
+          rect('#422f23',x+23,168,34,4);rect('#332321',x+39,172,3,25);
+        }
+      }
+      if(kind==='entrance'){
+        rect('#252422',0,101,256,16);
+        for(const x of [115,140])rect('#d1a26d',x,142,4,22);
+        for(const x of [7,198]){
+          rect('#ceae76',x,128,47,45);
+          wash(x+3,130,41,40,'#ecdbb9','#995338','#551b1b');
+          rect('#fce9c0',x+6,163,36,2);
+        }
+      }
+      wash(0,190,256,66,'#59493b','#0e1016');
+    });
+  }
   paint('vestibule',(_,rect,wash)=>{
     wash(0,0,256,256,'#1a1112','#0f202e','#344c55','#25242b');
     for(let x=14;x<256;x+=57){
