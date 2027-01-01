@@ -57,7 +57,7 @@ export function createPresentation(map, {
   let sun=null,shadeKey='',timer=null,watchdog=null;
   let visible=true,disposed=false,failures=0,hasTiles=false;
   const satellite=()=>options.basemap==='satellite';
-  const near=()=>map.getZoom()>=NASA_IMAGERY.regionalStart;
+  const near=()=>!map.isCanvasGlobe&&map.getZoom()>=NASA_IMAGERY.regionalStart;
   const usingSurface=()=>satellite()&&globalStatus==='ready';
   let closeUp=near();
   let scene={status:'idle'};

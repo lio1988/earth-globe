@@ -1,3 +1,4 @@
+import { CanvasMap } from './canvas-map.js';
 import { loadWind, loadRain, loadWaves } from './conditions.js';
 import { VIEWS, readings, sharedLayers, sameView } from './monitor.js';
 import { SENTINEL_CATALOG } from './sentinel.js';
@@ -281,7 +282,7 @@ function renderAppearance() {
   const fresh=scene?.status==='ready'&&zoom>=9;
   $('recent-toggle').checked=appearance.recent;
   $('recent-row').hidden=!satellite;
-  const near=zoom>=NASA_IMAGERY.regionalStart;
+  const near=!map?.isCanvasGlobe&&zoom>=NASA_IMAGERY.regionalStart;
   const local=satellite&&near&&mapReady&&Boolean(presenter?.hasLocalCoverage?.());
   const online=near&&['ready','partial'].includes(regionalStatus);
   const showGlobal=!fresh&&globalStatus==='ready'&&(zoom<NASA_IMAGERY.regionalEnd||(!local&&regionalStatus!=='ready'));
@@ -539,6 +540,7 @@ function showPopup(feed,feature) {
   if(finite(Number(p.time))&&p.time!==null)content.append(textNode('p',`${t('dataTime')}: ${stamp(Number(p.time))}`,'popup-detail'));
   if(feed.status==='error')content.append(textNode('p',`${t('cached')} · ${t('unavailable')}`,'popup-detail'));
   if(safeURL(p.url))content.append(makeLink(`${t('readSource')} ↗`,p.url,'popup-link'));
+  if(map instanceof CanvasMap){activePopup=map.pin(feature.geometry.coordinates,content);return;}
   activePopup=new window.maplibregl.Popup({maxWidth:'290px',offset:12,closeButton:true}).setLngLat(feature.geometry.coordinates.slice(0,2)).setDOMContent(content).addTo(map);
 }
 function focusFeature(feed,feature) {if(!mapReady){showToast(t('mapUnavailable'));return;}const target=feature.geometry.coordinates.slice(0,2);map.flyTo({center:target,zoom:Math.max(map.getZoom(),feed.id==='iss'?3:5),essential:false,duration:reducedMotion?0:1700,padding:mapPadding()});showPopup(feed,feature);}
@@ -618,14 +620,31 @@ function updateMapDetail() {
   const z=map.getZoom(),level=[2.8,3.6,3.75,4.2,5.45,6.25,9.1,12.5,14].filter(v=>z>=v).length;
   if(updateMapDetail.level!==level){updateMapDetail.level=level;renderAppearance()}
 }
-function startMap() {
-  if(!window.maplibregl){mapFailure(t('mapError'));return;}
+function startMap(software=false) {
+  const options={container:'map',style:worldStyle(),center:startingView.center,zoom:startingView.zoom,
+    bearing:startingView.bearing,pitch:startingView.pitch,minZoom:0,maxZoom:19,attributionControl:false,
+    renderWorldCopies:false,fadeDuration:reducedMotion?0:250};
+  const credits=['<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',NASA_IMAGERY.attribution,SATELLITE.attribution];
+  const canvas=software||!window.maplibregl||new URLSearchParams(location.search||'').get('renderer')==='canvas';
+  let loadTimeout;
+  const fallback=()=>{
+    clearTimeout(loadTimeout);
+    if(mapReady)return;
+    if(canvas){mapFailure(t('mapError'));return;}
+    try {map?.remove();} catch { /* WebGL may have failed during setup. */ }
+    map=null;
+    startMap(true);
+  };
   try {
-    map=new window.maplibregl.Map({container:'map',style:worldStyle(),center:startingView.center,zoom:startingView.zoom,bearing:startingView.bearing,pitch:startingView.pitch,minZoom:0,maxZoom:19,attributionControl:false,renderWorldCopies:false,fadeDuration:reducedMotion?0:250});
-    // Bundled imagery is drawn independently of MapLibre's source attribution.
-    map.addControl(new window.maplibregl.AttributionControl({compact:true,customAttribution:['<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',NASA_IMAGERY.attribution,SATELLITE.attribution]}),'bottom-right');
-    const loadTimeout=setTimeout(()=>{if(!mapReady)mapFailure(t('mapTimeout'));},18000);
+    map=canvas?new CanvasMap(options):new window.maplibregl.Map(options);
+    if(canvas){
+      map.addCredits([...credits,'Natural Earth','Copernicus Sentinel-2 · Microsoft Planetary Computer']);
+      $('north-tool').hidden=true;
+    }else map.addControl(new window.maplibregl.AttributionControl({compact:true,customAttribution:credits}),'bottom-right');
+    const instance=map;
+    loadTimeout=setTimeout(()=>{if(!mapReady&&map===instance)fallback()},18000);
     map.on('load',()=>{
+      if(instance!==map||mapReady)return;
       mapReady=true;clearTimeout(loadTimeout);$('map-loading').hidden=true;$('map-error').hidden=true;map.setProjection({type:projection});map.jumpTo({...startingView,padding:mapPadding()});
       map.addSource('atlas-streets',{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'});
       map.addLayer({id:'atlas-streets',type:'raster',source:'atlas-streets',minzoom:4,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],4,0,5,1],'raster-fade-duration':reducedMotion?0:200}},'world-place-labels');
@@ -635,8 +654,11 @@ function startMap() {
       applyTheme();for(const feed of feeds.values())addFeedLayer(feed);coordinates();updateMapDetail();updateLocation();attachTextLayer();
     });
     map.on('move',coordinates);map.on('moveend',()=>{writeHash();renderAppearance();updateLocation();});map.on('zoom',updateMapDetail);
-    map.on('error',e=>{if(!mapReady&&e?.error?.message?.includes('WebGL'))mapFailure(t('mapError'));});
-  } catch {mapFailure(t('mapError'));}
+    map.on('error',e=>{if(!canvas&&map===instance&&!mapReady&&e?.error?.message?.includes('WebGL'))fallback();});
+  } catch(error) {
+    console.warn('Atlas map initialization',error);
+    fallback();
+  }
 }
 function changeTab(name) {currentTab=name;document.querySelectorAll('.tab').forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;});document.querySelectorAll('.tab-panel').forEach(panel=>{panel.hidden=panel.id!==`${name}-panel`;});}
 function openPanel(tab=currentTab) {if(clean)toggleFocus(false);changeTab(tab);$('panel').classList.add('open');$('panel').inert=false;$('open-panel').setAttribute('aria-expanded','true');}
@@ -660,7 +682,7 @@ function weatherDescription(code) {if(code===0)return t('clear');if(code<=3)retu
 async function selectPlace(place) {
   if(place.destination)return flyToDestination(place.destination);
   if(mobile.matches)closePanel();
-  if(mapReady){activePopup?.remove();placeMarker?.remove();map.flyTo({center:[place.longitude,place.latitude],zoom:appearance.basemap==='satellite'&&place.countryCode==='GR'&&appearanceState.regionalStatus!=='ready'?(place.id==='athens'||place.id==='piraeus'?12:9):13,pitch:0,bearing:0,padding:mapPadding(),duration:reducedMotion?0:1450,essential:false});placeMarker=new window.maplibregl.Marker({color:dark?'#a9d8bd':'#245d4d'}).setLngLat([place.longitude,place.latitude]).addTo(map);}
+  if(mapReady){activePopup?.remove();placeMarker?.remove();map.flyTo({center:[place.longitude,place.latitude],zoom:appearance.basemap==='satellite'&&place.countryCode==='GR'&&appearanceState.regionalStatus!=='ready'?(place.id==='athens'||place.id==='piraeus'?12:9):13,pitch:0,bearing:0,padding:mapPadding(),duration:reducedMotion?0:1450,essential:false});placeMarker=map instanceof CanvasMap?map.pin([place.longitude,place.latitude]):new window.maplibregl.Marker({color:dark?'#a9d8bd':'#245d4d'}).setLngLat([place.longitude,place.latitude]).addTo(map);}
   else showToast(t('mapUnavailable'));
   const card=$('weather-card');card.hidden=false;card.replaceChildren(textNode('p',place.name,'weather-heading'),textNode('p',t('weatherLoading'),'weather-description'));const sequence=++weatherSequence;
   try {const result=await getWeather(place.latitude,place.longitude);if(sequence!==weatherSequence)return;card.replaceChildren(textNode('p',`${place.name} · ${t('currentWeather')}`,'weather-heading'),textNode('div',`${Math.round(result.temperature)}°`,'weather-temperature'),textNode('p',`${weatherDescription(result.weatherCode)} · ${t('feelsLike')} ${Math.round(result.apparentTemperature)}°`,'weather-description'));const meta=document.createElement('div');meta.className='weather-meta';meta.append(document.createTextNode(`${t('wind')}: ${Math.round(result.windSpeed)} km/h`),document.createElement('br'),document.createTextNode(`${stamp(result.time)} · `),makeLink('Open-Meteo',result.sourceUrl||'https://open-meteo.com/'));card.append(meta);}
@@ -746,7 +768,7 @@ function drawText(){
   const candidates=[];
   function add(name,lng,lat,priority){
     if(Math.abs(coords.lat-lat)>110)return;
-    const ll=new window.maplibregl.LngLat(lng,lat);
+    const ll=map instanceof CanvasMap?{lng,lat}:new window.maplibregl.LngLat(lng,lat);
     if(tr.isGlobeRendering&&tr.isLocationOccluded(ll))return;
     const p=map.project(ll);
     if(!Number.isFinite(p.x+p.y)||p.x<0||p.y<0||p.x>w||p.y>h)return;
@@ -826,7 +848,7 @@ function attachControls() {
 function updateClock() {$('clock').textContent=`${new Date().toISOString().slice(11,16)} UTC`;}
 attachControls();applyTheme();renderLanguage();projectionButtons();changeTab('layers');syncMobile();updateClock();
 if(!new URLSearchParams(location.hash.slice(1)).has('view'))startingView.zoom=overviewZoom();
-if(window.maplibregl)startMap();else window.addEventListener('load',startMap,{once:true});
+if(window.maplibregl||document.readyState==='complete')startMap();else window.addEventListener('load',()=>startMap(),{once:true});
 void Promise.allSettled([...feeds.values()].filter(f=>f.enabled).map(f=>refreshSource(f.id)));
 function refreshVisibleSources(){
   if(document.hidden)return;updateClock();for(const f of feeds.values()){if(!f.enabled||f.loading)continue;const interval=f.id==='iss'?30000:(f.refreshMs||300000);if(Date.now()-(f.lastAttempt||f.fetchedAt||0)>=interval)void refreshSource(f.id);}renderLayers();renderFeedStatus();

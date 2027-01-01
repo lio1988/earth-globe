@@ -367,3 +367,16 @@ test('stored appearance values are restricted to supported modes', () => {
     basemap: 'satellite', lighting: 'live', atmosphere: false, recent: true
   });
 });
+
+test('software globe waits for a projected raster viewport before starting the EOX timeout',async t=>{
+  const {map,presenter,tick}=await fixture(t,{initial:satellite});
+  map.isCanvasGlobe=true;
+  map.setZoom(3.2);
+  tick(18000);
+  assert.equal(presenter.getState().regionalStatus,'idle');
+  assert.equal(map.getSource(SATELLITE.id),undefined);
+  map.isCanvasGlobe=false;
+  map.setZoom(5);
+  assert.equal(presenter.getState().regionalStatus,'loading');
+  loaded(map);assert.equal(presenter.getState().regionalStatus,'ready');
+});

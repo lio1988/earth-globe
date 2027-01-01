@@ -1,0 +1,143 @@
+// North-up Mercator raster overlay for the Canvas renderer. No speculative
+// requests: a tile is queued only while it intersects the visible viewport.
+const CAPACITY = 192;
+const CONCURRENT = 10;
+const mercatorY = lat => (1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2;
+
+function opacityAt(layer, zoom) {
+  const opacity=layer.paint?.['raster-opacity'] ?? 1;
+  if (typeof opacity==='number') return opacity;
+  // Both Atlas fades use a linear zoom expression with two stops.
+  const [a,start,b,end]=opacity.slice(3);
+  return start+(end-start)*Math.max(0,Math.min(1,(zoom-a)/(b-a)));
+}
+
+function permitted(template) {
+  try {
+    const url=new URL(template);
+    return !url.username && !url.password && (
+      url.origin==='https://tile.openstreetmap.org' ||
+      url.origin==='https://tiles.maps.eox.at' ||
+      (url.origin==='https://planetarycomputer.microsoft.com' &&
+       url.pathname.startsWith('/api/data/v1/item/tiles/')));
+  } catch { return false; }
+}
+
+function visibleTiles(tr, source, corner) {
+  const {width,height,worldSize}=tr;
+  const min=source.minzoom ?? 0;
+  let z=Math.min(source.maxzoom ?? 19, Math.round(Math.log2(worldSize/(source.tileSize || 256))));
+  // Keep the working set of both satellite layers within the cache on
+  // wide displays. The native source maximum also applies during overzoom.
+  while (z>min && (Math.ceil(width*2**z/worldSize)+1)*(Math.ceil(height*2**z/worldSize)+1)>CAPACITY/2) z--;
+  if (z<min) return [];
+  const n=2**z, size=worldSize/n;
+  const [west,south,east,north]=source.bounds || [-180,-85.051129,180,85.051129];
+  const left=Math.max(corner.x,(west+180)/360,0);
+  const top=Math.max(corner.y,mercatorY(north),0);
+  const right=Math.min(corner.x+width/worldSize,(east+180)/360,1);
+  const bottom=Math.min(corner.y+height/worldSize,mercatorY(south),1);
+  if (left>=right || top>=bottom) return [];
+  const out=[];
+  for (let y=Math.floor(top*n);y<Math.ceil(bottom*n);y++) {
+    const py=y*size-corner.y*worldSize;
+    for (let x=Math.floor(left*n);x<Math.ceil(right*n);x++) {
+      const px=x*size-corner.x*worldSize;
+      const dx=px+size/2-(tr.centerPoint?.x ?? width/2);
+      const dy=py+size/2-(tr.centerPoint?.y ?? height/2);
+      // Round shared edges, including at fractional zoom, to prevent seams.
+      const rect=[Math.round(px),Math.round(py),Math.round(px+size)-Math.round(px),Math.round(py+size)-Math.round(py)];
+      out.push({x,y,z,rect,distance:dx*dx+dy*dy});
+    }
+  }
+  return out.sort((a,b)=>a.distance-b.distance).slice(0,CAPACITY/2);
+}
+
+export function createTiles(redraw, emit) {
+  const cache=new Map();
+  let destroyed=false;
+  function discard(key,entry) {
+    cache.delete(key);
+    if (entry.state==='loading') {
+      entry.image.onload=entry.image.onerror=null;
+      entry.image.removeAttribute?.('src');
+    }
+  }
+  function start({key,id,template,x,y,z}) {
+    const image=new Image();
+    const entry={id,image,state:'loading'};
+    cache.set(key,entry);
+    const finish=state=>{
+      if (destroyed || cache.get(key)!==entry || entry.state!=='loading') return;
+      image.onload=image.onerror=null;
+      entry.state=state;
+      const tile={state,tileID:{canonical:{x,y,z}}};
+      emit(state==='loaded'?'sourcedata':'error',{sourceId:id,tile});
+      if (!destroyed) redraw();
+    };
+    image.crossOrigin='anonymous';
+    image.decoding='async';
+    image.onload=()=>finish('loaded');
+    image.onerror=()=>finish('errored');
+    image.src=template.replaceAll('{z}',z).replaceAll('{x}',x).replaceAll('{y}',y);
+  }
+  function paint(ctx,tr,layers,sources,request=true) {
+    if (destroyed) return;
+    const needed=new Set(), queue=[];
+    if (!tr.isGlobeRendering && tr.width>0 && tr.height>0 && tr.worldSize>0) {
+      const corner=tr.screenPointToMercatorCoordinate({x:0,y:0});
+      for (const layer of layers) {
+        if (layer.type!=='raster' || layer.layout?.visibility==='none' ||
+            tr.zoom<layer.minzoom || tr.zoom>=layer.maxzoom) continue;
+        const id=layer.source, source=sources.get(id), template=source?.tiles?.[0];
+        if (!template || !permitted(template)) continue;
+        const opacity=opacityAt(layer,tr.zoom);
+        if (!(opacity>0)) continue;
+        ctx.save();
+        ctx.globalAlpha=opacity;
+        ctx.imageSmoothingEnabled=true;
+        const paint=layer.paint || {};
+        const brightness=1+(paint['raster-brightness-min'] || 0);
+        const contrast=1+(paint['raster-contrast'] || 0);
+        const saturation=1+(paint['raster-saturation'] || 0);
+        ctx.filter=brightness===1 && contrast===1 && saturation===1 ? 'none' :
+          'brightness('+brightness+') contrast('+contrast+') saturate('+saturation+')';
+        for (const tile of visibleTiles(tr,source,corner)) {
+          const {x,y,z,rect}=tile,key=id+'/'+z+'/'+x+'/'+y;
+          needed.add(key);
+          const entry=cache.get(key);
+          if (!entry) {
+            if (request) queue.push({...tile,key,id,template});
+            continue;
+          }
+          cache.delete(key);
+          cache.set(key,entry);
+          if (entry.state==='loaded') ctx.drawImage(entry.image,...rect);
+        }
+        ctx.restore();
+      }
+    }
+    let slots=CONCURRENT;
+    for (const [key,entry] of cache) {
+      if (entry.state!=='loading') continue;
+      if (!needed.has(key)) discard(key,entry);
+      else slots--;
+    }
+    const count=Math.min(slots,queue.length);
+    for (const [key,entry] of cache) {
+      if (cache.size+count<=CAPACITY) break;
+      if (!needed.has(key)) discard(key,entry);
+    }
+    // Interleave base and recent imagery by distance from the map focus.
+    queue.sort((a,b)=>a.distance-b.distance);
+    for (let i=0;i<count && cache.size<CAPACITY;i++) start(queue[i]);
+  }
+  function remove(id) {
+    for (const [key,entry] of cache) if (entry.id===id) discard(key,entry);
+  }
+  function destroy() {
+    destroyed=true;
+    for (const [key,entry] of cache) discard(key,entry);
+  }
+  return {paint,remove,destroy};
+}

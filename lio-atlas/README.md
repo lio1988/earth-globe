@@ -4,7 +4,13 @@
 
 An independent, responsive globe and city-map explorer built for `lio1988`. Plain HTML, CSS and JavaScript; no build dependencies, backend credentials or application account required.
 
-## Έκδοση 1.3 · Παρακολούθηση
+## Έκδοση 1.4 · Υδρόγειος χωρίς απαίτηση WebGL
+
+Αν δεν ξεκινήσει το MapLibre ή ο browser δεν υποστηρίζει WebGL, το Lio Atlas χρησιμοποιεί αυτόματα την κάμερα Canvas με τις ίδιες εικόνες της NASA. Η εναλλακτική απεικόνιση διατηρεί τον βορρά επάνω. Υποστηρίζει σύρσιμο, ζουμ, γρήγορες μεταβάσεις, χάρτη και σημεία δεδομένων. Οι κοντινές λήψεις χρησιμοποιούν επίπεδη προβολή από ζουμ 4,2.
+
+Για αναπαραγωγή του ελέγχου από τον τοπικό server ανοίξτε [τα μεγέθη οθόνης](tests/viewports.html). Το `?renderer=canvas` στο κύριο URL επιλέγει ρητά τη συμβατή απεικόνιση.
+
+## Παρακολούθηση
 
 Η πρώτη σειρά στο πάνελ αλλάζει τα ενεργά επίπεδα και μετακινεί τον χάρτη. Οι προσωπικές πηγές μένουν όπως τις έχετε επιλέξει.
 
@@ -109,7 +115,7 @@ RSS/ειδήσεις, υπηρεσίες με API keys, πτήσεις και ν
 
 ## GitHub και δημοσίευση
 
-Το Lio Atlas βρίσκεται στο [lio1988/earth-globe](https://github.com/lio1988/earth-globe), στον ανεξάρτητο φάκελο `lio-atlas/`. Η έκδοση 1.3.0 βρίσκεται στο branch `lio-atlas-satellite-day-night`, με βάση το `lio-atlas-regional-map`. Το `main` και η αρχική υδρόγειος του Grok στη ρίζα δεν αλλάζουν. Η αρχική αξιολόγηση και η εξέλιξη της ενοποίησης βρίσκονται στα [docs/Earth_Globe_Review_EL.md](docs/Earth_Globe_Review_EL.md) και [docs/Satellite_Day_Night_EL.md](docs/Satellite_Day_Night_EL.md).
+Το Lio Atlas βρίσκεται στο [lio1988/earth-globe](https://github.com/lio1988/earth-globe), στον ανεξάρτητο φάκελο `lio-atlas/`. Η έκδοση 1.4.0 βρίσκεται στο branch `lio-atlas-satellite-day-night`, με βάση το `lio-atlas-regional-map`. Το `main` και η αρχική υδρόγειος του Grok στη ρίζα δεν αλλάζουν. Η αρχική αξιολόγηση και η εξέλιξη της ενοποίησης βρίσκονται στα [docs/Earth_Globe_Review_EL.md](docs/Earth_Globe_Review_EL.md) και [docs/Satellite_Day_Night_EL.md](docs/Satellite_Day_Night_EL.md).
 
 Από κλωνοποιημένο αντίγραφο του `earth-globe`, επιλέξτε αυτό το branch και μπείτε στον φάκελο `lio-atlas` πριν τρέξετε τις εντολές Node:
 

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lio Atlas · Έλεγχος οθόνης</title>
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0; height: 100vh; height: 100dvh;
+      display: grid; grid-template-rows: auto minmax(0, 1fr);
+      color: #e4ecfa; background: #070d18; font: 14px system-ui, sans-serif;
+    }
+    header {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: center;
+      gap: 8px 20px; padding: 10px 8px; background: #101b2c; border-bottom: 1px solid #293b53;
+    }
+    h1 { margin: 0; font-size: 15px; color: #86dfd4 }
+    [role=group] { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center }
+    button {
+      font: inherit; font-size: 13px; font-variant-numeric: tabular-nums; cursor: pointer;
+      border: 1px solid #354760; border-radius: 6px; background: #152539; color: inherit;
+      padding: 7px 9px;
+    }
+    button:hover { border-color: #83dacf }
+    button[aria-pressed=true] { background: #8de4d8; color: #061521; border-color: transparent }
+    button:focus-visible { outline: 2px solid #f8cc83; outline-offset: 2px }
+    main { position: relative; margin: 8px; overflow: hidden }
+    iframe { position: absolute; top: 50%; left: 50%; border: 0; display: block }
+    @media (max-width: 460px) {
+      header { gap: 5px; padding: 6px 2px }
+      button { font-size: 12px; padding: 6px 4px }
+      main { margin: 3px }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Lio Atlas · Έλεγχος οθόνης</h1>
+    <div role="group" aria-label="Διαστάσεις σε εικονοστοιχεία CSS">
+      <button data-size="390x844" aria-pressed="true">390×844</button>
+      <button data-size="1440x960" aria-pressed="false">1440×960</button>
+      <button data-size="360x740" aria-pressed="false">360×740</button>
+      <button data-size="1366x910" aria-pressed="false">1366×910</button>
+    </div>
+    <div role="group" aria-label="Φωτισμός">
+      <button data-light="day" aria-pressed="true">Ημέρα</button>
+      <button data-light="night" aria-pressed="false">Νύχτα</button>
+      <button data-light="live" aria-pressed="false">Τρέχουσα ώρα</button>
+    </div>
+  </header>
+  <main></main>
+  <script>
+    const stage = document.querySelector('main');
+    function fit() {
+      const frame = stage.firstElementChild;
+      const scale = Math.min(1, stage.clientWidth / frame.width, stage.clientHeight / frame.height);
+      frame.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+    }
+    function render() {
+      const size = document.querySelector('[data-size][aria-pressed=true]').dataset.size;
+      const mode = document.querySelector('[data-light][aria-pressed=true]');
+      const frame = document.createElement('iframe');
+      [frame.width, frame.height] = size.split('x');
+      frame.title = 'Lio Atlas · ' + size + ' · ' + mode.textContent;
+      frame.src = '../index.html#layers=&basemap=satellite&lighting=' + mode.dataset.light + '&projection=globe';
+      // The app reads its initial presentation from the fragment on startup.
+      stage.replaceChildren(frame);
+      fit();
+    }
+    for (const button of document.querySelectorAll('button')) {
+      button.addEventListener('click', () => {
+        for (const sibling of button.parentElement.children) {
+          sibling.setAttribute('aria-pressed', String(sibling === button));
+        }
+        render();
+      });
+    }
+    render();
+    new ResizeObserver(fit).observe(stage);
+  </script>
+</body>
+</html>
