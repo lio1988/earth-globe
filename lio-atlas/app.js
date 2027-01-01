@@ -963,6 +963,12 @@ function startMap(software=false) {
   };
   try {
     map=canvas?new CanvasMap(options):new window.maplibregl.Map(options);
+    // MapLibre 5.6.1 lets a refreshed tile be drawn although it never loaded: every frame then fails until its
+    // picture arrives. Hiding the layer for one frame drops the failed tiles and keeps the loaded ones in memory.
+    if(!canvas)map.refreshTiles=id=>{
+      map.setLayoutProperty(id,'visibility','none');
+      map.once('render',()=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility','visible');});
+    };
     if(canvas){
       map.addCredits([...credits,'Natural Earth','Copernicus Sentinel-2 · Microsoft Planetary Computer']);
       $('north-tool').hidden=true;
