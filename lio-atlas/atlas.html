@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="el">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval' 'nonce-AtlasLocalLab'; worker-src blob: 'self'; style-src 'self'; connect-src 'none'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <title>Atlas RGBD · Ιδιωτική δοκιμή</title>
+  <link rel="stylesheet" href="./street/cloud.css">
+  <script type="importmap" nonce="AtlasLocalLab">
+    {"imports":{"three":"./local-kit/three.module.js","three/addons/postprocessing/Pass.js":"./local-kit/Pass.js","@sparkjsdev/spark":"./local-kit/spark.module.min.js"}}
+  </script>
+</head>
+<body>
+  <main>
+    <a href="./street.html?site=square">← Αριστοτέλους 3D</a>
+    <h1>Atlas RGBD <small>ΙΔΙΩΤΙΚΗ ΔΟΚΙΜΗ</small></h1>
+    <p>Διάλεξε το αρχείο <b>WorldMirror_Atlas_Private_3D_Viewer…html</b>. Διαβάζονται μόνο οι συντεταγμένες και τα χρώματα στη μνήμη αυτής της σελίδας.</p>
+    <input id="pilot" type="file" accept=".html" aria-label="Αρχείο RGBD">
+    <nav>
+      <button data-index="0" disabled>2024</button><button data-index="1" disabled>2016</button><button data-index="2" disabled>≤ 2006</button>
+      <button id="near" aria-label="Μεγέθυνση">+</button><button id="far" aria-label="Σμίκρυνση">−</button><button id="reset" disabled>Επαναφορά</button><button id="gpu" disabled>Spark</button>
+    </nav>
+    <section id="surface"><canvas id="cloud"></canvas></section>
+    <output id="report" aria-live="polite">Η λήψη θα μείνει χωριστά από τον γεωγραφικό χάρτη.</output>
+    <p>Σύρε για περιστροφή. Με τη ροδέλα ή τα πλήκτρα + και − αλλάζεις απόσταση. Κάθε λήψη έχει δικό της κέντρο και κλίμακα. Οι χρονολογίες προέρχονται από το αρχείο.</p>
+    <p>Εκτιμώμενο βάθος, άγνωστη πραγματική κλίμακα και γεωγραφική θέση. Το Spark χρησιμοποιεί ισότροπα σημεία δοκιμής. Οι λήψεις δεν ευθυγραμμίζονται μεταξύ τους. Μόνο για ιδιωτική, μη εμπορική αξιολόγηση.</p>
+  </main>
+  <script type="module" src="./street/cloud-view.js"></script>
+</body>
+</html>

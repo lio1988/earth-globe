@@ -7,6 +7,9 @@
   <title>Θεσσαλονίκη · Περίπατος 3D | Lio Atlas</title>
   <link rel="icon" href="./favicon.svg">
   <link rel="stylesheet" href="./street/style.css">
+  <script type="importmap">
+    {"imports":{"three":"./local-kit/three.module.js","three/addons/postprocessing/Pass.js":"./local-kit/Pass.js","@sparkjsdev/spark":"./local-kit/spark.module.min.js"}}
+  </script>
 </head>
 <body>
   <canvas id="scene" tabindex="0" aria-label="Θεσσαλονίκη 3D"></canvas>
@@ -24,8 +27,10 @@
     <button data-view="aerial" data-en="Above">Ψηλά</button>
     <button data-view="electra">Electra Palace</button>
     <button data-view="olympion" data-en="Olympion">Ολύμπιον</button>
+    <button id="compare" hidden data-en="Compare">Σύγκριση</button>
     <button id="photo" hidden aria-label="Φωτογραφία πρόσοψης" data-label="Façade photo"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4 3 2 4-5 5 6"/></svg></button>
   </div>
+  <button id="sunClock" aria-pressed="true" data-label="Local solar lighting" aria-label="Τοπικός ηλιακός φωτισμός"></button>
   <div id="photoBadge" hidden></div>
   <div id="notice" role="status"><span id="status">Προετοιμασία σκηνής…</span><button hidden id="retry" data-en="Retry">Επανάληψη</button></div>
   <div id="boundary" hidden role="status" data-en="115 m limit · Move back or press Home">Όριο 115 μ. · Γύρισε πίσω ή πάτησε το σπιτάκι</div>
@@ -49,6 +54,23 @@
     <span id="coords"></span>
     <span><a href="https://openfreemap.org/" target="_blank" rel="noopener">OpenFreeMap</a> · <a href="https://openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a> · <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Mapzen</a></span>
   </footer>
+  <dialog id="comparison" aria-labelledby="compareTitle">
+    <form method="dialog"><button aria-label="Κλείσιμο" data-label="Close">×</button></form>
+    <small data-en="ARCHIVE / MODEL · ESTIMATED CAMERA">ΑΡΧΕΙΟ / ΜΟΝΤΕΛΟ · ΕΚΤΙΜΩΜΕΝΗ ΚΑΜΕΡΑ</small>
+    <h1 id="compareTitle"></h1>
+    <div id="stage"><canvas id="match"></canvas><img id="archive" alt="" hidden></div>
+    <input id="split" type="range" min="0" max="100" aria-label="Ποσοστό φωτογραφίας" data-label="Photo share" hidden>
+    <p id="missingRef" hidden data-en="Reference crops are supplied separately with the local kit.">Τα αποκόμματα διατίθενται στο τοπικό πακέτο.</p>
+    <p id="fitStatus"></p>
+    <p data-en="Slide to compare the historical photo on the left with the 3D estimate on the right. Camera height is assumed at 1.70 m relative to the façade base. The fit does not measure geographic accuracy.">Σύρε για σύγκριση. Αριστερά η ιστορική λήψη και δεξιά η εκτίμηση 3D. Υποθέτουμε ύψος κάμερας 1,70 μ. από τη βάση της όψης. Η απόκλιση αφορά το κάδρο και δεν μετρά γεωγραφική ακρίβεια.</p>
+    <p id="creditHotel"><a href="https://commons.wikimedia.org/wiki/File:Electra_Palace.jpg" target="_blank" rel="noopener">Electra Palace · Leandro Neumann Ciuffo · 10/06/2012</a> · <a href="https://creativecommons.org/licenses/by/2.0/" target="_blank" rel="noopener">CC BY 2.0</a> · <span data-en="cropped, resized">περικοπή, αλλαγή μεγέθους</span></p>
+    <p id="creditCinema"><a href="https://commons.wikimedia.org/wiki/File:Thessaloniki_Olympion_Cinema.jpg" target="_blank" rel="noopener">Thessaloniki Olympion Cinema · MWD · 02/08/2006</a> · <span data-en="public domain, cropped, resized">κοινό κτήμα, περικοπή, αλλαγή μεγέθους</span></p>
+    <div class="actions">
+      <button id="historic" hidden data-en="Apply archival texture">Εφαρμογή ιστορικής υφής</button>
+      <button id="runSpark" hidden data-en="Spark · Synthetic test">Spark · Συνθετική δοκιμή</button>
+    </div>
+    <p id="sparkMessage" role="status"></p>
+  </dialog>
   <dialog id="photoDialog" aria-labelledby="photoName">
     <form method="dialog"><button aria-label="Κλείσιμο" data-label="Close">×</button></form>
     <small data-en="LOCAL PHOTO · UPPER FLOORS">ΤΟΠΙΚΗ ΦΩΤΟΓΡΑΦΙΑ · ΠΑΝΩ ΟΡΟΦΟΙ</small>
@@ -67,12 +89,16 @@
   </dialog>
   <dialog id="details" aria-labelledby="title">
     <form method="dialog"><button aria-label="Κλείσιμο" data-label="Close">×</button></form>
-    <small>WORLD MIRROR &nbsp; / &nbsp; LIO ATLAS 1.7.1</small>
+    <small>WORLD MIRROR &nbsp; / &nbsp; LIO ATLAS 1.7.2 · LOCAL</small>
     <h1 id="title"></h1>
     <p data-en="Drag to look around. Move with the left pad or WASD. Hold Shift to speed up. Arrow keys turn the camera. Q / E control eye height. Home resets the view. Each scene has a walking radius of 115 m.">Σύρε για να κοιτάξεις γύρω σου. Κινήσου με τον αριστερό μοχλό ή τα WASD. Κράτα Shift για πιο γρήγορο βήμα. Τα βέλη στρέφουν την κάμερα. Τα Q / E αλλάζουν το ύψος. Το Home επαναφέρει τη θέα. Η ακτίνα περιπάτου είναι 115 μ. ανά στάση.</p>
     <div id="metrics"></div>
-    <p data-en="This is an estimated reconstruction. Building outlines and roads come from OpenStreetMap. Heights are rendering estimates, 6 m when missing. Façades, openings, paving, planting and light are illustrative. No photogrammetry.">Εκτιμώμενη ανακατασκευή χωρίς φωτογραμμετρία. Περιγράμματα και δρόμοι από το OpenStreetMap. Τα ύψη είναι εκτιμήσεις για απεικόνιση, με τιμή 6 μ. όταν λείπουν. Προσόψεις, ανοίγματα, πλακόστρωση, φύτευση και φως είναι ενδεικτικά.</p>
+    <p data-en="The clock uses Europe/Athens. Select it to switch between approximate solar light and fixed daylight. Shadows are simplified.">Η ώρα είναι Θεσσαλονίκης. Πάτησέ την για εναλλαγή μεταξύ υπολογισμένου ηλιακού φωτισμού και σταθερού φωτός. Οι σκιές είναι απλοποιημένες.</p>
+    <div class="actions"><button id="measure" data-en="Check FPS and memory">Έλεγχος FPS και μνήμης</button></div>
+    <p id="perf" role="status"></p>
+    <p data-en="This is an estimated reconstruction. Building outlines and roads come from OpenStreetMap. Heights are rendering estimates, 6 m when missing. Façades, openings, paving, planting and materials are illustrative. No photogrammetry.">Εκτιμώμενη ανακατασκευή χωρίς φωτογραμμετρία. Περιγράμματα και δρόμοι από το OpenStreetMap. Τα ύψη είναι εκτιμήσεις για απεικόνιση, με τιμή 6 μ. όταν λείπουν. Προσόψεις, ανοίγματα, πλακόστρωση, φύτευση και υλικά είναι ενδεικτικά.</p>
     <section id="references" hidden>
+      <p><a href="./atlas.html" target="_blank" rel="noopener" data-en="Atlas RGBD · Private point cloud lab (Greek) ↗">Atlas RGBD · Ιδιωτική δοκιμή νέφους σημείων ↗</a></p>
       <p data-en="The two curved fronts follow mapped outlines. Arches and balcony layout were counted from photographs. Depth, colours and materials are estimates. Try the picture icon in either close view to fit a local photograph.">Οι δύο καμπύλες όψεις ακολουθούν χαρτογραφημένα περιγράμματα. Μετρήσαμε ανοίγματα και εξώστες σε φωτογραφίες. Τα βάθη, τα χρώματα και τα υλικά είναι εκτιμήσεις. Στις κοντινές θέες το εικονίδιο εικόνας εφαρμόζει τοπική φωτογραφία.</p>
       <p><a href="https://commons.wikimedia.org/wiki/File:Electra_Palace.jpg" target="_blank" rel="noopener">Electra Palace · 2012</a> · <a href="https://commons.wikimedia.org/wiki/File:Thessaloniki_Olympion_Cinema.jpg" target="_blank" rel="noopener" data-en="Olympion · 2006">Ολύμπιον · 2006</a> · <a href="https://commons.wikimedia.org/wiki/File:The_Cinema_Olympion_At_The_Square_Aristotle_(156816069).jpeg" target="_blank" rel="noopener" data-en="Olympion · 2016">Ολύμπιον · 2016</a></p>
     </section>

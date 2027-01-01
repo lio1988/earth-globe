@@ -9,7 +9,7 @@ export const plaza=(u,v)=>[Math.cos(axis)*u+Math.sin(axis)*v,-Math.sin(axis)*u+M
 
 // End points in clockwise outline order. Rank by shape, not vector tile IDs, which change.
 export const fronts={
-  electra:{start:[-3.3,88.6],end:[-28.4,71],bays:10,height:29},
+  electra:{start:[-3.3,88.6],end:[-28.4,71],bays:10,height:24},
   olympion:{start:[48.2,56.3],end:[28.3,88.3],bays:9,height:28}
 };
 const distance=([x,y],[a,b])=>Math.hypot(x-a,y-b);
@@ -65,10 +65,16 @@ export function balcony(key,row,n){
   return row===0?[3,5,7].includes(n):row===1&&n!==3&&n!==7;
 }
 export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
-  const {key,point,bays,length}=front,hotel=key==='electra',bay=length/bays;
+  const {key,point:outline,bays,length}=front,hotel=key==='electra';
+  // The cinema's outer piers take up space outside the arcade. Keep both
+  // ends of the mapped curve in place and inset the rhythm of openings.
+  const margin=hotel?0:.28,span=1-2*margin/bays,bay=length*span/bays;
+  const point=front.bayPoint=(u,d)=>outline(margin+u*span,d);
   const z=h=>floor+h*height;
-  const a=hotel?.285:.274,cap=hotel?.855:.827;
-  Object.assign(front,{bottom:z(a),top:z(cap)});
+  // Cornice and arcade are independent controls on the two photographs.
+  const a=hotel?.3191:.3214,cap=hotel?.8458:.8397;
+  const step=hotel?.134:.16;
+  Object.assign(front,{floor,bottom:z(a),top:z(cap),step:step*height});
   const pos=(u,h,d=0)=>[...point(u,d),z(h)];
   function light(u){
     const p=point(u),q=point(u,1);
@@ -100,7 +106,7 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
   function pier(i){
     const [x,y]=point(i,0);
     const p=point(i-.1),q=point(i+.1),angle=Math.atan2(q[1]-p[1],q[0]-p[0]);
-    const spring=a-.116;
+    const spring=a-(hotel?.123:.132);
     if(i===0||i===bays)box(x,y,floor-3,.86,.78,height*spring+3,angle,'ivory');
     else cylinder(x,y,floor-3,.35,.28,height*spring+3,'porphyry',10,3,null);
     box(x,y,z(spring-.015),.77,.8,height*.016,angle,'ivory');
@@ -114,7 +120,7 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
     const shop=Math.abs(i+.5-bays/2)<1.1?'entrance':hotel?'foyer':'cafe';
     wall(shop,point(i,-2.5),point(i+1,-2.5),floor-3,z(a),lum*.91);
     face('plaster',pos(i,a,-2.5),pos(i+1,a,-2.5),pos(i+1,a,.18),pos(i,a,.18),.39);
-    const spring=a-.116;
+    const spring=a-(hotel?.123:.132);
     function arch(j,d,extra=0){
       const theta=Math.PI*j/16;
       return pos(i+.5-(.42+extra/bay)*Math.cos(theta),spring+(.061+extra/height)*Math.sin(theta),d);
@@ -130,7 +136,6 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
       face('plaster',pos(x,spring,.28),arch(j,.28,.14),pos(x,a,.28),pos(x,a,.28),lum);
     }
     ledge(i,i+1,a,.43,.005);
-    const step=hotel?.132:.174;
     const start=mark();
     for(let row=0;row<3;row++){
       const bottom=a+row*step,top=bottom+step;
@@ -139,11 +144,23 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
       const tex=rounded?(n<3?'greenArch':n>7?'redArch':'fanlight'):
         (!hotel&&!proj||row===2&&n%4===0?'shutter':n%3===0?'curtain':'window');
       strip(tex,i,i+1,bottom,top,0);
-      if(proj)rail(i+.158,i+.842,bottom+.01,.95);
+      // Stone brows and corbels project from the wall even at a grazing angle.
+      if(!rounded)ledge(i+.221,i+.779,top-step*.106,hotel?.115:.205,.005);
+      if(proj){
+        rail(i+.158,i+.842,bottom+.01,hotel?.91:1.06);
+        for(const x of [i+.23,i+.77]){
+          ledge(x-.037,x+.037,bottom-.001,.62,.006,'trim');
+          ledge(x-.031,x+.031,bottom-.007,.36,.006);
+        }
+      }
       else if(hotel&&row===0)strip('balusters',i+.25,i+.75,bottom+.004,bottom+.032,.07);
       else ledge(i+.235,i+.765,bottom+.017,.17,.004);
     }
-    if(!hotel)strip('frieze',i,i+1,a+3*step,cap,0);
+    if(!hotel){
+      strip('frieze',i,i+1,a+3*step,cap,0);
+      // The three middle fanlights and the two pairs of blinds sit over broad sills.
+      if(n!==3&&n!==7)ledge(i+.14,i+.86,a+2*step+.019,.32,.007);
+    }
     mark(start,key);
     ledge(i,i+1,cap,.68,.012);ledge(i,i+1,cap-.012,.45,.006,'trim');
     strip('dentils',i,i+1,cap-.035,cap-.018,.17);
@@ -181,14 +198,28 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
     }
   }
   pier(bays);
+  if(!hotel)for(const u of [0,bays]){
+    const left=u===0?outline:point,right=u===0?point:outline;
+    wall('plaster',left(u),right(u),floor-3,z(a),light(u));
+    const first=mark();
+    wall('plaster',left(u),right(u),z(a),z(cap),light(u));
+    mark(first,key);
+    wall('trim',left(u,.4),right(u,.4),z(cap-.018),z(cap),light(u));
+    wall('plaster',left(u,-.45),right(u,-.45),z(cap),z(.951),light(u));
+    wall('plaster',outline(u,-.45),outline(u),z(cap),z(.951),.85);
+    face('slate',[...left(u,-.45),z(.951)],[...right(u,-.45),z(.951)],
+      [...right(u,-5),z(1)],[...left(u,-5),z(1)],.91);
+    face('slate',[...left(u,-5),z(1)],[...right(u,-5),z(1)],
+      [...right(u,-9),z(.95)],[...left(u,-9),z(.95)],.67);
+  }
   if(hotel){
     const start=mark();
     for(let i=0;i<19;i++){
       const left=(i+.5)*.5;
-      strip(i%2?'blindArch':'loggia',left,left+.5,a+.396,cap,.015,1,true);
-      strip('balusters',left,left+.5,a+.396,a+.421,.1,1,true);
+      strip(i%2?'blindArch':'loggia',left,left+.5,a+3*step,cap,.015,1,true);
+      strip('balusters',left,left+.5,a+3*step,a+3*step+.025,.1,1,true);
     }
-    for(const i of [0,bays-.25])strip('plaster',i,i+.25,a+.396,cap,0);
+    for(const i of [0,bays-.25])strip('plaster',i,i+.25,a+3*step,cap,0);
     mark(start,key);
   }
   strip(hotel?'hotelSign':'cinemaSign',bays*.315,bays*.685,a-.049,a-.007,.52,1,true);

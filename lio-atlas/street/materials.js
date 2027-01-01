@@ -118,8 +118,9 @@ export function materials(){
   return out;
 }
 
-// A static lighting study. Paving, verge widths, tree positions and shadows are illustrative.
-export function surface(items,site,height,shapes,trees){
+// Project stylised shadows onto the horizontal ground plane.
+export function surface(items,site,height,shapes,trees,sun){
+  const dx=sun?.dx??-.63,dy=sun?.dy??.79;
   const r=random(962);
   return texture(2048,(g,s)=>{
     const size=640;
@@ -152,20 +153,22 @@ export function surface(items,site,height,shapes,trees){
     }
     g.setLineDash([]);
     if(!site.radius)gardens(g);
+    g.save();g.globalAlpha=sun?.beam??1;
     g.fillStyle='#30344952';
     for(const {rings,h} of shapes){
       const ring=rings[0];g.beginPath();
       for(let i=0;i<ring.length;i++){
         const [x,y]=ring[i],[a,b]=ring[(i+1)%ring.length];
-        g.moveTo(x,y);g.lineTo(a,b);g.lineTo(a-h*.63,b+h*.79);g.lineTo(x-h*.63,y+h*.79);g.closePath();
+        g.moveTo(x,y);g.lineTo(a,b);g.lineTo(a+h*dx,b+h*dy);g.lineTo(x+h*dx,y+h*dy);g.closePath();
       }
       g.fill();
     }
     for(const [x,y,h] of trees){
       for(let n=0;n<40;n++){
-        g.fillStyle='#17291f1a';g.beginPath();g.arc(x-h*.43+(r()-.5)*h*.72,y+h*.58+(r()-.5)*h*.6,h*(.04+r()*.13),0,Math.PI*2);g.fill();
+        g.fillStyle='#17291f1a';g.beginPath();g.arc(x+h*dx*.69+(r()-.5)*h*.72,y+h*dy*.69+(r()-.5)*h*.6,h*(.04+r()*.13),0,Math.PI*2);g.fill();
       }
     }
+    g.restore();
     // Soft contact bands and a darker seam at the actual footprint.
     for(const {rings} of shapes){
       path(rings);

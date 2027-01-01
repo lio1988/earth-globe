@@ -8,6 +8,8 @@ import {viewpoint,overview} from './plaza.js';
 import {ornaments} from './ornament.js';
 import {photoTool} from './photo.js';
 import {renderer} from './render.js';
+import {comparison} from './compare.js';
+import {daylight,localTime} from './sun.js';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search),english=query.get('lang')==='en';
@@ -20,6 +22,32 @@ if(english){
 }
 const canvas=$('scene'),engine=renderer(canvas),keys=new Set();
 let scene,cam,controller,siteID,textures,request,settle,previous,drag,lift=0,stick=[0,0],stickID,elapsed;
+let live=query.get('sun')!=='day';
+function updateSun(force=false){
+  const now=new Date();
+  const sun=live?daylight(sites[siteID].center,now):null;
+  const toggle=$('sunClock');
+  toggle.setAttribute('aria-pressed',String(live));
+  toggle.textContent=localTime(now)+' · '+(live?(sun.up>0?'☀ ':'☾ ')+Math.round(sun.altitude)+'°':tr('Σταθερό','Fixed'));
+  toggle.title=tr('Ώρα Θεσσαλονίκης · Εναλλαγή ηλιακού φωτισμού','Thessaloniki time · Switch sunlight');
+  if(!scene)return;
+  scene.sun=sun;
+  const interval=Math.floor(now.getTime()/300000);
+  if(force||live&&interval!==scene.interval){
+    const {items,shapes,trees,relief,terrain}=scene;
+    const ground=surface(items,sites[siteID],relief.ground,shapes,trees,sun);
+    const pixels=ground.getContext('2d').getImageData(0,0,ground.width,ground.height);
+    terrain.tex=new Uint32Array(pixels.data.buffer);
+    scene.interval=interval;
+  }
+  if(force||live)draw(!!request);
+}
+$('sunClock').onclick=()=>{
+  live=!live;
+  if(live)query.delete('sun');else query.set('sun','day');
+  try{history.replaceState(null,'','?'+query)}catch{ /* embedded preview */ }
+  updateSun(true);
+};
 const directions=['N','NE','E','SE','S','SW','W','NW'];
 const degrees=()=>((cam.heading%360)+360)%360;
 const gps=()=>{
@@ -33,7 +61,7 @@ function draw(moving=false){
   const scale=Math.min(devicePixelRatio||1,Math.sqrt(limit/Math.max(1,w*h)));
   engine.resize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
   cam.fov=w/h<.65?84:66;
-  engine.draw(scene.mesh,cam,scene.relief.ground);
+  engine.draw(scene.mesh,cam,scene.relief.ground,scene.sun);
   $('coords').textContent=gps();
   $('boundary').hidden=Math.hypot(cam.x,cam.y)<113;
   $('eye').textContent=cam.eye.toFixed(cam.eye<10?2:1)+' m';
@@ -55,15 +83,25 @@ function notice(text,retry=false){
   $('notice').hidden=!text;$('status').textContent=text;
   $('retry').hidden=!retry;
 }
-const photoEditor=photoTool({engine,tr,show(key,patch){
+function showPhoto(key,patch,year){
+  if(year)scene.years.set(key,year);else scene.years.delete(key);
   if(patch)scene.photos.set(key,patch);
   else scene.photos.delete(key);
   scene.mesh=scene.photos.size?scene.original.filter(f=>!scene.photos.has(f.front)).concat(...scene.photos.values()):scene.original;
-  const names=[...scene.photos.keys()].map(k=>k==='electra'?'Electra Palace':tr('Ολύμπιον','Olympion'));
+  const names=[...scene.photos.keys()].map(k=>(k==='electra'?'Electra Palace':tr('Ολύμπιον','Olympion'))+(scene.years.has(k)?' '+scene.years.get(k):''));
   $('photoBadge').hidden=!names.length;
   $('photoBadge').textContent=tr('Τοπική φωτογραφία · ','Local photo · ')+names.join(' / ');
   draw();
+}
+const photoEditor=photoTool({engine,tr,show:showPhoto});
+const compare=comparison({tr,onPhoto(key,texture,panels){
+  showPhoto(key,engine.upload({localPhoto:texture},panels),key==='electra'?2012:2006);
 }});
+$('compare').onclick=()=>{
+  const front=scene?.fronts[query.get('focus')];
+  if(!front)return;
+  stop();compare(scene,front);
+};
 $('photo').onclick=()=>{
   const focus=query.get('focus');
   if(!scene?.fronts[focus])return;
@@ -84,7 +122,8 @@ function reset(focus='square'){
   }
   $('views').hidden=siteID!=='square'||!scene;
   $('references').hidden=siteID!=='square';
-  $('photo').hidden=!front;
+  $('compare').hidden=$('photo').hidden=!front;
+  $('views').scrollLeft=front?$('views').scrollWidth:0;
   for(const el of document.querySelectorAll('[data-view]')){
     el.setAttribute('aria-pressed',el.dataset.view===focus);
     el.disabled=!['square','aerial'].includes(el.dataset.view)&&!scene?.fronts[el.dataset.view];
@@ -102,7 +141,7 @@ function reset(focus='square'){
 }
 async function load(id){
   const start=performance.now();
-  controller?.abort();stop();scene=null;siteID=id;canvas.style.visibility='hidden';
+  controller?.abort();stop();scene=null;siteID=id;updateSun();canvas.style.visibility='hidden';
   $('views').hidden=$('photoBadge').hidden=true;
   $('boundary').hidden=true;$('coords').textContent='';$('heading').textContent='';
   const site=sites[id],ac=new AbortController();controller=ac;
@@ -124,10 +163,13 @@ async function load(id){
     const items=id==='square'?withOutlines(data.items):data.items;
     const geo=geometry(site,items,relief);
     textures??=materials();
-    const ground=surface(items,site,relief.ground,geo.shapes,geo.trees);
+    const now=new Date(),sun=live?daylight(site.center,now):null;
+    const ground=surface(items,site,relief.ground,geo.shapes,geo.trees,sun);
     const art=id==='square'?ornaments():{};
     const mesh=engine.upload({...textures,...art,ground},geo.faces);
-    scene={mesh,original:mesh,photos:new Map(),fronts:geo.fronts,relief,walls:geo.walls,count:geo.count,heightCount:geo.heightCount};
+    const terrainLevel=mesh.find(f=>f.mat.levels[0].land).mat.levels[0];
+    scene={mesh,original:mesh,photos:new Map(),years:new Map(),sun,terrain:terrainLevel,
+      interval:Math.floor(now.getTime()/300000),items,shapes:geo.shapes,trees:geo.trees,fronts:geo.fronts,relief,walls:geo.walls,count:geo.count,heightCount:geo.heightCount};
     reset(query.get('focus'));
     canvas.style.visibility='visible';
     elapsed=Math.round(performance.now()-start);
@@ -208,14 +250,18 @@ for(const el of document.querySelectorAll('[data-lift]')){
   el.onclick=e=>{if(scene&&e.detail===0){cam.eye=clamp(cam.eye+Number(el.dataset.lift)*2,1.7,65);draw()}};
 }
 window.onkeydown=e=>{
-  if(!scene||$('details').open||$('photoDialog').open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(!scene||$('details').open||$('photoDialog').open||$('comparison').open||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Home'){e.preventDefault();reset();return}
   if(!/^(Key[WASDEQ]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code))return;
   e.preventDefault();keys.add(e.code);wake();
 };
 window.onkeyup=e=>keys.delete(e.code);
 window.onblur=()=>{stop();draw()};
-document.onvisibilitychange=()=>{stop();if(!document.hidden)draw()};
+document.onvisibilitychange=()=>{stop();if(!document.hidden){updateSun();if(!live)draw()}};
+function minute(){
+  setTimeout(()=>{if(!document.hidden)updateSun();minute()},60030-Date.now()%60000);
+}
+minute();
 window.onresize=()=>draw();
 $('home').onclick=()=>reset();
 for(const el of document.querySelectorAll('[data-view]'))el.onclick=()=>reset(el.dataset.view);
@@ -223,7 +269,31 @@ $('retry').onclick=()=>load(siteID);
 $('info').onclick=()=>{
   stop();draw();
   if(scene)inform();else $('metrics').textContent=$('status').textContent;
+  $('measure').disabled=!scene;
+  $('perf').textContent='';
   $('details').showModal();
+};
+// Opt-in measurement of motion frames using the actual client, then restore the camera.
+$('measure').onclick=async()=>{
+  if(!scene)return;
+  const current=scene,heading=cam.heading,output=$('perf');
+  $('measure').disabled=true;
+  output.textContent=tr('Μέτρηση 30 καρέ…','Timing 30 frames…');
+  const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+  try{
+    const start=await next();let end=start;
+    for(let i=0;i<30;i++){
+      if(scene!==current||!$('details').open||document.hidden)return;
+      cam.heading=heading+6*Math.sin(i*Math.PI/15);
+      draw(true);end=await next();
+    }
+    const heap=performance.memory?.usedJSHeapSize;
+    output.textContent=(30000/(end-start)).toFixed(1)+' FPS · '+canvas.width+' × '+canvas.height
+      +' · JS heap '+(Number.isFinite(heap)?(heap/1048576).toFixed(1)+' MiB':tr('άγνωστη','unknown'));
+  }finally{
+    if(current===scene){cam.heading=heading;draw()}
+    $('measure').disabled=false;
+  }
 };
 $('back').onclick=e=>{
   if(siteID===firstSite&&document.referrer.split('#')[0]===new URL('../index.html',import.meta.url).href&&history.length>1){

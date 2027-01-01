@@ -7,7 +7,8 @@ import { createGateway } from '../gateway/live.js';
 
 // node scripts/serve.mjs [folder]: the source by default, "dist" for the built result.
 const root = path.resolve(fileURLToPath(new URL('../', import.meta.url)), process.argv[2] ?? '.');
-const openCity = process.argv.includes('--open-city');
+const openSquare = process.argv.includes('--open-square');
+const openCity = process.argv.includes('--open-city') || openSquare;
 const port = openCity ? 0 : Number(process.env.PORT || 4173);
 // HOST=127.0.0.1 keeps the server off the local network.
 const host = openCity ? '127.0.0.1' : process.env.HOST || '0.0.0.0';
@@ -39,7 +40,7 @@ const server = http.createServer(async (req, res) => {
 });
 server.listen(port, host, () => {
   const local = 'http://' + (openCity ? '127.0.0.1' : 'localhost') + ':' + server.address().port;
-  const url = local + (openCity ? '/index.html#view=22.9500,40.6300,11.36,0,0&layers=cameras,traffic,aircraft,places&basemap=map&lighting=day' : '');
+  const url = local + (openSquare ? '/street.html?site=square&focus=electra' : openCity ? '/index.html#view=22.9500,40.6300,11.36,0,0&layers=cameras,traffic,aircraft,places&basemap=map&lighting=day' : '');
   console.log('Lio Atlas (' + path.basename(root) + ') ' + url);
   if (openCity && process.platform === 'win32') {
     execFile('rundll32.exe', ['url.dll,FileProtocolHandler', url], error => {
