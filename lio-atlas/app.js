@@ -1,4 +1,5 @@
 import { loadEarthquakes, loadNaturalEvents, loadISS, searchPlaces, getWeather } from './data.js';
+import { createPresentation } from './presentation.js';
 
 const $ = (id) => document.getElementById(id);
 const svg = (name, className = 'icon') => `<svg class="${className}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -22,6 +23,7 @@ let grid = saved.grid === true;
 let projection = saved.projection === 'mercator' ? 'mercator' : 'globe';
 let hours = [1,6,24].includes(Number(saved.hours)) ? Number(saved.hours) : 24;
 let map = null;
+let presentation=null;
 let mapReady = false;
 const REGIONAL_ZOOM = 2.5;
 const REGIONAL_PRELOAD_ZOOM = 2.2;
@@ -76,10 +78,11 @@ function readHash() {
 }
 readHash();
 function writeHash() {
-  if(!mapReady)return;
+  if(!mapReady||presentation?.isSelfRotation())return;
+
   const c=map.getCenter().wrap();const p=new URLSearchParams();
   p.set('view',[c.lng.toFixed(5),c.lat.toFixed(5),map.getZoom().toFixed(2),map.getBearing().toFixed(1),map.getPitch().toFixed(1)].join(','));
-  p.set('projection',projection);p.set('layers',[...feeds.values()].filter(f=>f.enabled&&!f.custom).map(f=>f.id).join(','));p.set('hours',hours);
+  p.set('projection',projection);p.set('layers',[...feeds.values()].filter(f=>f.enabled&&!f.custom).map(f=>f.id).join(','));p.set('hours',hours);presentation?.writeHash(p);
   try {history.replaceState(null,'',`${location.pathname}${location.search}#${p}`);} catch {/* Read-only previews can disallow history changes. */}
 }
 function coordinates() {
@@ -115,6 +118,7 @@ function applyTheme() {
   }
   if(map.getLayer('atlas-grid'))map.setPaintProperty('atlas-grid','line-color',dark?'#a6bdad':'#7d9d89');
   try {map.setSky({'sky-color':dark?'#111a1b':'#f6f7f3','horizon-color':dark?'#233e3d':'#e9efe6','fog-color':dark?'#111a1b':'#f6f7f3','sky-horizon-blend':.7,'horizon-fog-blend':.8,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,0]});} catch {/* Sky is an enhancement, not a requirement. */}
+  presentation?.applySky();presentation?.applyLabels();
 }
 function filteredFeatures(feed) {if(feed.id!=='quakes')return feed.features;const cutoff=Date.now()-hours*3600000;return feed.features.filter(f=>finite(f.properties?.time)&&f.properties.time>=cutoff);}
 function stateText(feed) {
@@ -210,9 +214,9 @@ function showPopup(feed,feature) {
   if(safeURL(p.url))content.append(makeLink(`${t('readSource')} ↗`,p.url,'popup-link'));
   activePopup=new window.maplibregl.Popup({maxWidth:'290px',offset:12,closeButton:true}).setLngLat(feature.geometry.coordinates.slice(0,2)).setDOMContent(content).addTo(map);
 }
-function focusFeature(feed,feature) {if(!mapReady){showToast(t('mapUnavailable'));return;}const target=feature.geometry.coordinates.slice(0,2);map.flyTo({center:target,zoom:Math.max(map.getZoom(),feed.id==='iss'?3:5),essential:false,duration:reducedMotion?0:1700,padding:mapPadding()});showPopup(feed,feature);}
+function focusFeature(feed,feature) {presentation?.stopRotation();if(!mapReady){showToast(t('mapUnavailable'));return;}const target=feature.geometry.coordinates.slice(0,2);map.flyTo({center:target,zoom:Math.max(map.getZoom(),feed.id==='iss'?3:5),essential:false,duration:reducedMotion?0:1700,padding:mapPadding()});showPopup(feed,feature);}
 function mapPadding() {return mobile.matches?{top:110,bottom:Math.min(170,Math.round($('workspace').clientHeight*.24)),left:12,right:52}:{top:40,bottom:115,left:350,right:90};}
-function setProjection(value) {projection=value;if(mapReady){map.setProjection({type:value});if(value==='globe')map.setPitch(0);}projectionButtons();persist();writeHash();}
+function setProjection(value) {presentation?.stopRotation();projection=value;if(mapReady){map.setProjection({type:value});if(value==='globe')map.setPitch(0);}projectionButtons();presentation?.projectionChanged(value);persist();writeHash();}
 function projectionButtons() {$('globe-button').classList.toggle('active',projection==='globe');$('flat-button').classList.toggle('active',projection==='mercator');$('globe-button').setAttribute('aria-pressed',String(projection==='globe'));$('flat-button').setAttribute('aria-pressed',String(projection==='mercator'));}
 function mapFailure(message) {$('map-loading').hidden=true;$('map-error').hidden=false;$('map-error-message').textContent=message||t('mapError');}
 function worldStyle() {
@@ -259,8 +263,9 @@ function loadRegionalGeography() {
   try {
     map.addSource('world-regional',{type:'geojson',data:new URL('./assets/countries-regional.geojson',import.meta.url).href,tolerance:.1,attribution:'<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>'});
     // Visible, transparent layers preload tiles; both stay below streets and events.
-    map.addLayer({id:'world-regional-fill',type:'fill',source:'world-regional',minzoom:REGIONAL_PRELOAD_ZOOM,paint:{'fill-color':dark?'#405049':'#e9ecdf','fill-opacity':0,'fill-opacity-transition':{duration:0}}},'world-place-labels');
-    map.addLayer({id:'world-regional-borders',type:'line',source:'world-regional',minzoom:REGIONAL_PRELOAD_ZOOM,paint:{'line-color':dark?'#779182':'#b4c3b4','line-width':.7,'line-opacity':0,'line-opacity-transition':{duration:0}}},'world-place-labels');
+    const regionalBefore=presentation?.satelliteBefore()||'world-place-labels';
+    map.addLayer({id:'world-regional-fill',type:'fill',source:'world-regional',minzoom:REGIONAL_PRELOAD_ZOOM,paint:{'fill-color':dark?'#405049':'#e9ecdf','fill-opacity':0,'fill-opacity-transition':{duration:0}}},regionalBefore);
+    map.addLayer({id:'world-regional-borders',type:'line',source:'world-regional',minzoom:REGIONAL_PRELOAD_ZOOM,paint:{'line-color':dark?'#779182':'#b4c3b4','line-width':.7,'line-opacity':0,'line-opacity-transition':{duration:0}}},regionalBefore);
   } catch {regionalFailed=true;applyGeographyDetail();}
 }
 function updateMapDetail() {
@@ -280,7 +285,7 @@ function startMap() {
       map.addSource('atlas-streets',{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'});
       map.addLayer({id:'atlas-streets',type:'raster',source:'atlas-streets',minzoom:4,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],4,0,5,1],'raster-fade-duration':reducedMotion?0:200}});
       map.addSource('atlas-grid',{type:'geojson',data:makeGrid()});map.addLayer({id:'atlas-grid',type:'line',source:'atlas-grid',layout:{visibility:grid?'visible':'none'},paint:{'line-color':'#7d9d89','line-width':.5,'line-opacity':.35,'line-dasharray':[2,4]}});
-      applyTheme();for(const feed of feeds.values())addFeedLayer(feed);coordinates();updateMapDetail();
+      applyTheme();for(const feed of feeds.values())addFeedLayer(feed);presentation?.attach();coordinates();updateMapDetail();
     });
     map.on('move',coordinates);map.on('moveend',writeHash);map.on('zoom',updateMapDetail);
     map.on('error',e=>{if(!mapReady&&e?.error?.message?.includes('WebGL'))mapFailure(t('mapError'));});
@@ -306,6 +311,7 @@ async function performSearch() {
 }
 function weatherDescription(code) {if(code===0)return t('clear');if(code<=3)return t('cloudy');if(code===45||code===48)return t('fog');if(code>=95)return t('storm');if((code>=71&&code<=77)||code===85||code===86)return t('snow');if(code>=51&&code<=82)return t('rain');return `${t('condition')}: ${code}`;}
 async function selectPlace(place) {
+  presentation?.stopRotation();
   if(mobile.matches)closePanel();
   if(mapReady){activePopup?.remove();placeMarker?.remove();map.flyTo({center:[place.longitude,place.latitude],zoom:13,pitch:0,bearing:0,padding:mapPadding(),duration:reducedMotion?0:2400,essential:false});placeMarker=new window.maplibregl.Marker({color:dark?'#a9d8bd':'#245d4d'}).setLngLat([place.longitude,place.latitude]).addTo(map);}
   else showToast(t('mapUnavailable'));
@@ -323,7 +329,7 @@ function attachControls() {
   $('labels-toggle').checked=labels;$('labels-toggle').addEventListener('change',e=>{labels=e.target.checked;applyTheme();persist();});
   $('time-filter').value=String(hours);$('time-filter').addEventListener('change',e=>{hours=Number(e.target.value);updateMapSource(feeds.get('quakes'));renderActivity();persist();writeHash();});
   $('home-tool').addEventListener('click',()=>{if(mapReady){placeMarker?.remove();activePopup?.remove();map.flyTo({center:[20,30],zoom:mobile.matches?.8:1.28,bearing:0,pitch:0,padding:mapPadding(),duration:reducedMotion?0:1800,essential:false});}});
-  $('greece-tool').addEventListener('click',()=>{if(mapReady)map.flyTo({center:[23.7,38.5],zoom:6.4,bearing:0,pitch:0,padding:mapPadding(),duration:reducedMotion?0:1800,essential:false});});
+  $('greece-tool').addEventListener('click',()=>{if(mapReady)presentation.go('greece');});
   $('north-tool').addEventListener('click',()=>mapReady&&map.easeTo({bearing:0,pitch:0,duration:reducedMotion?0:500}));
   $('zoom-in').addEventListener('click',()=>mapReady&&map.zoomIn({duration:reducedMotion?0:250}));$('zoom-out').addEventListener('click',()=>mapReady&&map.zoomOut({duration:reducedMotion?0:250}));
   $('search-tool').addEventListener('click',()=>{openPanel('explore');$('place-search').focus();});$('share-tool').addEventListener('click',shareView);$('reload-map').addEventListener('click',()=>location.reload());
@@ -333,6 +339,13 @@ function attachControls() {
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobile.matches&&$('panel').classList.contains('open'))closePanel();if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!$('about-dialog').open){e.preventDefault();openPanel('explore');$('place-search').focus();}});
 }
 function updateClock() {$('clock').textContent=`${new Date().toISOString().slice(11,16)} UTC`;}
+presentation=createPresentation({
+  map:()=>map,language:()=>language,projection:()=>projection,setProjection,
+  applyTheme,writeHash,openPanel,padding:mapPadding,reducedMotion,mobile:()=>mobile.matches,
+  closeMobile:()=>{if(mobile.matches)closePanel();},
+  clearMarkers:()=>{placeMarker?.remove();activePopup?.remove();},
+  unavailable:()=>showToast(t('mapUnavailable'))
+});
 attachControls();applyTheme();renderLanguage();projectionButtons();changeTab('layers');syncMobile();updateClock();
 if(mobile.matches&&!location.hash)startingView.zoom=.8;
 if(window.maplibregl)startMap();else window.addEventListener('load',startMap,{once:true});

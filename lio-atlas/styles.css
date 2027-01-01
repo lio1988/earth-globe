@@ -156,3 +156,77 @@ body{font-size:14px}
   .map-closeup .intro{top:12px}
   .map-closeup .mobile-panel-button{top:52px}
 }
+
+/* Optional satellite basemap and globe presentation */
+.atlas-quick{position:absolute;top:20px;left:380px;right:86px;z-index:2;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+.atlas-quick-row{display:flex;justify-content:center;gap:4px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:11px;box-shadow:var(--shadow);pointer-events:auto;max-width:100%;backdrop-filter:blur(12px)}
+.atlas-quick-row button{border:0;background:transparent;color:var(--ink);border-radius:7px;padding:8px 11px;min-height:34px;font-size:12px;white-space:nowrap}
+.atlas-quick-row button:hover{background:var(--soft)}
+.atlas-quick-row button.active{background:var(--accent);color:var(--surface-solid)}
+.atlas-quick [hidden],.presentation-section [hidden]{display:none!important}
+.presentation-badge{display:flex;flex-direction:column;align-items:center;gap:2px;background:rgba(12,25,36,.88);color:#fff;padding:6px 10px;border-radius:8px;font-size:11px;line-height:1.4;text-align:center;max-width:100%}
+.presentation-section .presentation-note,#about-satellite{font-size:12px;line-height:1.55;color:var(--muted);margin:9px 0;overflow-wrap:anywhere}
+.presentation-section .source-status-error,#satellite-status.source-status-error{color:#b64f32}
+.presentation-action{border:1px solid var(--line);background:var(--soft);color:var(--ink);border-radius:8px;min-height:40px;padding:8px 10px;font-size:12px;margin-top:8px}
+#presentation-toggle{width:100%}
+.presentation-action.primary{background:var(--accent);color:var(--surface-solid);border-color:var(--accent)}
+.presentation-options,.presentation-select-label{display:block}
+.presentation-select-label{margin:15px 0 6px;font-size:12px}
+#presentation-light{width:100%;min-height:40px;border:1px solid var(--line);border-radius:8px;background:var(--surface-solid);color:var(--ink);padding:7px;font-size:12px}
+.presentation-actions{display:flex;flex-wrap:wrap;gap:6px}
+.presentation-actions button{flex:1 1 120px}
+.quick-destination-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:10px 0 4px}
+.quick-destination-grid button{min-height:42px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--soft);color:var(--ink);font-size:12px}
+.quick-destination-grid button:hover{background:var(--accent-soft)}
+#satellite-source-card{display:flex;flex-direction:column;gap:6px;margin-top:10px;font-size:12px}
+#satellite-source-card a,#satellite-credits a,#about-satellite a{text-decoration:underline;text-underline-offset:2px}
+body.atlas-presentation #map,body.atlas-presentation .workspace{background:#030914}
+body.atlas-presentation .intro{color:#f3f7ff;background:rgba(3,9,20,.65);border-radius:10px;padding:8px}
+body.atlas-presentation .intro .eyebrow,body.atlas-presentation .intro p{color:#d4deeb}
+body.atlas-presentation .view-caption{color:#e5edf7}
+@media(max-width:1050px) and (min-width:761px){.atlas-quick{left:315px;right:75px}.atlas-quick-row button{padding:7px 6px;font-size:11px}}
+@media(max-width:760px){
+ .atlas-quick{top:auto;bottom:214px;left:10px;right:10px;gap:4px;align-items:stretch}
+ .atlas-quick-row{justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding:3px}
+ .atlas-quick-row::-webkit-scrollbar{display:none}
+ .atlas-quick-row button{flex:1 0 auto;min-height:36px;padding:6px 8px;font-size:12px}
+ .presentation-badge{font-size:10px;padding:4px 6px;align-self:center}
+}
+@media(max-height:620px) and (max-width:760px){.atlas-quick{bottom:142px}.atlas-quick-row button{min-height:30px}}
+
+body.atlas-presentation.map-closeup .intro{background:transparent;padding:0}
+#mobile-presentation-settings{display:none}
+@media(min-width:1180px){
+ .atlas-quick{top:14px;flex-direction:row;flex-wrap:wrap;justify-content:center}
+ .atlas-quick-row button{padding:7px 9px}
+ .presentation-badge{position:absolute;top:52px;width:max-content}
+}
+@media(max-width:760px){
+ #quick-settings{display:none}
+ .atlas-quick{bottom:210px}
+ .atlas-quick-row button{flex:1 1 auto;min-width:0;padding:6px 4px;font-size:11px;white-space:normal;text-align:center;line-height:1.2}
+ .atlas-quick-row{overflow:visible}
+ .presentation-badge{flex-direction:column;gap:0}
+ #mobile-presentation-settings{display:flex;align-items:center;justify-content:center;position:absolute;left:202px;top:180px;height:44px;padding:0 12px;z-index:5;border:1px solid var(--line);border-radius:11px;background:var(--surface);color:var(--ink);font-size:12px;box-shadow:var(--shadow)}
+}
+@media(max-height:620px) and (max-width:760px){
+ #mobile-presentation-settings{top:112px;height:43px}
+ .atlas-quick{bottom:142px}
+}
+@media(max-width:360px){
+ #mobile-presentation-settings{display:none}
+ #quick-settings{display:block}
+ .atlas-quick-row{overflow-x:auto}
+ .atlas-quick-row button{flex:1 0 auto}
+}
+@media(max-width:360px){
+ #quick-settings{display:none}
+ .atlas-quick-row{overflow:visible}
+ .atlas-quick-row button{flex:1 1 auto;min-width:0;padding:5px 3px;font-size:10px}
+}
+@media(max-width:360px) and (max-height:680px){
+ .atlas-quick{bottom:156px}
+ .view-caption{display:none}
+}
+
+.presentation-badge a{pointer-events:auto;color:#fff;text-decoration:underline;text-underline-offset:2px}

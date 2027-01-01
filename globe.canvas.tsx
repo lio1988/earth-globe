@@ -1240,7 +1240,7 @@ export default function App() {
         </div>
         <div style={{ color: theme.text.secondary, fontSize: 11, lineHeight: "15px" }}>
           <div>Δορυφορικές εικόνες: NASA Blue Marble και NASA Black Marble. Τα σύννεφα είναι εικαστική απεικόνιση και υποχωρούν στις κοντινές λήψεις.</div>
-          <div>Κοντινές λήψεις: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016). CC BY-NC-SA 4.0.</div>
+          <div>Κοντινές λήψεις: EOxCloudless https://cloudless.eox.at by EOX IT Services GmbH (Contains modified Copernicus Sentinel data 2016 & 2017). CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/).</div>
           <div>{STREAMING ? "Οι λεπτομερείς εικόνες φορτώνονται από το διαδίκτυο σε όλο τον κόσμο." : "Ενσωματωμένες κοντινές λήψεις σε επιλεγμένες περιοχές, με έμφαση στην Ελλάδα."}</div>
         </div>
       </div>
