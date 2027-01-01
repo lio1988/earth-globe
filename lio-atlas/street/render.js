@@ -91,7 +91,7 @@ export function renderer(canvas){
         g.drawImage(c,0,0,n,n);
         levels.push({size:n,tex:new Uint32Array(g.getImageData(0,0,n,n).data.buffer)});
       }
-      mats[key]={levels};
+      mats[key]={levels,size};
     }
     return faces.map(({tex,pts,uv,light})=>{
       const mat=mats[tex];

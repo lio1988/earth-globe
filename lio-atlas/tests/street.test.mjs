@@ -65,6 +65,7 @@ test('depth buffer puts the nearer wall in front in both orders',()=>{
   const tex=r=>({width:1,getContext:()=>({getImageData:()=>({data:new Uint8ClampedArray([r,0,0,255])})})});
   const wall=(y,tex)=>({tex,pts:[[-3,y,0],[3,y,0],[3,y,4],[-3,y,4]],uv:[[0,1],[1,1],[1,0],[0,0]],light:1});
   const scene=engine.upload({close:tex(203),far:tex(78)},[wall(4,'far'),wall(2,'close')]);
+  assert.ok(scene.every(face=>face.p.flat().every(Number.isFinite)));
   engine.resize(32,32);
   for(let i=0;i<2;i++){
     engine.draw(scene.reverse(),{x:0,y:0,eye:1.7,heading:0,pitch:0,fov:66},()=>0);
