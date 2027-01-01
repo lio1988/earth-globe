@@ -116,7 +116,7 @@ export async function fetchJSON(url, { fetchImpl = globalThis.fetch, timeoutMs =
     });
     if (!response || !response.ok) {
       const status = Number.isInteger(response?.status) ? ` (${response.status})` : '';
-      throw new DataSourceError(`Η πηγή επέστρεψε σφάλμα${status}.`, 'http');
+      throw Object.assign(new DataSourceError(`Η πηγή επέστρεψε σφάλμα${status}.`, 'http'), { status: response?.status });
     }
     let payload;
     try { payload = await response.json(); }

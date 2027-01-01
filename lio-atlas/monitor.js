@@ -1,10 +1,12 @@
 // Named views are independent of third-party dashboards. They modify only
 // built-in feeds, preserving any custom sources configured on this device.
 export const VIEWS = Object.freeze({
+  city:['cameras','traffic','aircraft','places'],
   earth:['quakes','natural'], weather:['wind','rain'], sea:['waves'], space:['iss']
 });
 const aliases=new Map([['earthquakes','quakes'],['satellites','iss'],
-  ['wind_controls','wind'],['rain_controls','rain'],['global_incidents','natural']]);
+  ['wind_controls','wind'],['rain_controls','rain'],['global_incidents','natural'],
+  ['cctv','cameras'],['cctv_previews','cameras'],['flights','aircraft'],['poi','places']]);
 export function sharedLayers(value,ids) {
   const tokens=value.split(',').map(token=>token.trim().toLowerCase());
   const selected=new Set(tokens.map(id=>aliases.get(id)||id).filter(id=>ids.includes(id)));

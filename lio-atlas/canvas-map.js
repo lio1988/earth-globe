@@ -46,6 +46,18 @@ function opacity(value,z) {
   return 0;
 }
 
+// Pixels from a click to a point, or to the nearest part of a line.
+function distanceTo({x,y,line},at){
+  if(!line)return Math.hypot(at.x-x,at.y-y);
+  let best=Infinity;
+  for(let i=1;i<line.length;i++){
+    const a=line[i-1],dx=line[i].x-a.x,dy=line[i].y-a.y;
+    const k=clamp(((at.x-a.x)*dx+(at.y-a.y)*dy)/(dx*dx+dy*dy||1),0,1);
+    best=Math.min(best,Math.hypot(a.x+k*dx-at.x,a.y+k*dy-at.y));
+  }
+  return best;
+}
+
 export class CanvasMap {
   constructor({container,style,center,zoom}){
     this.host=document.getElementById(container);
@@ -211,9 +223,12 @@ export class CanvasMap {
     c.addEventListener('lostpointercapture',up);
     c.addEventListener('click',e=>{
       if(travelled>5)return;
-      const hit=this.hits?.find(p=>Math.hypot(e.offsetX-p.x,e.offsetY-p.y)<=p.r+6);
-      if(hit)this.clicks.get(hit.id)?.({features:[hit.feature]});
-      else this.popup?.remove();
+      // What was drawn last is on top and answers first.
+      const at={x:e.offsetX,y:e.offsetY},hit=[...this.hits||[]].reverse().find(p=>distanceTo(p,at)<=p.r+6);
+      if(!hit){this.popup?.remove();return;}
+      const m=this.transform.screenPointToMercatorCoordinate(at);
+      const lngLat=m&&{lng:m.x*360-180,lat:Math.atan(Math.sinh(Math.PI*(1-2*m.y)))*180/Math.PI};
+      this.clicks.get(hit.id)?.({features:[hit.feature],lngLat});
     });
     c.addEventListener('wheel',e=>{
       e.preventDefault();this.stop();this.moving=true;
@@ -255,7 +270,13 @@ export class CanvasMap {
       const p=this.project(coords);box.hidden=this.transform.isLocationOccluded(point(coords));
       box.style.left=p.x+'px';box.style.top=p.y+'px';
     };
-    const pin={remove:()=>{this.off('move',position);this.off('resize',position);box.remove();}};
+    const pin={
+      remove:()=>{this.off('move',position);this.off('resize',position);box.remove();},
+      // The same few calls as a MapLibre popup, so a card can follow an aircraft.
+      isOpen:()=>box.isConnected,
+      setLngLat(next){coords=next;position();return pin;},
+      setDOMContent(next){content.replaceWith(next);content=next;return pin;}
+    };
     this.host.append(box);this.on('move',position);this.on('resize',position);position();
     if(content)this.popup=pin;
     return pin;
@@ -334,7 +355,15 @@ export class CanvasMap {
     }
     this.hits=[];
     for(const layer of this.layers){
-      if(layer.type!=='circle'||!layer.id.endsWith('-dots')||!visible(layer))continue;
+      if(!visible(layer))continue;
+      if(layer.type==='canvas'){
+        // The app draws this layer itself (city-canvas.js) and says where it can be clicked.
+        ctx.save();
+        const features=this.getSource(layer.source)?.data?.features||[];
+        for(const hit of layer.draw(ctx,{features,project,zoom:this.zoom,selected:layer.layout?.selected}))this.hits.push({...hit,id:layer.id});
+        ctx.restore();continue;
+      }
+      if(layer.type!=='circle'||!layer.id.endsWith('-dots'))continue;
       for(const feature of this.getSource(layer.source).data.features){
         const p=project(feature.geometry.coordinates);
         if(!p||p.x<0||p.y<0||p.x>tr.width||p.y>tr.height)continue;
