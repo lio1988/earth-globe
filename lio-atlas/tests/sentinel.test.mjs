@@ -27,19 +27,24 @@ test('reject scenes outside the centre or with no visual asset, account for hole
   a.geometry={type:'MultiPolygon',coordinates:[a.geometry.coordinates]};
   assert.equal(selectScene([a],[22.1,40.4],now).id,'scene1');
 });
-test('STAC search and provider TileJSON use no credentials and never request an arbitrary host',async()=>{
+test('STAC search uses no credentials and builds a single provider-bound XYZ template',async()=>{
   const a=item('sample'),urls=[];
   const request=async(url,opts)=>{
     assert.equal(opts.credentials,'omit');urls.push(new URL(url));
-    return {ok:true,json:async()=>urls.length===1?{features:[a]}:
-      {maxzoom:19,tiles:['https://example.com/{z}/{x}/{y}',origin+'tiles/{z}/{x}/{y}@1x?item=sample']}};
+    return {ok:true,json:async()=>({features:[a]})};
   };
   const scene=await fetchScene(center,now,new AbortController().signal,request);
-  assert.equal(urls.length,2);
+  assert.equal(urls.length,1);
   assert.equal(urls[0].searchParams.get('collections'),'sentinel-2-l2a');
   assert.equal(JSON.parse(urls[0].searchParams.get('query'))['eo:cloud_cover'].lte,10);
   assert.equal(scene.maxzoom,14);
-  assert.ok(scene.tile.startsWith(origin));
+  assert.ok(scene.tile.startsWith(origin+'tiles/WebMercatorQuad/{z}/{x}/{y}@1x?'));
+  const search=new URL(scene.tile).searchParams;
+  assert.equal(search.get('item'),'sample');
+  assert.equal(search.get('collection'),'sentinel-2-l2a');
+  assert.equal(search.get('assets'),'visual');
+  assert.equal(search.get('asset_bidx'),'visual|1,2,3');
+  assert.equal(search.get('format'),'png');
   a.assets.tilejson.href='https://example.com/tilejson.json';
   assert.equal(selectScene([a],center,now),null);
 });
@@ -117,24 +122,22 @@ test('city coverage beats a newer footprint which only clips the centre',()=>{
   assert.deepEqual(choice.bounds,full.bbox);
 });
 
-test('search dates remain cacheable during one UTC day and encoded XYZ templates work',async()=>{
+test('search dates remain cacheable during one UTC day without a separate tile metadata request',async()=>{
   const queries=[];
   const request=async url=>{
-    if(url.includes('/search?')){
-      queries.push(new URL(url));
-      return {ok:true,json:async()=>({features:[item('sample')]})};
-    }
-    return {ok:true,json:async()=>({tiles:[origin+'tiles/WebMercatorQuad/%7Bz%7D/%7Bx%7D/%7By%7D@1x']})};
+    queries.push(new URL(url));
+    return {ok:true,json:async()=>({features:[item('sample')]})};
   };
   for (const date of [now,now+120000]){
     const choice=await fetchScene(center,date,new AbortController().signal,request);
-    assert.ok(choice.tile.endsWith('/{z}/{x}/{y}@1x'));
+    assert.ok(choice.tile.includes('/{z}/{x}/{y}@1x?'));
   }
+  assert.equal(queries.length,2);
   assert.equal(queries[0].href,queries[1].href);
   assert.equal(queries[0].searchParams.get('datetime'),'2026-05-15T00:00:00Z/..');
 });
 
-test('catalog errors, empty results and invalid tile sources have distinct outcomes',async()=>{
+test('distinguish catalog errors from empty results and reject malicious item IDs',async()=>{
   const search=async(...bodies)=>fetchScene(center,now,new AbortController().signal,async()=>{
     const body=bodies.shift();
     return {ok:!!body,status:503,json:async()=>body};
@@ -142,10 +145,12 @@ test('catalog errors, empty results and invalid tile sources have distinct outco
   assert.equal(await search({features:[]}),null);
   await assert.rejects(search(null),{stage:'catalog'});
   await assert.rejects(search({error:'not a catalog'}),{stage:'catalog'});
-  const valid={features:[item('sample')]};
-  await assert.rejects(search(valid,null),{stage:'tiles'});
-  await assert.rejects(search(valid,{tiles:[origin+'preview/{z}/{x}/{y}']}),{stage:'tiles'});
-  await assert.rejects(search(valid,{tiles:['https://example.com/tiles/{z}/{x}/{y}']}),{stage:'tiles'});
+  assert.equal(await search({features:[item('bad-id&item=other')]}),null);
+  const a=item('sample');
+  a.assets.tilejson.href=origin+'tilejson.json?item=other&custom=bad';
+  const chosen=await search({features:[a]});
+  assert.equal(chosen.id,'sample');
+  assert.equal(chosen.tile.includes('other'),false);
 });
 
 test('an explicit retry recovers city imagery and keeps EOX in place',async t=>{

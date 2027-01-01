@@ -48,13 +48,10 @@ export function selectScene(features, point, now, frame) {
         !feature.assets?.visual || !covers(feature.geometry,...point)) continue;
     const url = feature.assets.tilejson?.href;
     if (url && !onProvider(url)) continue;
-    const params = new URLSearchParams({collection:COLLECTION,item:feature.id,
-      assets:'visual',asset_bidx:'visual|1,2,3',nodata:'0',format:'png'});
     const corners=frame ? frame.flatMap(([x])=>frame.map(([,y])=>[x,y])) : [];
     const coverage=corners.filter(corner=>covers(feature.geometry,...corner)).length;
     const bounds=validBounds(feature.bbox) ? feature.bbox : undefined;
-    matches.push({id:feature.id, date, cloud, coverage, bounds,
-      url:url || BASE+'/api/data/v1/item/tilejson.json?'+params});
+    matches.push({id:feature.id, date, cloud, coverage, bounds});
   }
   return matches.sort((a,b)=>b.coverage-a.coverage || b.date-a.date || a.cloud-b.cloud)[0] || null;
 }
@@ -69,31 +66,27 @@ export async function fetchScene(point, now, signal, request=fetch, frame) {
     datetime:start+'/..',
     query:JSON.stringify({'eo:cloud_cover':{lte:MAX_CLOUD}}),limit:'50'
   });
-  async function get(url,stage) {
-    try {
-      const response=await request(url,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
-      if (!response.ok) throw new Error('HTTP '+response.status);
-      return await response.json();
-    } catch (error) {
-      if (signal?.aborted) throw error;
-      throw Object.assign(new Error('Sentinel-2 '+stage+' unavailable', {cause:error}),{stage});
-    }
+  let result;
+  try {
+    const response=await request(BASE+'/api/stac/v1/search?'+query,
+      {signal,credentials:'omit',referrerPolicy:'no-referrer'});
+    if (!response.ok) throw new Error('HTTP '+response.status);
+    result=await response.json();
+    if (!Array.isArray(result?.features)) throw new Error('Invalid STAC response');
+  } catch (error) {
+    if (signal?.aborted) throw error;
+    throw Object.assign(new Error('Sentinel-2 catalogue unavailable',{cause:error}),{stage:'catalog'});
   }
-  const result=await get(BASE+'/api/stac/v1/search?'+query,'catalog');
-  if (!Array.isArray(result?.features)) throw Object.assign(new Error('Invalid STAC response'),{stage:'catalog'});
   const scene=selectScene(result.features,point,now,frame);
   if (!scene) return null;
-  const data=await get(scene.url,'tiles');
-  const tile=(Array.isArray(data?.tiles)?data.tiles:[])
-    .filter(t=>typeof t==='string' && onProvider(t))
-    .map(t=>t.replace(/%7B([xyz])%7D/gi,'{$1}'))
-    .find(t=>new URL(t).pathname.startsWith('/api/data/v1/item/tiles/') &&
-      ['{z}','{x}','{y}'].every(piece=>t.includes(piece)));
-  if (!tile) throw Object.assign(new Error('Invalid TileJSON template'),{stage:'tiles'});
-  const maxzoom=Number.isInteger(data.maxzoom) ? Math.min(MAX_ZOOM,data.maxzoom) : MAX_ZOOM;
-  if (maxzoom<MIN_ZOOM) throw Object.assign(new Error('No city tiles at this zoom'),{stage:'tiles'});
-  const bounds=scene.bounds || (validBounds(data.bounds) ? data.bounds : undefined);
-  return {id:scene.id, date:scene.date, cloud:scene.cloud, tile, maxzoom,bounds};
+  // Request the public visual asset through the Planetary Computer Data API.
+  // Pin the origin, tile matrix, channels and format. No URL from the search
+  // response or a secondary TileJSON document is used to request the image.
+  const {id,date,cloud,bounds}=scene;
+  const params=new URLSearchParams({collection:COLLECTION,item:id,assets:'visual',
+    asset_bidx:'visual|1,2,3',nodata:'0',format:'png'});
+  const tile=BASE+'/api/data/v1/item/tiles/WebMercatorQuad/{z}/{x}/{y}@1x?'+params;
+  return {id,date,cloud,tile,maxzoom:MAX_ZOOM,bounds};
 }
 
 // Tile events from a different part of a footprint must not decide whether
