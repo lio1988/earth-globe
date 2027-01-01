@@ -436,15 +436,18 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
 .city-actions button{flex:1 1 auto;display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--soft);font-size:12.5px;font-weight:550;white-space:nowrap}
 .city-actions button:hover{border-color:var(--accent);color:var(--accent)}
 .city-actions .icon{width:17px;height:17px;color:var(--accent)}
-#camera-count{color:var(--muted);font-weight:500}
+#camera-count,#place-count{color:var(--muted);font-weight:500}
 .layer-group{margin:12px 0 2px}
 .layer-group:first-child{margin-top:0}
 .layer-icon.cameras{color:#17718b;background:#e2f3f8}
 .layer-icon.traffic{color:#a3650a;background:#fdf0d9}
 .layer-icon.aircraft{color:#8a6a06;background:#faf2d5}
+.layer-icon.places{color:#9a5b12;background:#fbeedb}
 .dark .layer-icon.cameras{color:#7fe3ff;background:#123a4c}
 .dark .layer-icon.traffic{color:#ffbe55;background:#43310f}
 .dark .layer-icon.aircraft{color:#ffd45e;background:#3d3612}
+.dark .layer-icon.places{color:#ffcf8a;background:#3f2f1a}
+.popup-link+.popup-link{margin-left:12px}
 /* Where you are, the close-ups, the live button and the state of every live source
    share one corner and wrap. The map can still be dragged between them. */
 .view-place{position:absolute;z-index:2;display:flex;flex-wrap:wrap;align-items:center;gap:8px;pointer-events:none}

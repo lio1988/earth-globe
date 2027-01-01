@@ -9,8 +9,9 @@ import { loadCameras, cameraFeed } from './cameras.js';
 import { createCameraViewer } from './camera-ui.js';
 import { loadTraffic, congestedRoads } from './traffic.js';
 import { loadAircraft } from './aircraft.js';
-import { addCameraLayers, addTrafficLayers, addAircraftLayers, selectCamera } from './city-layers.js';
-import { paintCameras, paintTraffic, paintAircraft } from './city-canvas.js';
+import { loadPlaces } from './places.js';
+import { addCameraLayers, addTrafficLayers, addAircraftLayers, addPlaceLayers, selectCamera } from './city-layers.js';
+import { paintCameras, paintTraffic, paintAircraft, paintPlaces } from './city-canvas.js';
 import { createCityMap, GLYPHS } from './city-map.js';
 
 const $ = (id) => document.getElementById(id);
@@ -130,8 +131,8 @@ Object.assign(words.en,{
 });
 Object.assign(words.el,{
   cityMode:'Θεσσαλονίκη ζωντανά',cityModeHint:'Κάμερες · Κίνηση · Πτήσεις',cityLive:'Δες την πόλη ζωντανά',
-  cityGroup:'ΘΕΣΣΑΛΟΝΙΚΗ',worldGroup:'ΕΛΛΑΔΑ ΚΑΙ ΚΟΣΜΟΣ',watchCity:'Δημόσιες κάμερες, κίνηση στους δρόμους και αεροσκάφη γύρω από την πόλη',
-  camerasLayer:'Δημόσιες κάμερες',trafficLayer:'Κίνηση στους δρόμους',aircraftLayer:'Αεροσκάφη',
+  cityGroup:'ΘΕΣΣΑΛΟΝΙΚΗ',worldGroup:'ΕΛΛΑΔΑ ΚΑΙ ΚΟΣΜΟΣ',watchCity:'Δημόσιες κάμερες, κίνηση στους δρόμους, αεροσκάφη και σημεία ενδιαφέροντος',
+  camerasLayer:'Δημόσιες κάμερες',trafficLayer:'Κίνηση στους δρόμους',aircraftLayer:'Αεροσκάφη',placesLayer:'Σημεία ενδιαφέροντος',dataOf:'δεδομένα',article:'Βικιπαίδεια',
   camerasUnit:'κάμερες',trafficUnit:'τμήματα δρόμων',aircraftUnit:'αεροσκάφη',
   checkedOn:'ελέγχθηκαν',measured:'μέτρηση',noRecentTraffic:'Καμία μέτρηση την τελευταία ώρα',lastMeasurement:'τελευταία',allCameras:'Όλες οι κάμερες',cameraLoading:'Σύνδεση με την κάμερα…',
   trafficLegend:'Κίνηση',trafficLow:'Ομαλή',trafficMedium:'Μέτρια',trafficHigh:'Υψηλή',
@@ -147,8 +148,8 @@ Object.assign(words.el,{
 });
 Object.assign(words.en,{
   cityMode:'Thessaloniki live',cityModeHint:'Cameras · Traffic · Flights',cityLive:'See the city live',
-  cityGroup:'THESSALONIKI',worldGroup:'GREECE AND THE WORLD',watchCity:'Public cameras, road traffic and aircraft around the city',
-  camerasLayer:'Public cameras',trafficLayer:'Road traffic',aircraftLayer:'Aircraft',
+  cityGroup:'THESSALONIKI',worldGroup:'GREECE AND THE WORLD',watchCity:'Public cameras, road traffic, aircraft and points of interest',
+  camerasLayer:'Public cameras',trafficLayer:'Road traffic',aircraftLayer:'Aircraft',placesLayer:'Points of interest',dataOf:'data of',article:'Wikipedia',
   camerasUnit:'cameras',trafficUnit:'road sections',aircraftUnit:'aircraft',
   checkedOn:'checked',measured:'measured',noRecentTraffic:'No measurement in the last hour',lastMeasurement:'latest',allCameras:'All cameras',cameraLoading:'Connecting to the camera…',
   trafficLegend:'Traffic',trafficLow:'Light',trafficMedium:'Moderate',trafficHigh:'Heavy',
@@ -239,11 +240,13 @@ let searchTimer;
 let toastTimer;
 let startingView = {center:[20,30], zoom:1.28, bearing:0, pitch:0};
 // city: belongs to the Thessaloniki group and draws its own layers (city-layers.js).
+// live: has a reading time of its own, shown on the map. Places come from a dated file.
 // maxAgeMs: an older reading is no longer shown, even if the source stops answering.
 const feeds = new Map([
-  ['cameras', {id:'cameras',city:true,labelKey:'camerasLayer',shortKey:'camerasShort',unitKey:'camerasUnit',provider:'SkylineWebcams · Windy · YouTube',url:new URL('./assets/cameras/thessaloniki.json',import.meta.url).href,color:'#7fe3ff',icon:'camera',loader:()=>loadCameras({lang:language}),draw:addCameraLayers,paint:paintCameras,enabled:false,licenceKey:'cameraLicence',refreshMs:3600000}],
-  ['traffic', {id:'traffic',city:true,lines:true,labelKey:'trafficLayer',shortKey:'trafficLegend',unitKey:'trafficUnit',provider:'ΕΚΕΤΑ / ΙΜΕΤ',url:'https://data.nap.gov.gr/dataset/traffic-congestion',color:'#f6a821',icon:'car',loader:()=>loadTraffic({lang:language}),draw:addTrafficLayers,paint:paintTraffic,enabled:false,licence:'ODbL 1.0',refreshMs:300000,maxAgeMs:4500000}],
-  ['aircraft', {id:'aircraft',city:true,labelKey:'aircraftLayer',unitKey:'aircraftUnit',provider:'adsb.lol',url:'https://www.adsb.lol/docs/open-data/api/',color:'#ffd45e',icon:'plane',loader:()=>loadAircraft({lang:language}),draw:addAircraftLayers,paint:paintAircraft,enabled:false,licence:'ODbL 1.0',refreshMs:30000,maxAgeMs:120000}],
+  ['cameras', {id:'cameras',city:true,live:true,labelKey:'camerasLayer',shortKey:'camerasShort',unitKey:'camerasUnit',provider:'SkylineWebcams · Windy · YouTube',url:new URL('./assets/cameras/thessaloniki.json',import.meta.url).href,color:'#7fe3ff',icon:'camera',loader:()=>loadCameras({lang:language}),draw:addCameraLayers,paint:paintCameras,enabled:false,licenceKey:'cameraLicence',refreshMs:3600000}],
+  ['traffic', {id:'traffic',city:true,live:true,lines:true,labelKey:'trafficLayer',shortKey:'trafficLegend',unitKey:'trafficUnit',provider:'ΕΚΕΤΑ / ΙΜΕΤ',url:'https://data.nap.gov.gr/dataset/traffic-congestion',color:'#f6a821',icon:'car',loader:()=>loadTraffic({lang:language}),draw:addTrafficLayers,paint:paintTraffic,enabled:false,licence:'ODbL 1.0',refreshMs:300000,maxAgeMs:4500000}],
+  ['aircraft', {id:'aircraft',city:true,live:true,labelKey:'aircraftLayer',unitKey:'aircraftUnit',provider:'adsb.lol',url:'https://www.adsb.lol/docs/open-data/api/',color:'#ffd45e',icon:'plane',loader:()=>loadAircraft({lang:language}),draw:addAircraftLayers,paint:paintAircraft,enabled:false,licence:'ODbL 1.0',refreshMs:30000,maxAgeMs:120000}],
+  ['places', {id:'places',city:true,labelKey:'placesLayer',provider:'OpenStreetMap',url:'https://www.openstreetmap.org/copyright',color:'#ffcf8a',icon:'pin',loader:()=>loadPlaces({lang:language}),draw:addPlaceLayers,paint:paintPlaces,enabled:false,licence:'ODbL 1.0',dateKey:'dataOf',refreshMs:3600000}],
   ['quakes', {id:'quakes',labelKey:'quakes',provider:'USGS',url:'https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php',color:'#ca8250',icon:'pulse',loader:loadEarthquakes,enabled:true,licenceKey:'publicDomain'}],
   ['natural', {id:'natural',labelKey:'natural',provider:'NASA EONET',url:'https://eonet.gsfc.nasa.gov/',color:'#78985d',icon:'leaf',loader:loadNaturalEvents,enabled:true,licenceKey:'licenceUnstated'}],
   ['wind', {id:'wind',labelKey:'windLayer',provider:'Open-Meteo · DWD ICON',url:'https://open-meteo.com/en/docs',color:'#16b9ad',icon:'wind',loader:()=>loadWind({lang:language}),enabled:false,licenceKey:'weatherLicence',refreshMs:600000}],
@@ -518,7 +521,7 @@ function stateText(feed) {
   if(feed.status!=='success')return t('waiting');
   if(feed.id==='traffic'&&!feed.features.length)return `${t('noRecentTraffic')} · ${t('lastMeasurement')} ${stamp(feed.newest,feed)}`;
   const amount=`${filteredFeatures(feed).length.toLocaleString(language==='el'?'el-GR':'en-GB')} ${t(feed.unitKey||'items')}`;
-  if(feed.checkedAt)return `${amount} · ${t('checkedOn')} ${new Date(feed.checkedAt).toLocaleDateString(language==='el'?'el-GR':'en-GB')}`;
+  if(feed.checkedAt)return `${amount} · ${t(feed.dateKey||'checkedOn')} ${new Date(feed.checkedAt).toLocaleDateString(language==='el'?'el-GR':'en-GB')}`;
   return feed.newest?`${amount} · ${t('measured')} ${athensClock.format(feed.newest)}, ${relativeTime(feed.newest)}`:`${amount} · ${relativeTime(feed.fetchedAt)}`;
 }
 /** [tone, text] for the live line on the map: 'ok', 'wait' or 'warn'. */
@@ -537,10 +540,10 @@ function liveState(feed) {
 // Who measures, when, and what is missing: on the map itself, not only in the panel.
 function renderLiveStatus() {
   const near=mapReady&&map.getZoom()>=5;
-  const lines=clean?[]:[...feeds.values()].filter(f=>f.enabled&&(f.city?near:f.status==='error'));
+  const lines=clean?[]:[...feeds.values()].filter(f=>f.enabled&&(f.live?near:f.status==='error'));
   const list=$('live-status');list.hidden=!lines.length;list.setAttribute('aria-label',t('liveSources'));
   rebuild(list,()=>list.replaceChildren(...lines.map(feed=>{
-    const [tone,text]=feed.city?liveState(feed):['warn',t('notAnswering')],row=document.createElement('button');
+    const [tone,text]=feed.live?liveState(feed):['warn',t('notAnswering')],row=document.createElement('button');
     row.type='button';row.className=`live-source ${tone}`;row.dataset.key=`live-${feed.id}`;
     row.append(textNode('b',feed.shortKey?t(feed.shortKey):feedLabel(feed)),' ',textNode('span',feed.provider,'live-provider'),' ',textNode('span',text,'live-when'));
     row.addEventListener('click',()=>{openPanel('sources');$('builtin-source-list').querySelector(`[data-key="refresh-${feed.id}"]`)?.closest('.source-status-card').scrollIntoView({block:'nearest'});});
@@ -551,11 +554,14 @@ function renderWatch() {
   renderLiveStatus();
   const all=[...feeds.values()], view=sameView(all);
   const title={city:'watchCity',earth:'watchEarth',weather:'watchWeather',sea:'watchSea',space:'watchSpace'}[view];
-  const count=all.filter(f=>f.enabled).reduce((sum,f)=>sum+listed(f).length,0);
+  // Places do not change: they are on the map, but they are not something to monitor.
+  const count=all.filter(f=>f.enabled&&f.id!=='places').reduce((sum,f)=>sum+listed(f).length,0);
   $('quake-filter').hidden=!feeds.get('quakes').enabled;
   $('traffic-legend').hidden=!feeds.get('traffic').enabled||!filteredFeatures(feeds.get('traffic')).length;
-  const cameras=feeds.get('cameras');$('city-actions').hidden=!cameras.enabled||!cameras.features.length;
-  $('camera-count').textContent=String(cameras.features.length);
+  const cameras=feeds.get('cameras'),places=feeds.get('places'),empty=feed=>!feed.enabled||!feed.features.length;
+  $('open-wall').hidden=$('list-cameras').hidden=empty(cameras);$('list-places').hidden=empty(places);
+  $('city-actions').hidden=empty(cameras)&&empty(places);
+  $('camera-count').textContent=String(cameras.features.length);$('place-count').textContent=String(places.features.length);
   $('watch-count').textContent=String(count);
   const cached=all.some(f=>f.enabled&&f.status==='error'&&f.features.length);
   $('watch-caption').textContent=[title?t(title):'',cached?t('cacheNote'):''].filter(Boolean).join(' · ');
@@ -681,7 +687,7 @@ function renderSourceList() {
 function renderActivity() {rebuild($('activity-list'),renderActivityList);}
 function activityDetail(feed,p) {
   if(p.kind==='camera')return `${t('feed_'+cameraFeed(p.camera))} · ${p.camera.operator.name}`;
-  if(p.kind==='aircraft'&&p.detail)return p.detail;
+  if(['aircraft','place'].includes(p.kind)&&p.detail)return p.detail;
   return `${feed.provider} · ${relativeTime(p.time)}`;
 }
 function renderActivityList() {
@@ -695,15 +701,16 @@ function renderActivityList() {
   }
   filter.value=choice;
   const entries=active.filter(f=>!choice||f.id===choice).flatMap(feed=>listed(feed).map(feature=>({feed,feature})));
-  // The city sources keep their own order: cameras, worst roads first, aircraft.
+  // The city sources keep their own order: cameras, worst roads first, aircraft, best known places.
   entries.sort((a,b)=>Number(Boolean(b.feed.city))-Number(Boolean(a.feed.city))||(a.feed.city?0:(b.feature.properties?.time||0)-(a.feature.properties?.time||0)));
   if(!entries.length){list.append(textNode('div',t('noEvents'),'empty-state'));return;}
-  for(const {feed,feature} of entries.slice(0,75)) {
+  const limit=choice==='places'?entries.length:75;
+  for(const {feed,feature} of entries.slice(0,limit)) {
     const p=feature.properties||{};const button=document.createElement('button');button.type='button';button.className='activity-item';button.dataset.key=p.id||`${feed.id}-${p.title}-${p.time}`;
     const badge=document.createElement('span');badge.className='event-marker';badge.style.color=feed.color;if(finite(p.magnitude))badge.textContent=p.magnitude.toFixed(1);else badge.innerHTML=svg(feed.icon||'pin');
     const content=document.createElement('span');content.className='activity-content';content.append(textNode('span',p.title||feedLabel(feed),'activity-title'),textNode('span',activityDetail(feed,p),'activity-detail'));const arrow=document.createElement('span');arrow.innerHTML=svg('chevron');button.append(badge,content,arrow);button.addEventListener('click',()=>{if(mobile.matches)closePanel();focusFeature(feed,feature);});list.append(button);
   }
-  if(entries.length>75)list.append(textNode('p',t('showAll'),'activity-more'));
+  if(entries.length>limit)list.append(textNode('p',t('showAll'),'activity-more'));
 }
 function notifySources() {document.dispatchEvent(new CustomEvent('atlas-sources-updated'));window.dispatchEvent(new CustomEvent('atlas:sources-changed',{detail:sourceStatus()}));}
 function updateDataUI() {drawText();renderLayers();renderActivity();renderFeedStatus();renderSources();updateLocation();notifySources();}
@@ -736,9 +743,10 @@ function addFeedLayer(feed) {
     const canvas=map.getCanvas(),painted=map instanceof CanvasMap,target=painted?`${source}-canvas`:feed.draw(map,source);
     if(painted)map.addLayer({id:target,type:'canvas',source,layout:{},draw:feed.paint});
     map.on('click',target,e=>{
-      // A camera or aircraft over a road wins the click. The Canvas renderer reports only the topmost.
-      const above=['atlas-cameras-pins','atlas-aircraft-planes'].filter(id=>id!==target&&map.getLayer(id));
-      if(feed.lines&&!painted&&map.queryRenderedFeatures(e.point,{layers:above}).length)return;
+      // One click, one answer: what is drawn on top. The Canvas renderer already reports only that.
+      const order=['atlas-traffic-hit','atlas-places-pins','atlas-aircraft-planes','atlas-cameras-pins'];
+      const above=order.slice(order.indexOf(target)+1).filter(id=>map.getLayer(id));
+      if(!painted&&above.length&&map.queryRenderedFeatures(e.point,{layers:above}).length)return;
       const feature=feed.features.find(f=>f.properties.id===e.features?.[0]?.properties.id);if(!feature)return;
       if(feed.id==='cameras')cameraViewer.open(feature.properties.camera.id);else showPopup(feed,feature,feed.lines?[e.lngLat.lng,e.lngLat.lat]:undefined);
     });
@@ -776,6 +784,7 @@ function popupContent(feed,feature) {
   }
   if(finite(Number(p.time))&&p.time!==null)content.append(textNode('p',`${t('dataTime')}: ${stamp(Number(p.time),feed)}`,'popup-detail'));
   if(feed.status==='error')content.append(textNode('p',`${t('cached')} · ${t('unavailable')}`,'popup-detail'));
+  if(safeURL(p.article))content.append(makeLink(`${t('article')} ↗`,p.article,'popup-link'),' ');
   if(safeURL(p.url))content.append(makeLink(`${t('readSource')} ↗`,p.url,'popup-link'));
   return content;
 }
@@ -783,7 +792,7 @@ function focusFeature(feed,feature) {
   // The viewer works without a map, so a camera opens even if no map could start.
   if(feed.id==='cameras'){cameraViewer.open(feature.properties.camera.id);return;}
   if(!mapReady){showToast(t('mapUnavailable'));return;}
-  const near={iss:3,traffic:15.5,aircraft:10}[feed.id]||5;
+  const near={iss:3,traffic:15.5,aircraft:10,places:16.2}[feed.id]||5;
   moveMap({center:anchorOf(feature),zoom:Math.max(map.getZoom(),near)},1700);showPopup(feed,feature);
 }
 // Turn the map to what the camera sees, so the picture and the city match.
@@ -907,7 +916,8 @@ function startMap(software=false) {
       map.addLayer({id:'atlas-above-roads',type:'background',layout:{visibility:'none'}});
       cityMap=canvas?null:createCityMap(map,{under:'world-place-labels',above:'atlas-above-roads'});
       applyTheme();for(const feed of [...feeds.values()].filter(f=>!f.city))addFeedLayer(feed);
-      addFeedLayer(feeds.get('aircraft'));addFeedLayer(feeds.get('cameras'));coordinates();updateMapDetail();updateLocation();attachTextLayer();
+      for(const id of ['places','aircraft','cameras'])addFeedLayer(feeds.get(id));
+      coordinates();updateMapDetail();updateLocation();attachTextLayer();
       // The credits open with the map and fold into their button at the first move.
       if(!canvas)map.once('movestart',()=>{const credits=document.querySelector('#map .maplibregl-ctrl-attrib');credits?.classList.remove('maplibregl-compact-show');credits?.removeAttribute('open');});
     });
@@ -990,7 +1000,7 @@ function updateLocation(){
   }
   const location=$('view-location');
   location.hidden=!id||id==='world'||local;
-  $('city-live').hidden=!local||[...feeds.values()].some(f=>f.city&&f.enabled);renderLiveStatus();
+  $('city-live').hidden=!local||[...feeds.values()].some(f=>f.live&&f.enabled);renderLiveStatus();
   location.textContent=location.hidden?'':(id==='greece'?'':t('greeceShort')+'   /   ')+t(id+'Short');
 }
 // The label overlay uses the local country and city gazetteer. No glyph
@@ -1014,7 +1024,10 @@ function drawText(){
   const weather=!clean&&z>=4?readings(feeds):[];
   // Close up, the vector city map brings its own street and district names.
   const places=labels&&z>=2.72&&z<12&&!(isCity&&!sat&&z>=7);
-  const tags=clean?[]:[...(z>=12.5?shownFeatures('cameras'):[]),...(z>=8?shownFeatures('aircraft'):[])];
+  // Names of places: the best known ones first, all of them close up, and none that a camera already shows.
+  const cameras=z>=12.5?shownFeatures('cameras'):[],named=z>=15.5?17:13;
+  const spots=z>=14?shownFeatures('places').filter(({properties:p})=>p.from<=Math.min(named,Math.floor(z))&&!cameras.some(c=>c.properties.title===p.title)):[];
+  const tags=clean?[]:[...cameras,...(z>=8?shownFeatures('aircraft'):[]),...spots];
   if(clean||(!places&&!weather.length&&!tags.length)){
     textMap.hidden=true;return;
   }
@@ -1045,7 +1058,7 @@ function drawText(){
     candidates.push({name,x:p.x,y:p.y,rank,rise,reading:priority>=1e7});
     if(priority>=3e7)pins.push({name,x:p.x,y:p.y});
   }
-  for(const {properties:p,geometry:g} of tags)add(p.title,...g.coordinates,p.kind==='camera'?(p.live?4e7:3e7):2e7,p.kind==='camera'?29:22);
+  for(const {properties:p,geometry:g} of tags)add(p.title,...g.coordinates,p.kind==='camera'?(p.live?4e7:3e7):p.kind==='place'?1e7+p.fame*1e4:2e7,p.kind==='camera'?29:p.kind==='place'?26:22);
   for(const reading of weather){
     const [lon,lat]=reading.coords;
     add(reading.parts.join(' · '),lon,lat,1e7+1000*reading.priority);
@@ -1090,7 +1103,7 @@ function attachControls() {
   document.querySelector('.brand').addEventListener('click',e=>{e.preventDefault();$('home-tool').click()});
   document.querySelectorAll('.tab').forEach(button=>{button.addEventListener('click',()=>changeTab(button.dataset.tab));button.addEventListener('keydown',e=>{if(!['ArrowLeft','ArrowRight','Home','End'].includes(e.key))return;e.preventDefault();const tabs=[...document.querySelectorAll('.tab')];let i=tabs.indexOf(button);i=e.key==='Home'?0:e.key==='End'?tabs.length-1:(i+(e.key==='ArrowRight'?1:-1)+tabs.length)%tabs.length;changeTab(tabs[i].dataset.tab);tabs[i].focus();});});
   $('language-button').addEventListener('click',()=>{language=language==='el'?'en':'el';renderLanguage();persist();
-    for(const id of ['cameras','traffic','aircraft','wind','rain','waves'])if(feeds.get(id).enabled)void refreshSource(id);});
+    for(const id of ['cameras','traffic','aircraft','places','wind','rain','waves'])if(feeds.get(id).enabled)void refreshSource(id);});
   $('theme-button').addEventListener('click',()=>{dark=!dark;applyTheme();renderLanguage();persist();});
   $('about-button').addEventListener('click',showAbout);$('sources-button').addEventListener('click',()=>openPanel('sources'));$('close-about').addEventListener('click',()=>$('about-dialog').close());$('about-dialog').addEventListener('click',e=>{if(e.target===$('about-dialog')){const b=$('about-dialog').getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)$('about-dialog').close();}});
   $('globe-button').addEventListener('click',()=>setProjection('globe'));$('flat-button').addEventListener('click',()=>setProjection('mercator'));
@@ -1098,7 +1111,7 @@ function attachControls() {
   $('buildings-toggle').checked=buildings;$('buildings-toggle').addEventListener('change',e=>{buildings=e.target.checked;syncCity();persist();});
   $('city-live').addEventListener('click',()=>watchView('city'));
   $('open-wall').addEventListener('click',()=>{if(mobile.matches)closePanel();cameraViewer.openWall();});
-  $('list-cameras').addEventListener('click',()=>{$('activity-filter').value='cameras';renderActivity();openPanel('activity');});
+  for(const [button,id] of [['list-cameras','cameras'],['list-places','places']])$(button).addEventListener('click',()=>{$('activity-filter').value=id;renderActivity();openPanel('activity');});
   $('labels-toggle').checked=labels;$('labels-toggle').addEventListener('change',e=>{labels=e.target.checked;applyTheme();persist();});
   $('time-filter').value=String(hours);$('time-filter').addEventListener('change',e=>{hours=Number(e.target.value);updateMapSource(feeds.get('quakes'));renderActivity();renderWatch();persist();writeHash();});
   $('home-tool').addEventListener('click',()=>{if(mapReady){if(mobile.matches)closePanel();if(projection!=='globe')setProjection('globe');placeMarker?.remove();activePopup?.remove();weatherSequence++;$('weather-card').hidden=true;moveMap({center:[20,30],zoom:overviewZoom(),bearing:0,pitch:0},1350);}});

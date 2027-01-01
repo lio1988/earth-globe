@@ -1,12 +1,12 @@
 // The live city on the Canvas renderer (canvas-map.js), for browsers without
-// WebGL: the same lines, aircraft and camera pins as city-layers.js, drawn in
-// screen pixels.
+// WebGL: the same lines, aircraft, camera pins and places as city-layers.js,
+// drawn in screen pixels.
 //
 // A painter receives { features, project, zoom, selected } and returns the areas
 // that answer to a click, the topmost last: { x, y, r, feature } for a point and
 // { line, r, feature } for a road. project() gives null behind the globe.
 import { TRAFFIC_COLORS } from './traffic.js';
-import { CAMERA_BLUE, ICON, PLANE_COLORS, ROAD, SCALE, beam, camera, plane } from './city-layers.js';
+import { CAMERA_BLUE, ICON, PLANE_COLORS, ROAD, SCALE, beam, camera, place, plane } from './city-layers.js';
 
 /** Value between [zoom, value] stops, with MapLibre's interpolation. Base 1 is linear. */
 export function atZoom(stops, zoom, base = 1) {
@@ -68,6 +68,15 @@ export function paintAircraft(context, { features, project, zoom }) {
   return placed(features, project).map(({ feature, at }) => {
     stamp(context, feature.properties.ground ? ground : air, at, ICON.plane, scale, feature.properties.track);
     return { ...at, r: ICON.plane * scale / 2, feature };
+  });
+}
+
+export function paintPlaces(context, { features, project, zoom }) {
+  const scale = atZoom(SCALE.place, zoom), shown = features.filter(({ properties }) => Math.floor(zoom) >= properties.from);
+  // The best known one is drawn last, on top.
+  return placed(shown, project).sort((a, b) => a.feature.properties.fame - b.feature.properties.fame).map(({ feature, at }) => {
+    stamp(context, place(feature.properties.icon), at, ICON.place, scale);
+    return { ...at, r: ICON.place * scale / 2, feature };
   });
 }
 

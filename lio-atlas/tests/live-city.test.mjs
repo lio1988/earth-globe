@@ -125,7 +125,7 @@ test('cameras are described in the chosen language and only a live stream is cal
 // --- Shared links ----------------------------------------------------------
 
 test('the city view and the layer names of an OSIRIS link select the right sources', () => {
-  const ids = ['cameras', 'traffic', 'aircraft', 'quakes', 'natural', 'iss'];
-  assert.deepEqual([...sharedLayers('maritime,satellites,cctv,cctv_previews,flights,earthquakes', ids).selected].sort(), ['aircraft', 'cameras', 'iss', 'quakes']);
-  assert.equal(sameView(ids.map(id => ({ id, enabled: ['cameras', 'traffic', 'aircraft'].includes(id) }))), 'city');
+  const ids = ['cameras', 'traffic', 'aircraft', 'places', 'quakes', 'natural', 'iss'];
+  assert.deepEqual([...sharedLayers('maritime,satellites,cctv,cctv_previews,flights,poi,earthquakes', ids).selected].sort(), ['aircraft', 'cameras', 'iss', 'places', 'quakes']);
+  assert.equal(sameView(ids.map(id => ({ id, enabled: ['cameras', 'traffic', 'aircraft', 'places'].includes(id) }))), 'city');
 });

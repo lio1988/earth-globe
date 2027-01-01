@@ -1,4 +1,4 @@
-// How the city sources look on the map: congestion lines, aircraft and cameras.
+// How the city sources look on the map: congestion lines, aircraft, cameras and places.
 // Each add…Layers function adds its layers for one GeoJSON source and returns the
 // layer that answers to a click. No data and no application state in here.
 // city-canvas.js draws the same things where there is no WebGL, from the sizes
@@ -9,10 +9,24 @@ const INK = '#071a29';
 export const CAMERA_BLUE = '#7fe3ff';
 export const PLANE_COLORS = Object.freeze({ air: '#ffd45e', ground: '#a9bccb' });
 /** Pixel sizes of the icons before scaling. */
-export const ICON = Object.freeze({ plane: 30, camera: 32, beam: 120 });
+export const ICON = Object.freeze({ plane: 30, camera: 32, beam: 120, place: 26 });
 /** [zoom, value] pairs, shared by both renderers. */
 export const SCALE = Object.freeze({
-  plane: [[5, .5], [9, .85], [14, 1.15]], camera: [[4, .55], [11, .8], [14, 1.05]], beam: [[12, .5], [16, 1.25]],
+  plane: [[5, .5], [9, .85], [14, 1.15]], camera: [[4, .55], [11, .8], [14, 1.05]], beam: [[12, .5], [16, 1.25]], place: [[13, .78], [16, 1]],
+});
+/** Points of interest: [colour, drawing on a 24 by 24 grid]. */
+export const PLACE_ICONS = Object.freeze({
+  monument: ['#ffcf8a', 'M4 20h16M6 17v-7M10 17v-7M14 17v-7M18 17v-7M4 9.5l8-5 8 5z'],
+  museum: ['#d9bdff', 'M4 5h16v14H4zM7 16l4-5 3 3 2-2 2 4'],
+  stage: ['#ffa8d0', 'M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M19 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0'],
+  metro: ['#a9c4ff', 'M4 19V6l8 9 8-9v13'],
+  station: ['#a9c4ff', 'M6 4h12v12H6zM6 10h12M8.5 16L6 20.5M15.5 16l2.5 4.5'],
+  airport: ['#a9c4ff', 'M12 2.5v19M12 9l-9 5.5M12 9l9 5.5M12 18.5l-4 3M12 18.5l4 3'],
+  hospital: ['#ff9d95', 'M12 5v14M5 12h14'],
+  learning: ['#f2e58f', 'M2 10l10-5 10 5-10 5zM6 12.5V17c3 2.5 9 2.5 12 0v-4.5'],
+  market: ['#ffb37a', 'M4 9l2-5h12l2 5zM5.5 9v11h13V9M10 20v-6h4v6'],
+  green: ['#9be4a6', 'M12 21v-7M12 3l5.5 7h-3l3.5 4H6l3.5-4h-3z'],
+  sport: ['#9be4a6', 'M3 12a9 5.5 0 1 0 18 0a9 5.5 0 1 0-18 0M8 12a4 2 0 1 0 8 0a4 2 0 1 0-8 0'],
 });
 /** Road lines: [zoom, width of the smallest road, extra width per road rank] and [zoom, sideways shift of a two-way road]. */
 export const ROAD = Object.freeze({
@@ -60,6 +74,18 @@ export function beam(context, size) {
   context.beginPath(); context.moveTo(c, c); context.arc(c, c, c, -Math.PI / 2 - .48, -Math.PI / 2 + .48); context.fill();
 }
 
+const drawings = new Map();
+/** A square tile, so that it cannot be taken for a camera. */
+export const place = name => (context, size) => {
+  const [color, path] = PLACE_ICONS[name], scale = (size - 11) / 24;
+  if (!drawings.has(name)) drawings.set(name, new Path2D(path));
+  context.beginPath(); context.roundRect(1.5, 1.5, size - 3, size - 3, 7);
+  context.fillStyle = INK; context.fill();
+  context.lineWidth = 1.5; context.strokeStyle = color; context.stroke();
+  context.translate(5.5, 5.5); context.scale(scale, scale);
+  context.lineWidth = 1.7 / scale; context.stroke(drawings.get(name));
+};
+
 const flat = { 'icon-rotation-alignment': 'map', 'icon-pitch-alignment': 'map', 'icon-allow-overlap': true, 'icon-ignore-placement': true };
 const byZoom = stops => ['interpolate', ['linear'], ['zoom'], ...stops.flat()];
 
@@ -101,6 +127,14 @@ export function addCameraLayers(map, source) {
     'icon-image': ['case', ['get', 'live'], 'atlas-camera-live', 'atlas-camera'], 'icon-allow-overlap': true, 'icon-ignore-placement': true,
     'symbol-sort-key': ['case', ['get', 'live'], 1, 0], // live video on top of a neighbour
     'icon-size': byZoom(SCALE.camera) } });
+  return `${source}-pins`;
+}
+
+export function addPlaceLayers(map, source) {
+  for (const name of Object.keys(PLACE_ICONS)) icon(map, `atlas-place-${name}`, ICON.place, place(name));
+  // Each place carries the zoom from which there is room for it: places.js. Street names make way.
+  map.addLayer({ id: `${source}-pins`, type: 'symbol', source, minzoom: SCALE.place[0][0], filter: ['>=', ['zoom'], ['get', 'from']], layout: {
+    'icon-image': ['concat', 'atlas-place-', ['get', 'icon']], 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'fame'], 'icon-size': byZoom(SCALE.place) } });
   return `${source}-pins`;
 }
 

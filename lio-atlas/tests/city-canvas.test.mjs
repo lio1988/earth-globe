@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { atZoom, paintAircraft, paintCameras, paintTraffic, shiftLine } from '../city-canvas.js';
+import { atZoom, paintAircraft, paintCameras, paintPlaces, paintTraffic, shiftLine } from '../city-canvas.js';
 import { CanvasMap } from '../canvas-map.js';
 import { TRAFFIC_COLORS } from '../traffic.js';
 
@@ -60,6 +60,13 @@ test('live cameras lie on top, beams need a known direction, one camera is marke
   assert.equal(close.of('arc').filter(call => call.values[2] === 21).length, 1);
   const far = recorder(); paintCameras(far.context, { features, project, zoom: 9 });
   assert.equal(far.of('createRadialGradient').length + far.of('arc').filter(call => call.values[2] === 21).length, 0);
+});
+
+test('places wait for their zoom level, and the best known one lies on top', () => {
+  const spot = (id, from, fame, icon = 'museum') => ({ properties: { id, from, fame, icon }, geometry: { coordinates: [10, 10] } });
+  const features = [spot('known', 13, 30), spot('small', 15, 1, 'metro'), spot('other', 13, 4)];
+  const ids = zoom => paintPlaces(recorder().context, { features, project, zoom }).map(area => area.feature.properties.id);
+  assert.deepEqual([ids(12.9), ids(14.99), ids(15)], [[], ['other', 'known'], ['small', 'other', 'known']]);
 });
 
 test('the Canvas map gives a click to the topmost visible city layer, with the place that was hit', () => {
