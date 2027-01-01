@@ -86,10 +86,10 @@
     {
       "id": "liti",
       "name": { "el": "Λητή", "en": "Liti" },
-      "view": { "el": "Ζωντανό βίντεο προς την πεδιάδα του Λαγκαδά", "en": "Live video towards the Lagkadas plain" },
+      "view": { "el": "Η πεδιάδα του Λαγκαδά, από τη Λητή", "en": "The Lagkadas plain, seen from Liti" },
       "lon": 22.98484, "lat": 40.73988, "heading": 315,
       "operator": { "name": "Northellas.eyes", "url": "https://northellaseyes.blogspot.com/2022/06/Liti-Thessaloniki-camera.html" },
-      "embed": { "kind": "windy", "id": "1654960490", "player": "live" }
+      "embed": { "kind": "windy", "id": "1654960490" }
     },
     {
       "id": "drymos",

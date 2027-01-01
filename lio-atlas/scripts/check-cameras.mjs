@@ -12,7 +12,7 @@ const MAX_AGE = { windy: 180, skyline: 60 }; // minutes
 const get = (url, method = 'GET') => fetch(url, { method, headers: { 'User-Agent': 'Mozilla/5.0 (public camera check)' }, signal: AbortSignal.timeout(20_000) });
 const minutes = time => Math.round((Date.now() - time) / 60_000);
 
-async function newest({ embed: { kind, id, player } }) {
+async function newest({ embed: { kind, id } }) {
   if (kind === 'skyline') {
     const response = await get(`https://embed.skylinewebcams.com/img/${id}.jpg`, 'HEAD');
     return response.ok ? { age: minutes(Date.parse(response.headers.get('last-modified'))) } : { problem: `HTTP ${response.status}` };
@@ -25,7 +25,7 @@ async function newest({ embed: { kind, id, player } }) {
   const page = await (await get(`https://webcams.windy.com/webcams/public/embed/player?webcamId=${id}&playerType=day`)).text();
   const frames = [...page.matchAll(/original\/(\d{10})\.jpg/g)].map(match => match[1] * 1000);
   if (!frames.length) return { problem: 'no pictures, or the camera was removed' };
-  return { age: minutes(Math.max(...frames)), note: player === 'live' ? 'live player' : '' };
+  return { age: minutes(Math.max(...frames)) };
 }
 
 let failures = 0;
@@ -42,9 +42,9 @@ for (const name of (await readdir(folder)).filter(file => file.endsWith('.json')
     return { camera, source, ...picture, problem: picture.problem ?? (old ? `last picture ${picture.age} min ago` : '') };
   }));
   console.log(`\n${name}`);
-  for (const { camera, problem, age, note, source } of results) {
+  for (const { camera, problem, age, source } of results) {
     if (problem) failures++;
-    console.log(`${problem ? 'CHECK' : 'ok   '} ${camera.id.padEnd(18)} ${camera.embed.kind.padEnd(13)} ${problem || `${age} min`}${note ? ` · ${note}` : ''} · operator page ${source}`);
+    console.log(`${problem ? 'CHECK' : 'ok   '} ${camera.id.padEnd(18)} ${camera.embed.kind.padEnd(13)} ${problem || `${age} min`} · operator page ${source}`);
   }
 }
 console.log(failures ? `\n${failures} camera(s) need attention.` : '\nAll cameras are publishing.');

@@ -138,7 +138,7 @@ Object.assign(words.el,{
   feed_video:'Ζωντανό βίντεο',feed_images:'Νέα εικόνα κάθε λίγα λεπτά',feed_snapshot:'Εικόνα ανά λεπτό · βίντεο στη σελίδα τους',
   approximatePosition:'Η θέση στον χάρτη είναι κατά προσέγγιση.',cameraError:'Η κάμερα δεν απαντά τώρα. Δοκίμασε τη σελίδα της.',
   cameraWall:'Τοίχος καμερών',oneCamera:'Μία κάμερα',previousCamera:'Προηγούμενη κάμερα',nextCamera:'Επόμενη κάμερα',
-  liveSources:'Ζωντανές πηγές',camerasShort:'Κάμερες',positions:'θέσεις',noAircraft:'κανένα τώρα',notAnswering:'η πηγή δεν απαντά',limitReached:'όριο κλήσεων της πηγής',licence:'Άδεια',cameraList:'Κατάλογος καμερών (JSON)',
+  liveSources:'Ζωντανές πηγές',camerasShort:'Κάμερες',positions:'θέσεις',noAircraft:'κανένα τώρα',notAnswering:'η πηγή δεν απαντά',limitReached:'όριο κλήσεων της πηγής',licence:'Άδεια',cameraLicence:'οι όροι κάθε παρόχου · μόνο ενσωμάτωση, όχι εμπορική χρήση',weatherLicence:'CC BY 4.0 · δωρεάν για μη εμπορική χρήση',publicDomain:'κοινό κτήμα (public domain)',licenceUnstated:'δεν αναφέρεται ρητά από τον πάροχο',cameraList:'Κατάλογος καμερών (JSON)',
   buildingsOnMap:'Φαίνονται στον «Χάρτη»',buildingsNeedWebGL:'Χρειάζονται WebGL',
   buildings:'Κτίρια σε 3D',cityTiles:'Δρόμοι, ονόματα και κτίρια πόλης',
   cameraPrivacy:'Η εικόνα έρχεται από τον πάροχο της κάμερας μόνο όταν την ανοίξεις.',
@@ -155,7 +155,7 @@ Object.assign(words.en,{
   feed_video:'Live video',feed_images:'New picture every few minutes',feed_snapshot:'Picture every minute · video on their page',
   approximatePosition:'The position on the map is approximate.',cameraError:'The camera is not answering. Try its own page.',
   cameraWall:'Camera wall',oneCamera:'One camera',previousCamera:'Previous camera',nextCamera:'Next camera',
-  liveSources:'Live sources',camerasShort:'Cameras',positions:'positions',noAircraft:'none right now',notAnswering:'the source is not answering',limitReached:'request limit of the source',licence:'Licence',cameraList:'Camera catalogue (JSON)',
+  liveSources:'Live sources',camerasShort:'Cameras',positions:'positions',noAircraft:'none right now',notAnswering:'the source is not answering',limitReached:'request limit of the source',licence:'Licence',cameraLicence:'the terms of each provider · embedding only, no commercial use',weatherLicence:'CC BY 4.0 · free for non-commercial use',publicDomain:'public domain',licenceUnstated:'not stated by the provider',cameraList:'Camera catalogue (JSON)',
   buildingsOnMap:'Shown on the “Map” view',buildingsNeedWebGL:'They need WebGL',
   buildings:'3D buildings',cityTiles:'City streets, names and buildings',
   cameraPrivacy:'The picture comes from the camera host, and only once you open it.',
@@ -241,15 +241,15 @@ let startingView = {center:[20,30], zoom:1.28, bearing:0, pitch:0};
 // city: belongs to the Thessaloniki group and draws its own layers (city-layers.js).
 // maxAgeMs: an older reading is no longer shown, even if the source stops answering.
 const feeds = new Map([
-  ['cameras', {id:'cameras',city:true,labelKey:'camerasLayer',shortKey:'camerasShort',unitKey:'camerasUnit',provider:'SkylineWebcams · Windy · YouTube',url:new URL('./assets/cameras/thessaloniki.json',import.meta.url).href,color:'#7fe3ff',icon:'camera',loader:()=>loadCameras({lang:language}),draw:addCameraLayers,paint:paintCameras,enabled:false,refreshMs:3600000}],
+  ['cameras', {id:'cameras',city:true,labelKey:'camerasLayer',shortKey:'camerasShort',unitKey:'camerasUnit',provider:'SkylineWebcams · Windy · YouTube',url:new URL('./assets/cameras/thessaloniki.json',import.meta.url).href,color:'#7fe3ff',icon:'camera',loader:()=>loadCameras({lang:language}),draw:addCameraLayers,paint:paintCameras,enabled:false,licenceKey:'cameraLicence',refreshMs:3600000}],
   ['traffic', {id:'traffic',city:true,lines:true,labelKey:'trafficLayer',shortKey:'trafficLegend',unitKey:'trafficUnit',provider:'ΕΚΕΤΑ / ΙΜΕΤ',url:'https://data.nap.gov.gr/dataset/traffic-congestion',color:'#f6a821',icon:'car',loader:()=>loadTraffic({lang:language}),draw:addTrafficLayers,paint:paintTraffic,enabled:false,licence:'ODbL 1.0',refreshMs:300000,maxAgeMs:4500000}],
   ['aircraft', {id:'aircraft',city:true,labelKey:'aircraftLayer',unitKey:'aircraftUnit',provider:'adsb.lol',url:'https://www.adsb.lol/docs/open-data/api/',color:'#ffd45e',icon:'plane',loader:()=>loadAircraft({lang:language}),draw:addAircraftLayers,paint:paintAircraft,enabled:false,licence:'ODbL 1.0',refreshMs:30000,maxAgeMs:120000}],
-  ['quakes', {id:'quakes',labelKey:'quakes',provider:'USGS',url:'https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php',color:'#ca8250',icon:'pulse',loader:loadEarthquakes,enabled:true}],
-  ['natural', {id:'natural',labelKey:'natural',provider:'NASA EONET',url:'https://eonet.gsfc.nasa.gov/',color:'#78985d',icon:'leaf',loader:loadNaturalEvents,enabled:true}],
-  ['wind', {id:'wind',labelKey:'windLayer',provider:'Open-Meteo · DWD ICON',url:'https://open-meteo.com/en/docs',color:'#16b9ad',icon:'wind',loader:()=>loadWind({lang:language}),enabled:false,refreshMs:600000}],
-  ['rain', {id:'rain',labelKey:'rainLayer',provider:'Open-Meteo · DWD ICON',url:'https://open-meteo.com/en/docs',color:'#5d9ff4',icon:'rain',loader:()=>loadRain({lang:language}),enabled:false,refreshMs:600000}],
-  ['waves', {id:'waves',labelKey:'waveLayer',provider:'Open-Meteo · ECMWF WAM',url:'https://open-meteo.com/en/docs/marine-weather-api',color:'#259ad9',icon:'waves',loader:()=>loadWaves({lang:language}),enabled:false,refreshMs:600000}],
-  ['iss', {id:'iss',labelKey:'iss',provider:'Where the ISS at?',url:'https://wheretheiss.at/',color:'#659bbb',icon:'satellite',loader:loadISS,enabled:false,refreshMs:30000}]
+  ['quakes', {id:'quakes',labelKey:'quakes',provider:'USGS',url:'https://earthquake.usgs.gov/earthquakes/feed/v1.0/geojson.php',color:'#ca8250',icon:'pulse',loader:loadEarthquakes,enabled:true,licenceKey:'publicDomain'}],
+  ['natural', {id:'natural',labelKey:'natural',provider:'NASA EONET',url:'https://eonet.gsfc.nasa.gov/',color:'#78985d',icon:'leaf',loader:loadNaturalEvents,enabled:true,licenceKey:'licenceUnstated'}],
+  ['wind', {id:'wind',labelKey:'windLayer',provider:'Open-Meteo · DWD ICON',url:'https://open-meteo.com/en/docs',color:'#16b9ad',icon:'wind',loader:()=>loadWind({lang:language}),enabled:false,licenceKey:'weatherLicence',refreshMs:600000}],
+  ['rain', {id:'rain',labelKey:'rainLayer',provider:'Open-Meteo · DWD ICON',url:'https://open-meteo.com/en/docs',color:'#5d9ff4',icon:'rain',loader:()=>loadRain({lang:language}),enabled:false,licenceKey:'weatherLicence',refreshMs:600000}],
+  ['waves', {id:'waves',labelKey:'waveLayer',provider:'Open-Meteo · ECMWF WAM',url:'https://open-meteo.com/en/docs/marine-weather-api',color:'#259ad9',icon:'waves',loader:()=>loadWaves({lang:language}),enabled:false,licenceKey:'weatherLicence',refreshMs:600000}],
+  ['iss', {id:'iss',labelKey:'iss',provider:'Where the ISS at?',url:'https://wheretheiss.at/',color:'#659bbb',icon:'satellite',loader:loadISS,enabled:false,licenceKey:'licenceUnstated',refreshMs:30000}]
 ]);
 for (const feed of feeds.values()) {
   feed.enabled = saved.layers && typeof saved.layers[feed.id] === 'boolean' ? saved.layers[feed.id] : feed.enabled;
@@ -617,7 +617,7 @@ function renderSourceList() {
     if(feed.custom)continue;
     const card=document.createElement('div');card.className='source-status-card';const heading=document.createElement('div');heading.className='source-status-heading';heading.append(textNode('strong',feed.provider));
     const refresh=textNode('button',t('refresh'));refresh.type='button';refresh.disabled=feed.loading;refresh.dataset.key=`refresh-${feed.id}`;refresh.addEventListener('click',()=>refreshSource(feed.id));heading.append(refresh);card.append(heading,textNode('small',stateText(feed),feed.status==='error'?'source-status-error':''),makeLink(feed.id==='cameras'?t('cameraList'):feed.url,feed.url));
-    if(feed.licence)card.append(textNode('small',`${t('licence')}: ${feed.licence}`));
+    card.append(textNode('small',`${t('licence')}: ${feed.licence||t(feed.licenceKey)}`));
     if(feed.fetchedAt)card.append(textNode('small',`${t('received')}: ${stamp(feed.fetchedAt,feed)}`));
     if(feed.id==='cameras')card.append(textNode('small',t('cameraPrivacy')));
     if(feed.error)card.append(textNode('small',String(feed.error),'source-status-error'));list.append(card);

@@ -96,12 +96,12 @@ test('every camera in every catalogue is valid, unique and shown through its hos
   }
 });
 
-test('the catalogue cannot load an address, a foreign page or an unknown player', () => {
+test('the catalogue cannot load an address or a foreign page', () => {
   const good = { id: 'test-cam', name: { el: 'α', en: 'a' }, view: { el: 'β', en: 'b' }, lon: 22.9, lat: 40.6, operator: { name: 'x', url: 'https://example.com/' }, embed: { kind: 'windy', id: '1171040535' } };
   assert.equal(cameraProblem(good), '');
   for (const [change, problem] of [[{ id: 'A' }, 'id'], [{ name: { el: 'α' } }, 'name or view in both languages'], [{ lon: 200 }, 'coordinates'], [{ heading: 360 }, 'heading'],
     [{ operator: { name: 'x', url: 'javascript:alert(1)' } }, 'operator name and page'], [{ embed: { kind: 'rtsp', id: '1' } }, 'embed kind'], [{ embed: { kind: 'constructor', id: '1' } }, 'embed kind'],
-    [{ embed: { kind: 'windy', id: '1171040535&x=https://example.com' } }, 'embed id'], [{ embed: { kind: 'windy', id: '1171040535', player: 'x' } }, 'embed player'],
+    [{ embed: { kind: 'windy', id: '1171040535&x=https://example.com' } }, 'embed id'], [{ embed: { kind: 'windy', id: 1171040535 } }, 'embed id'],
     [{ embed: { kind: 'skyline', id: '570', title: 't' } }, 'embed page and title']]) assert.equal(cameraProblem({ ...good, ...change }), problem);
   assert.equal(parseCameras({ cameras: [good, good, {}, null] }).length, 1);
   assert.throws(() => parseCameras({}), { code: 'schema' });
