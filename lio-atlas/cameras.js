@@ -49,7 +49,7 @@ export function parseCameras(payload) {
 export const cameraMedia = camera => KINDS[camera.embed.kind].media(camera.embed, camera.operator.url);
 /** [text, address] links that the host asks for next to its player. */
 export const cameraCredit = camera => KINDS[camera.embed.kind].credit ?? [];
-/** 'video' (live stream), 'images' (new picture every few minutes) or 'snapshot'. */
+/** 'video' (live stream), 'images' (the last day, a new picture about every 50 minutes) or 'snapshot' (every minute). */
 export const cameraFeed = camera => KINDS[camera.embed.kind].feed;
 
 export function cameraFeatures(cameras, lang = 'el') {
