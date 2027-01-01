@@ -29,7 +29,7 @@ export const SATELLITE = Object.freeze({
 export const DESTINATIONS = Object.freeze({
   greece: { bounds: [[19.25, 34.65], [29.75, 41.85]], maxZoom: 6.4 },
   crete: { bounds: [[23.42, 34.76], [26.56, 35.76]], maxZoom: 8.6 },
-  thessaloniki: { bounds: [[22.84, 40.55], [23.06, 40.71]], maxZoom: 12.5 },
+  thessaloniki: { bounds: [ORTHO.bounds.slice(0,2), ORTHO.bounds.slice(2)], minZoom: ORTHO.start, maxZoom: 12.5 },
   athens: { bounds: [[23.61, 37.90], [23.88, 38.09]], maxZoom: 12.5 }
 });
 

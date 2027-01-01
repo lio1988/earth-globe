@@ -139,3 +139,55 @@ test('White Tower native z19 uses the exact Cadastre URL in row/column order wit
   map.get(ORTHO.id).tiles=[ORTHO.tiles.replace('Greece_Basemap_v2','other')];
   h.paint(tr,layers,map);assert.equal(h.images.length,1);
 });
+
+test('stalled base layers cannot block newly enabled aerial tiles',t=>{
+  t.mock.timers.enable({apis:['setTimeout']});
+  const h=harness(t), map=new Map(sources);
+  map.set(ORTHO.id,{tiles:[ORTHO.tiles],minzoom:9,maxzoom:19,tileSize:256});
+  const tr=view(11,.5,.25,1920,1080), base=[raster(imagery),raster(recent)];
+  h.paint(tr,base,map);
+  assert.equal(h.images.length,10);
+  const layers=[...base,raster(ORTHO.id)];
+  h.paint(tr,layers,map);
+  const detail=h.images.filter(img=>img.url.includes('Greece_Basemap_v2'));
+  assert.equal(detail.length,6);
+  assert.equal(h.images.filter(img=>img.cancelled).length,6);
+  assert.equal(h.images.filter(img=>img.onload).length,10);
+  detail[0].onload();
+  h.paint(tr,layers,map);
+  assert.ok(h.images.at(-1).url.includes('Greece_Basemap_v2'));
+  t.mock.timers.tick(13000);
+  assert.equal(h.events.filter(e=>e.type==='error').length,10);
+  h.paint(tr,layers,map);
+  assert.equal(h.images.filter(img=>img.onload).length,10);
+});
+
+test('cached aerial parent remains visible while its child loads and after failure',t=>{
+  const h=harness(t), map=new Map([[ORTHO.id,{tiles:[ORTHO.tiles],minzoom:9,maxzoom:19,tileSize:256}]]);
+  const layers=[raster(ORTHO.id)];
+  h.paint(view(11),layers,map);h.images[0].onload();
+  h.paint(view(12),layers,map);
+  h.paint(view(12),layers,map);
+  h.images[1].onerror();
+  h.paint(view(12),layers,map);
+  assert.equal(h.images.length,2);
+  assert.equal(h.draws.length,3);
+  for(const draw of h.draws){
+    assert.equal(draw.image,h.images[0]);
+    assert.deepEqual(draw.rect,[0,0,128,128,0,0,256,256]);
+  }
+});
+
+test('three large visible layers all finish without exhausting the shared cache',t=>{
+  const h=harness(t), map=new Map(sources);
+  map.set(ORTHO.id,{tiles:[ORTHO.tiles],minzoom:9,maxzoom:19,tileSize:256});
+  const layers=[raster(imagery),raster(recent),raster(ORTHO.id)];
+  const tr=view(11,.5,.25,2816,1792);
+  for(let i=0;i<30;i++){
+    h.paint(tr,layers,map);
+    const pending=h.images.filter(img=>img.onload);
+    if(!pending.length)break;
+    for(const img of pending)img.onload();
+  }
+  assert.equal(h.events.length,3*11*7);
+});

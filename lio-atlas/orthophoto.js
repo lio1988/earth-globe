@@ -7,8 +7,12 @@ export const ORTHO = Object.freeze({
   url:'https://www.arcgis.com/home/item.html?id=53ddfbdef7fd43128e6d6c5fb40e59fb',
   terms:'https://www.ktimatologio.gr/e-services/22',
   credit:'Πηγή δεδομένων: Ν.Π.Δ.Δ. ΕΛΛΗΝΙΚΟ ΚΤΗΜΑΤΟΛΟΓΙΟ',
+  // Only a camera centred on the city can activate this layer. The tile
+  // bounds include its surroundings so wide and tall frames have no sharp
+  // cut at the edges of the destination rectangle.
   bounds:[22.84,40.55,23.06,40.71],
-  start:13, maxzoom:19
+  tileBounds:[20.9,39.2,25,42],
+  start:8.5, maxzoom:19
 });
 
 export const LANDMARKS = Object.freeze({
@@ -57,8 +61,8 @@ export function cityOrtho(map,publish) {
     if(!mounted){
       try{
         map.addSource(ORTHO.id,{
-          type:'raster',tileSize:256,tiles:[ORTHO.tiles],bounds:[...ORTHO.bounds],
-          minzoom:ORTHO.start+1,maxzoom:ORTHO.maxzoom,
+          type:'raster',tileSize:256,tiles:[ORTHO.tiles],bounds:[...ORTHO.tileBounds],
+          minzoom:Math.floor(ORTHO.start+1),maxzoom:ORTHO.maxzoom,
           attribution:'<a href="'+ORTHO.terms+'" target="_blank" rel="noopener">'+ORTHO.credit+'</a>'
         });
         mounted=true;

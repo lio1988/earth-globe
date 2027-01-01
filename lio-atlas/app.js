@@ -79,9 +79,9 @@ Object.assign(words.el,{
   watchSea:'Κύματα στις ελληνικές θάλασσες · εκτιμήσεις μοντέλου',watchSpace:'Τελευταία θέση του Διεθνούς Διαστημικού Σταθμού',
   filterLayer:'Επίπεδο', allLayers:'Όλα τα ενεργά',cacheNote:'* Αποθηκευμένη μέτρηση',
   aerial:'Αεροφωτογραφία',cityZoom:'Κοντινά',tower:'Λευκός Πύργος',square:'Αριστοτέλους',rotunda:'Ροτόντα',
-  aerialInfo:'Θεσσαλονίκη · ζουμ 13+ · ορθοφωτογραφία αρχείου · μη εμπορική χρήση',
+  aerialInfo:'Θεσσαλονίκη · από τη γενική προβολή · ορθοφωτογραφία αρχείου · μη εμπορική χρήση',
   aerialCaption:'Αεροφωτογραφία αρχείου · LSO25 · 50 cm',
-  aerialLoading:'Φόρτωση αεροφωτογραφίας…',aerialHint:'Πλησίασε για αεροφωτογραφία ή πάτησε «Λευκός Πύργος».',
+  aerialLoading:'Φόρτωση αεροφωτογραφίας Θεσσαλονίκης…',
   aerialFailed:'Η αεροφωτογραφία στο κέντρο δεν φορτώθηκε.',aerialSource:'Ελληνικό Κτηματολόγιο',
   aerialNotice:'Η σκίαση και οι επιγραφές προστίθενται στον χάρτη από το Lio Atlas.',
   recent:'Πρόσφατες λήψεις πόλεων', cloud:'Νέφωση σκηνής', recentWaiting:'Αναζήτηση λήψης Sentinel-2…',
@@ -104,9 +104,9 @@ Object.assign(words.en,{
   watchSea:'Waves in Greek waters · model estimates',watchSpace:'Last reported position of the International Space Station',
   filterLayer:'Layer',allLayers:'All active',cacheNote:'* Cached reading',
   aerial:'Aerial imagery',cityZoom:'Close-ups',tower:'White Tower',square:'Aristotelous',rotunda:'Rotunda',
-  aerialInfo:'Thessaloniki · zoom 13+ · archive orthophoto · non-commercial use',
+  aerialInfo:'Thessaloniki · from city overview · archive orthophoto · non-commercial use',
   aerialCaption:'Archive aerial imagery · LSO25 · 50 cm',
-  aerialLoading:'Loading aerial imagery…',aerialHint:'Zoom in for aerial imagery or select a close-up.',
+  aerialLoading:'Loading Thessaloniki aerial imagery…',
   aerialFailed:'Aerial imagery did not load at the map centre.',aerialSource:'Hellenic Cadastre',
   aerialNotice:'Lio Atlas adds shading and labels to the map.',
   recent:'Recent city imagery', cloud:'Scene cloud cover', recentWaiting:'Looking for a Sentinel-2 scene…',
@@ -305,15 +305,16 @@ function renderAppearance() {
   const satellite=appearance.basemap==='satellite';
   const zoom=mapReady?map.getZoom():startingView.zoom;
   const {globalStatus,regionalStatus,scene}=appearanceState;
-  const city=mapReady&&zoom>=8.5&&inThessaloniki(map.getCenter());
+  const city=mapReady&&zoom>=ORTHO.start&&inThessaloniki(map.getCenter());
   const aerialOn=city&&satellite&&appearance.aerial;
-  const ortho=aerialOn&&zoom>=ORTHO.start&&appearanceState.aerialStatus==='ready';
-  const retryOrtho=aerialOn&&zoom>=ORTHO.start&&appearanceState.aerialStatus==='fallback';
+  const ortho=aerialOn&&appearanceState.aerialStatus==='ready';
+  const retryOrtho=aerialOn&&appearanceState.aerialStatus==='fallback';
+  const loadingOrtho=aerialOn&&!ortho&&!retryOrtho;
   $('aerial-toggle').checked=appearance.aerial;
   $('aerial-row').hidden=!city||!satellite;
   $('ortho-credit').hidden=!satellite||!appearance.aerial||!['loading','fallback','ready'].includes(appearanceState.aerialStatus);
   const fresh=scene?.status==='ready'&&zoom>=9;
-  const retryScene=!ortho&&satellite&&appearance.recent&&zoom>=9&&scene?.status==='fallback'&&scene.reason!=='empty';
+  const retryScene=!aerialOn&&satellite&&appearance.recent&&zoom>=9&&scene?.status==='fallback'&&scene.reason!=='empty';
   $('recent-toggle').checked=appearance.recent;
   $('recent-row').hidden=!satellite;
   const near=!map?.isCanvasGlobe&&zoom>=NASA_IMAGERY.regionalStart;
@@ -332,6 +333,8 @@ function renderAppearance() {
   if(ortho){
     imagery.append(makeLink(t('aerialSource'),ORTHO.url),document.createElement('br'),document.createTextNode(t('aerialCaption')));
     if(appearance.lighting!=='day')imagery.append(document.createElement('br'),document.createTextNode(t('regionalNightCaption')));
+  }else if(loadingOrtho){
+    imagery.append(document.createTextNode(t('aerialLoading')));
   }else if(satellite) {
     if(showGlobal) {
       if(appearance.lighting!=='night'||appearanceState.nightStatus!=='ready')imagery.append(makeLink('NASA Blue Marble 2004',NASA_IMAGERY.daySourceURL));
@@ -353,19 +356,16 @@ function renderAppearance() {
       if(showGlobal||showRegional)imagery.append(document.createElement('br'));
       imagery.append(document.createTextNode(t('satelliteLoading')));
     }
-    if(aerialOn&&!retryOrtho){
-      if(imagery.textContent)imagery.append(document.createElement('br'));
-      imagery.append(document.createTextNode(t(zoom>=ORTHO.start?'aerialLoading':'aerialHint')));
-    }else if(zoom>SATELLITE.maxzoom)imagery.append(document.createElement('br'),document.createTextNode(t('satelliteResolution')));
+    if(zoom>SATELLITE.maxzoom)imagery.append(document.createElement('br'),document.createTextNode(t('satelliteResolution')));
   }
   const light=$('lighting-note');light.hidden=appearance.lighting==='day';
   light.textContent=appearance.lighting==='night'?t('nightLight')
     : `${t('liveLight')} · ${new Date(appearanceState.solarTime||Date.now()).toISOString().slice(11,16)} UTC`;
   const noLights=appearance.lighting!=='day'&&satellite&&appearanceState.nightStatus==='error'&&showGlobal;
   if(noLights)light.textContent=t('noLights');
-  if(!ortho&&!fresh&&local&&!online&&zoom>12.5&&zoom<=SATELLITE.maxzoom)imagery.append(document.createElement('br'),document.createTextNode(t('limited')));
-  const globalFailed=!ortho&&!fresh&&globalStatus==='error'&&(satellite||appearanceState.imageryStatus==='error')&&(!near||!showRegional);
-  const regionalFailed=!ortho&&!fresh&&satellite&&near&&['error','partial'].includes(regionalStatus);
+  if(!aerialOn&&!fresh&&local&&!online&&zoom>12.5&&zoom<=SATELLITE.maxzoom)imagery.append(document.createElement('br'),document.createTextNode(t('limited')));
+  const globalFailed=!ortho&&!loadingOrtho&&!fresh&&globalStatus==='error'&&(satellite||appearanceState.imageryStatus==='error')&&(!near||!showRegional);
+  const regionalFailed=!ortho&&!loadingOrtho&&!fresh&&satellite&&near&&['error','partial'].includes(regionalStatus);
   const failed=globalFailed||regionalFailed||retryScene||retryOrtho;
   $('imagery-error').hidden=!failed;
   let warning='';
@@ -376,7 +376,7 @@ function renderAppearance() {
     else if(globalStatus==='ready')warning+=' '+t('globalFallback');
   }
   if(retryScene)warning=(warning?warning+' ':'')+sceneCaption(scene);
-  if(retryOrtho)warning=(warning?warning+' ':'')+t('aerialFailed');
+  if(retryOrtho)warning=t('aerialFailed')+(warning?' '+warning:'');
   $('imagery-error-message').textContent=warning;
   $('retry-imagery').textContent=t('retry');
   $('appearance-status').hidden=!satellite&&appearance.lighting==='day'&&!failed;
@@ -401,7 +401,8 @@ function flyToDestination(id) {
   const width=Math.max(40,el.clientWidth-padding.left-padding.right-24);
   const height=Math.max(40,el.clientHeight-padding.top-padding.bottom-24);
   const center=[(west+east)/2,Math.atan(Math.sinh((s+n)/2))*180/Math.PI];
-  const zoom=Math.min(destination.maxZoom,Math.log2(.97*Math.min(width*360/(east-west),height*2*Math.PI/(n-s))/512));
+  const fit=Math.log2(.97*Math.min(width*360/(east-west),height*2*Math.PI/(n-s))/512);
+  const zoom=Math.max(destination.minZoom??0,Math.min(destination.maxZoom,fit));
   map.flyTo({center,zoom,padding,bearing:0,pitch:0,duration:reducedMotion?0:1350,essential:false});
 }
 function stateText(feed) {
@@ -766,7 +767,7 @@ function updateLocation(){
     return c.lng>=w&&c.lng<=e&&c.lat>=s&&c.lat<=n;
   };
   // Match a city before its containing country, including a manual pan.
-  const city=z>=8.5&&['athens','thessaloniki'].find(contains);
+  const city=['athens','thessaloniki'].find(key=>z>=(DESTINATIONS[key].minZoom??8.5)&&contains(key));
   const id=z<2.8?'world':city||(z>=5.6&&contains('crete')?'crete':contains('greece')?'greece':'');
   for(const item of ['world',...Object.keys(DESTINATIONS)]){
     $('quick-'+item).setAttribute('aria-pressed',String(item===id));

@@ -4,6 +4,8 @@ import { ORTHO } from './orthophoto.js';
 // requests: a tile is queued only while it intersects the visible viewport.
 const CAPACITY = 192;
 const CONCURRENT = 10;
+const AERIAL_SLOTS = 6;
+const TILE_TIMEOUT = 12000;
 const mercatorY = lat => (1-Math.asinh(Math.tan(lat*Math.PI/180))/Math.PI)/2;
 
 function opacityAt(layer, zoom) {
@@ -69,6 +71,7 @@ export function createTiles(redraw, emit) {
   function discard(key,entry) {
     cache.delete(key);
     if (entry.state==='loading') {
+      clearTimeout(entry.timer);
       entry.image.onload=entry.image.onerror=null;
       entry.image.removeAttribute?.('src');
     }
@@ -79,6 +82,7 @@ export function createTiles(redraw, emit) {
     cache.set(key,entry);
     const finish=state=>{
       if (destroyed || cache.get(key)!==entry || entry.state!=='loading') return;
+      clearTimeout(entry.timer);
       image.onload=image.onerror=null;
       entry.state=state;
       const tile={state,tileID:{canonical:{x,y,z}}};
@@ -89,6 +93,10 @@ export function createTiles(redraw, emit) {
     image.decoding='async';
     image.onload=()=>finish('loaded');
     image.onerror=()=>finish('errored');
+    entry.timer=setTimeout(()=>{
+      finish('errored');
+      image.removeAttribute?.('src');
+    },TILE_TIMEOUT);
     image.src=template.replaceAll('{z}',z).replaceAll('{x}',x).replaceAll('{y}',y);
   }
   function paint(ctx,tr,layers,sources,request=true) {
@@ -116,7 +124,7 @@ export function createTiles(redraw, emit) {
           const {x,y,z,rect}=tile,key=id+'/'+z+'/'+x+'/'+y;
           needed.add(key);
           const entry=cache.get(key);
-          if (!entry) {
+          if (entry?.state!=='loaded') {
             // During a zoom keep an already visible parent sharp enough to
             // navigate until the new detail arrives, without fetching parents.
             if(id===ORTHO.id){
@@ -129,30 +137,43 @@ export function createTiles(redraw, emit) {
                 break;
               }
             }
-            if (request) queue.push({...tile,key,id,template});
+            if (!entry&&request) queue.push({...tile,key,id,template});
             continue;
           }
           cache.delete(key);
           cache.set(key,entry);
-          if (entry.state==='loaded') ctx.drawImage(entry.image,...rect);
+          ctx.drawImage(entry.image,...rect);
         }
         ctx.restore();
       }
     }
-    let slots=CONCURRENT;
+    let slots=CONCURRENT, activeAerial=0;
+    const pendingBase=[];
     for (const [key,entry] of cache) {
       if (entry.state!=='loading') continue;
-      if (!needed.has(key)) discard(key,entry);
-      else slots--;
+      if (!needed.has(key)){discard(key,entry);continue;}
+      slots--;
+      if(entry.id===ORTHO.id)activeAerial++;
+      else pendingBase.push([key,entry]);
     }
-    const count=Math.min(slots,queue.length);
+    // The base can already have all ten slots when the aerial layer appears.
+    // Keep room for both and reclaim only the slots needed for visible detail.
+    queue.sort((a,b)=>a.distance-b.distance);
+    const aerial=queue.filter(tile=>tile.id===ORTHO.id);
+    const base=queue.filter(tile=>tile.id!==ORTHO.id);
+    const reserve=Math.min(aerial.length,Math.max(0,AERIAL_SLOTS-activeAerial));
+    while(slots<reserve && pendingBase.length){
+      discard(...pendingBase.pop());slots++;
+    }
+    const next=[...aerial.slice(0,reserve),...base,...aerial.slice(reserve)].slice(0,slots);
+    // Each layer has a bounded footprint. On wide screens three visible
+    // rasters can exceed the normal cache limit, leaving no evictable tile.
+    const limit=Math.max(CAPACITY,needed.size);
     for (const [key,entry] of cache) {
-      if (cache.size+count<=CAPACITY) break;
+      if (cache.size+next.length<=limit) break;
       if (!needed.has(key)) discard(key,entry);
     }
-    // Interleave base and recent imagery by distance from the map focus.
-    queue.sort((a,b)=>a.distance-b.distance || Number(b.id===ORTHO.id)-Number(a.id===ORTHO.id));
-    for (let i=0;i<count && cache.size<CAPACITY;i++) start(queue[i]);
+    for (const tile of next)start(tile);
   }
   function remove(id) {
     for (const [key,entry] of cache) if (entry.id===id) discard(key,entry);

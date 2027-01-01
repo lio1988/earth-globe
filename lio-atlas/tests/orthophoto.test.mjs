@@ -34,16 +34,39 @@ test('aerial imagery is opt-in by area, style, and zoom, and released when leavi
   const {control,map,changes}=fixture(t);
   control.show(false);assert.equal(map.sources.size,0);
   map.center=athens;control.show(true);assert.equal(map.sources.size,0);
-  map.center=tower;map.zoom=12.99;map.emit('moveend');assert.equal(map.sources.size,0);
-  map.zoom=13;map.emit('moveend');
+  map.center=tower;map.zoom=ORTHO.start-.01;map.emit('moveend');assert.equal(map.sources.size,0);
+  map.zoom=ORTHO.start;map.emit('moveend');
   const src=map.getSource(ORTHO.id);
   assert.equal(src.maxzoom,19);assert.equal(src.tileSize,256);
   assert.match(src.attribution,/ΕΛΛΗΝΙΚΟ ΚΤΗΜΑΤΟΛΟΓΙΟ/);
   assert.equal(changes.at(-1),'loading');
   assert.deepEqual(map.layers,['atlas-satellite',ORTHO.id,'atlas-streets','atlas-night','atlas-quakes']);
-  map.zoom=11;map.emit('zoom');assert.equal(map.sources.size,0);assert.equal(changes.at(-1),'idle');
+  map.zoom=8;map.emit('zoom');assert.equal(map.sources.size,0);assert.equal(changes.at(-1),'idle');
   map.zoom=18;map.emit('moveend');map.center=athens;map.emit('moveend');
   assert.ok(!map.getLayer(ORTHO.id));assert.equal(map.sources.size,0);
+});
+test('the city overview requests the centre at phone and PC zooms, with room for the visible outskirts',t=>{
+  const {control,map,changes}=fixture(t);
+  const city=DESTINATIONS.thessaloniki;
+  assert.equal(ORTHO.start,city.minZoom);
+  assert.ok(city.minZoom<=9 && city.maxZoom>=11);
+  map.center={lng:22.95,lat:40.63};
+  map.zoom=10;
+  control.show(true);
+  const source=map.getSource(ORTHO.id);
+  assert.equal(source.minzoom,9);
+  const [w,s,e,n]=source.bounds;
+  assert.ok(w<22.6&&e>23.3&&s<40.4&&n>40.9);
+  for(const [zoom,z] of [[10,11],[11.14,12],[12.5,14],[18,19]]){
+    map.zoom=zoom;map.emit('moveend');
+    assert.equal(changes.at(-1),'loading');
+    const x=Math.floor(202.95/360*2**z),y=Math.floor((1-Math.asinh(Math.tan(40.63*Math.PI/180))/Math.PI)*2**(z-1));
+    map.emit('sourcedata',{sourceId:ORTHO.id,tile:{state:'loaded',tileID:{canonical:{x,y,z}}}});
+    assert.equal(changes.at(-1),'ready');
+  }
+  map.center={lng:22.7,lat:40.63};map.emit('moveend');
+  assert.equal(changes.at(-1),'idle');
+  assert.ok(!map.getSource(ORTHO.id));
 });
 test('only the focus tile confirms detail and stale tiles cannot set the new view ready',t=>{
   const {control,map,tile,changes}=fixture(t);

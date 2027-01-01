@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ORTHO } from '../orthophoto.js';
 import { createPresentation, presentationOptions, SATELLITE, NASA_IMAGERY } from '../presentation.js';
 
 const START = Date.parse('2027-01-01T04:00:00Z');
@@ -379,4 +380,22 @@ test('software globe waits for a projected raster viewport before starting the E
   map.setZoom(5);
   assert.equal(presenter.getState().regionalStatus,'loading');
   loaded(map);assert.equal(presenter.getState().regionalStatus,'ready');
+});
+
+test('Thessaloniki overview is independent of an EOX outage and a failed Sentinel catalogue',async t=>{
+  const {map,presenter}=await fixture(t,{initial:satellite,zoom:1});
+  t.mock.method(globalThis,'fetch',async()=>{throw new Error('test offline')});
+  map.getCenter=()=>({lng:22.95,lat:40.63});
+  map.setZoom(11.14);map.emit('moveend');
+  for(let i=0;i<3;i++)fail(map);
+  await new Promise(resolve=>setImmediate(resolve));
+  assert.equal(presenter.getState().regionalStatus,'error');
+  assert.equal(presenter.getState().scene.status,'fallback');
+  assert.equal(presenter.getState().aerialStatus,'loading');
+  assert.ok(map.getLayer(ORTHO.id));
+  map.emit('sourcedata',{sourceId:ORTHO.id,tile:{state:'loaded',tileID:{canonical:{z:12,x:2309,y:1541}}}});
+  assert.equal(presenter.getState().aerialStatus,'ready');
+  presenter.setOptions({aerial:false});
+  assert.equal(presenter.getState().aerialStatus,'idle');
+  assert.ok(!map.getLayer(ORTHO.id));
 });
