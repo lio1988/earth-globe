@@ -93,7 +93,7 @@ button:disabled{opacity:.5;cursor:default}
 .actions button{font-size:13px;border:1px solid var(--line)}
 @media(max-width:850px) and (min-height:521px){
   #views{top:calc(113px + env(safe-area-inset-top))}
-  #views button{font-size:clamp(10px,2.95vw,12px);padding-inline:clamp(6px,2.6vw,12px)}
+  #views button{font-size:clamp(10px,2.95vw,12px);padding-inline:clamp(5px,1.75vw,12px)}
   #photoBadge{top:calc(166px + env(safe-area-inset-top))}
   #views:not([hidden])~.dial{top:calc(165px + env(safe-area-inset-top));width:auto;padding:3px 9px;display:flex;align-items:center;gap:4px}
   #views:not([hidden])~.dial svg{width:24px;height:24px}

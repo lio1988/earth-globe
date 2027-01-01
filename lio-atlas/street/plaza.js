@@ -155,6 +155,9 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
       box(x,y,z(cap),.21,.22,z(.957)-z(cap),0,'ivory');
       ledge(i,i+1,.96,.05,.009,'ivory',-.55);
       for(let j=0;j<4;j++)ledge(i+j/4,i+j/4+.043,.964,.25,.005,'ivory',-2);
+      face('roof',pos(i,.938,-1.7),pos(i+1,.938,-1.7),pos(i+1,.938,-3),pos(i,.938,-3),1);
+      face('ivory',pos(i,.988,-3),pos(i+1,.988,-3),pos(i+1,.988,-8),pos(i,.988,-8),.9);
+      strip('plaster',i,i+1,cap,.988,-8,.75);
       strip('glass',i,i+1,.938,.988,-3,.72);ledge(i,i+1,.996,-2.4,.009,'trim',-3.3);
     }else{
       strip('shutter',i,i+1,cap,.955,-1.85,.88);
@@ -170,7 +173,11 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
         }
         ledge(i,i+1,.932,-.05,.011,'trim',-2.55);
       }
-      face('slate',pos(i,.957,-1.8),pos(i+1,.957,-1.8),pos(i+1,.999,-5),pos(i,.999,-5),.94);
+      // Double pitch follows the curved eaves, with a closed back and ridge.
+      face('slate',pos(i,.951,-.45),pos(i+1,.951,-.45),pos(i+1,1,-5),pos(i,1,-5),.91,2,2);
+      face('slate',pos(i,1,-5),pos(i+1,1,-5),pos(i+1,.95,-9),pos(i,.95,-9),.67,2,2);
+      strip('plaster',i,i+1,cap,.95,-9,.75);
+      ledge(i,i+1,1.004,-4.88,.006,'terracotta',-5.12);
     }
   }
   pier(bays);
@@ -186,6 +193,12 @@ export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
   }
   strip(hotel?'hotelSign':'cinemaSign',bays*.315,bays*.685,a-.049,a-.007,.52,1,true);
   for(const u of [0,bays]){
+    if(hotel){
+      face('trim',pos(u,cap,-1.7),pos(u,cap,-8),pos(u,.988,-8),pos(u,.988,-1.7),.76);
+    }else{
+      face('trim',pos(u,cap,-.45),pos(u,cap,-9),pos(u,.95,-9),pos(u,.951,-.45),.8);
+      face('trim',pos(u,.951,-.45),pos(u,.95,-9),pos(u,1,-5),pos(u,1,-5),.78);
+    }
     face('plaster',pos(u,-.11,-2.5),pos(u,-.11,.25),pos(u,a,.25),pos(u,a,-2.5),.62);
     face('plaster',pos(u,cap,-2.5),pos(u,cap,0),pos(u,.956,0),pos(u,.956,-2.5),.8);
   }
@@ -218,24 +231,46 @@ export function wing(a,b,floor,roof,lum,{wall,face}){
   return true;
 }
 
+export function overview(aspect=1.5){
+  const portrait=aspect<.75;
+  const [x,y]=plaza(portrait?-14:-37,-106);
+  const [tx,ty]=plaza(0,14);
+  return {x,y,heading:Math.atan2(tx-x,ty-y)/rad,pitch:portrait?-34:-32,eye:65};
+}
+// Interpretive plan. No pixels from the oblique reference are used as map data.
 export function gardens(g){
   g.save();g.rotate(-axis);
-  g.fillStyle='#ddceba';g.fillRect(-21,-47,42,99);
+  const rect=(colour,x,y,w,h)=>{g.fillStyle=colour;g.fillRect(x,y,w,h)};
+  const disk=(colour,x,y,r)=>{
+    g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fillStyle=colour;g.fill();
+  };
+  // Broad central flags. The red inlay is confined to the inland threshold.
+  rect('#c4bcb0',-24,-49,48,93);
+  rect('#d5ccbf',-23.4,-48,46.8,91.4);
+  rect('#e2d9c8',-21,43,42,10);
   for(const sign of [-1,1]){
-    for(const y of [-45,-22,3,28]){
-      const x=sign*28-6;
-      g.fillStyle='#f3e8d4';g.fillRect(x-1,y-1,14,20);
-      g.fillStyle='#758b46';g.fillRect(x,y,12,18);
-      g.strokeStyle='#b8aa96';g.lineWidth=.5;g.strokeRect(x,y,12,18);
+    for(const y of [-44,-21,3,26]){
+      const x=sign*29-5.3;
+      rect('#e4dfd1',x-1,y-1,12.6,20);
+      rect('#758a4f',x,y,10.6,18);
+      g.strokeStyle='#b8aa96';g.lineWidth=.5;g.strokeRect(x,y,10.6,18);
     }
-    g.fillStyle='#a36857';g.fillRect(sign*18,-46,.74,97);
+    rect('#bcb7ab',sign*21,-48,.42,90);
+    // Two recessed lawns with circular paved surrounds just above the cross street.
+    const u=sign*17;
+    disk('#e4dcc7',u,69,9.3);
+    rect('#748943',u-8,70,16,6.8);
+    disk('#ebe4d4',u,67,6.7);
+    disk('#4f555b',u,67,3.8);
+    disk('#696767',u,67,2.95);
+    disk('#454a50',u,67,1.15);
+    disk('#ddcfad',u,67,.46);
   }
-  for(const y of [-44,-24,-4,16,36]){
-    for(let x=-15;x<15;x+=10){
-      g.strokeStyle='#b27e6a';g.lineWidth=.6;g.strokeRect(x+.35,y+.35,9.3,9.3);
-      g.strokeStyle='#f2e3cc';g.lineWidth=.55;g.strokeRect(x+1.1,y+1.1,7.8,7.8);
-      g.fillStyle='#c79d85';g.fillRect(x+3,y+3,4,4);
-    }
+  rect('#a77260',-5,42,10,9);
+  rect('#f1e4ce',-4.6,42.4,9.2,8.2);
+  for(const x of [-4.1,.3])for(const y of [42.9,46.8]){
+    rect('#bc8774',x,y,3.8,3.4);rect('#e5d7c6',x+.6,y+.6,2.6,2.2);
+    rect('#b37461',x+1,y+1,1.8,1.4);
   }
   g.restore();
 }
@@ -262,10 +297,10 @@ export function furniture(ground,{box,cylinder},facades){
   for(const sign of [-1,1]){
     for(const v of [-40,-16,10,35]){
       for(const d of [0,5]){
-        const [x,y]=plaza(sign*21.5,v+d),z=ground(x,y);
+        const [x,y]=plaza(sign*23.5,v+d),z=ground(x,y);
         box(x,y,z+.37,.64,2.4,.15,-axis,'trim');
         for(const s of [-1,1]){
-          const [a,b]=plaza(sign*21.5,v+d+s*.85);
+          const [a,b]=plaza(sign*23.5,v+d+s*.85);
           box(a,b,z-.13,.54,.22,.52,-axis,'roof');
         }
       }

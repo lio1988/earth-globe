@@ -4,7 +4,7 @@ import {vectors,fallbackRoads} from './vector.js';
 import {geometry} from './model.js';
 import {materials,surface} from './materials.js';
 import {withOutlines} from './outlines.js';
-import {viewpoint} from './plaza.js';
+import {viewpoint,overview} from './plaza.js';
 import {ornaments} from './ornament.js';
 import {photoTool} from './photo.js';
 import {renderer} from './render.js';
@@ -73,7 +73,10 @@ function reset(focus='square'){
   stop();
   cam=camera(sites[siteID]);
   const front=scene&&Object.hasOwn(scene.fronts,focus)&&scene.fronts[focus];
-  if(front){
+  if(focus==='aerial'&&siteID==='square'){
+    Object.assign(cam,overview(canvas.clientWidth/canvas.clientHeight));
+    query.set('focus',focus);
+  }else if(front){
     Object.assign(cam,viewpoint(front,canvas.clientWidth/canvas.clientHeight));
     query.set('focus',focus);
   }else{
@@ -84,7 +87,7 @@ function reset(focus='square'){
   $('photo').hidden=!front;
   for(const el of document.querySelectorAll('[data-view]')){
     el.setAttribute('aria-pressed',el.dataset.view===focus);
-    el.disabled=el.dataset.view!=='square'&&!scene?.fronts[el.dataset.view];
+    el.disabled=!['square','aerial'].includes(el.dataset.view)&&!scene?.fronts[el.dataset.view];
   }
   try{history.replaceState(null,'','?'+query)}catch{ /* embedded preview */ }
   if(scene&&obstructed(cam.x,cam.y,scene.walls)){

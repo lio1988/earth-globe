@@ -199,13 +199,27 @@ export function geometry(site,items,relief){
       }
     }
     roofSlices(f.rings,points=>face('roof',...points.map(p=>[...p,roof]),1.04));
+    if(site===sites.square&&h>12&&dist<210){
+      // Low parapets and indicative roof stair enclosures, kept off courtyard openings.
+      const ring=f.rings[0];
+      for(let i=0;i<ring.length;i++){
+        const a=ring[i],b=ring[(i+1)%ring.length];
+        if(special&&front.edges.has(i))continue;
+        wall('plaster',a,b,roof,roof+.54,.89);
+      }
+      const clear=(u,v)=>inside(u,v,ring)&&!f.rings.slice(1).some(r=>inside(u,v,r));
+      if(!special&&[[0,0],[3,2],[3,-2],[-3,2],[-3,-2]].every(([u,v])=>clear(x+u,y+v))){
+        box(x,y,roof,4.7,3.3,1.85,-.65,'plaster');
+        box(x,y,roof+1.85,4.99,3.65,.18,-.65,'trim');
+      }
+    }
   }
   if(site===sites.tower)whiteTower();
   if(site===sites.rotunda)rotunda();
   function tree(x,y,h){
     const z=ground(x,y);
     trees.push([x,y,h]);cylinder(x,y,z-.3,.2,.11,h*.66,'wood',6,1,null);
-    if(site===sites.square){
+    if(site===sites.square&&trees.length<=6){
       // Alternating arched fronds around the crown.
       for(let i=0;i<18;i++){
         const a=i*2.4,len=h*(.25+.13*r()),lift=.16+r()*.3;
@@ -217,7 +231,7 @@ export function geometry(site,items,relief){
       }
       return;
     }
-    const cypress=r()<.22;
+    const cypress=site!==sites.square&&r()<.22;
     for(let j=0;j<5;j++){
       const a=j*turn/5,dx=cypress?0:h*.18*cos(a),dy=cypress?0:h*.18*sin(a),width=h*(cypress?.14:.24);
       const mid=z+h*(cypress?.43+.13*j:.7+r()*.24);
@@ -230,7 +244,7 @@ export function geometry(site,items,relief){
   // Illustrative planting at plaza edges. Keep each initial line of sight unobstructed.
   const positions=site===sites.tower?[[-24,14],[-24,23],[16,23],[-22,39],[25,28],[35,-8],[40,-18],[11,-23],[26,-43],[20,-46],[-30,27],[-50,31],[-5,37]]
     :site===sites.rotunda?[[-27,-20],[-31,-8],[-34,0],[24,-15],[19,-27],[31,2],[9,-37],[-20,-40],[-24,-35]]
-    :Array.from({length:18},(_,i)=>{return plaza(i%2?32:-32,Math.floor(i/2)*12-51)});
+    :Array.from({length:18},(_,i)=>plaza(i%2?28:-28,[-36,33,10,-16,-7,18,40,-43,28][Math.floor(i/2)]));
   for(const [x,y] of positions)tree(x,y,5+r()*6);
   for(const [x,y] of positions.filter((_,i)=>i%3===0)){
     const z=ground(x+2,y);cylinder(x+2,y,z-.2,.09,.06,4.5,'iron',8);

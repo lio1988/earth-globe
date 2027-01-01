@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {sites,obstructed} from '../street/geo.js';
 import {geometry} from '../street/model.js';
 import {withOutlines} from '../street/outlines.js';
-import {findFront,viewpoint,balcony,local,xy} from '../street/plaza.js';
+import {findFront,viewpoint,overview,balcony,local,xy} from '../street/plaza.js';
 import {register,photoPanels,referencePoints,photoTool} from '../street/photo.js';
 import {readFile} from 'node:fs/promises';
 
@@ -120,4 +120,12 @@ test('local editor rejects invalid input, applies the preset, frees the bitmap a
   assert.ok(!nodes.removePhoto.hidden);
   nodes.removePhoto.onclick();
   assert.equal(applied.panels,null);
+});
+test('oblique overview stays inside the same walk and elevation limits',()=>{
+  for(const aspect of [390/844,1363/936]){
+    const pose=overview(aspect);
+    assert.equal(pose.eye,65);
+    assert.ok(pose.pitch<0&&pose.pitch>=-78);
+    assert.equal(obstructed(pose.x,pose.y,geo.walls),false);
+  }
 });
