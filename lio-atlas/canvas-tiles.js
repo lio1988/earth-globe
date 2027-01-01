@@ -50,47 +50,57 @@ function visibleTiles(tr, source, corner) {
   const right=Math.min(corner.x+width/worldSize,(east+180)/360,1);
   const bottom=Math.min(corner.y+height/worldSize,mercatorY(south),1);
   if (left>=right || top>=bottom) return [];
+  const cx=tr.centerPoint?.x ?? width/2, cy=tr.centerPoint?.y ?? height/2;
+  const focusX=Math.floor((corner.x+cx/worldSize)*n);
+  const focusY=Math.floor((corner.y+cy/worldSize)*n);
   const out=[];
   for (let y=Math.floor(top*n);y<Math.ceil(bottom*n);y++) {
     const py=y*size-corner.y*worldSize;
     for (let x=Math.floor(left*n);x<Math.ceil(right*n);x++) {
       const px=x*size-corner.x*worldSize;
-      const dx=px+size/2-(tr.centerPoint?.x ?? width/2);
-      const dy=py+size/2-(tr.centerPoint?.y ?? height/2);
+      const dx=px+size/2-cx, dy=py+size/2-cy;
+      const focus=x===focusX&&y===focusY;
       // Round shared edges, including at fractional zoom, to prevent seams.
       const rect=[Math.round(px),Math.round(py),Math.round(px+size)-Math.round(px),Math.round(py+size)-Math.round(py)];
-      out.push({x,y,z,rect,distance:dx*dx+dy*dy});
+      out.push({x,y,z,rect,focus,distance:focus ? -1 : dx*dx+dy*dy});
     }
   }
   return out.sort((a,b)=>a.distance-b.distance).slice(0,CAPACITY/2);
 }
 
-export function createTiles(redraw, emit) {
-  const cache=new Map();
-  let destroyed=false;
+export function createTiles(redraw, emit, isCurrent=()=>true) {
+  const cache=new Map(), active=new Map();
+  let destroyed=false, refill=null;
   function discard(key,entry) {
     cache.delete(key);
     if (entry.state==='loading') {
+      active.delete(key);
       clearTimeout(entry.timer);
       entry.image.onload=entry.image.onerror=null;
       entry.image.removeAttribute?.('src');
     }
   }
-  function start({key,id,template,x,y,z}) {
+  function start({key,id,template,x,y,z,focus}) {
     const image=new Image();
     const entry={id,image,state:'loading'};
     cache.set(key,entry);
+    active.set(key,entry);
     const finish=state=>{
       if (destroyed || cache.get(key)!==entry || entry.state!=='loading') return;
       clearTimeout(entry.timer);
       image.onload=image.onerror=null;
       entry.state=state;
+      active.delete(key);
       const tile={state,tileID:{canonical:{x,y,z}}};
       emit(state==='loaded'?'sourcedata':'error',{sourceId:id,tile});
+      // Reuse a free connection before the next animation frame. A failure
+      // waits for a new paint so offline errors cannot drain the whole queue.
+      if (state==='loaded') refill?.();
       if (!destroyed) redraw();
     };
     image.crossOrigin='anonymous';
     image.decoding='async';
+    if(id===ORTHO.id&&focus)image.fetchPriority='high';
     image.onload=()=>finish('loaded');
     image.onerror=()=>finish('errored');
     entry.timer=setTimeout(()=>{
@@ -101,6 +111,7 @@ export function createTiles(redraw, emit) {
   }
   function paint(ctx,tr,layers,sources,request=true) {
     if (destroyed) return;
+    refill=null;
     const needed=new Set(), queue=[];
     if (!tr.isGlobeRendering && tr.width>0 && tr.height>0 && tr.worldSize>0) {
       const corner=tr.screenPointToMercatorCoordinate({x:0,y:0});
@@ -137,7 +148,8 @@ export function createTiles(redraw, emit) {
                 break;
               }
             }
-            if (!entry&&request) queue.push({...tile,key,id,template});
+            if (!entry&&request) queue.push({...tile,key,id,template,layer});
+            if (entry?.state==='loading') entry.distance=tile.distance;
             continue;
           }
           cache.delete(key);
@@ -147,40 +159,68 @@ export function createTiles(redraw, emit) {
         ctx.restore();
       }
     }
-    let slots=CONCURRENT, activeAerial=0;
-    const pendingBase=[];
-    for (const [key,entry] of cache) {
-      if (entry.state!=='loading') continue;
-      if (!needed.has(key)){discard(key,entry);continue;}
-      slots--;
-      if(entry.id===ORTHO.id)activeAerial++;
-      else pendingBase.push([key,entry]);
+    for (const [key,entry] of active) if (!needed.has(key)) discard(key,entry);
+    // Wide screens may need more than the usual limit while several
+    // layers overlap. Drop old tiles as soon as the viewport shrinks.
+    const limit=Math.max(CAPACITY,needed.size);
+    function trim(extra=0) {
+      if (cache.size+extra<=limit) return;
+      for (const [key,entry] of cache) {
+        if (!needed.has(key)) discard(key,entry);
+        if (cache.size+extra<=limit) break;
+      }
     }
+    trim();
+    if (!queue.length) return;
     // The base can already have all ten slots when the aerial layer appears.
     // Keep room for both and reclaim only the slots needed for visible detail.
     queue.sort((a,b)=>a.distance-b.distance);
     const aerial=queue.filter(tile=>tile.id===ORTHO.id);
     const base=queue.filter(tile=>tile.id!==ORTHO.id);
+    const pendingBase=[...active].filter(([,entry])=>entry.id!==ORTHO.id);
+    const activeAerial=active.size-pendingBase.length;
     const reserve=Math.min(aerial.length,Math.max(0,AERIAL_SLOTS-activeAerial));
-    while(slots<reserve && pendingBase.length){
-      discard(...pendingBase.pop());slots++;
+    while(CONCURRENT-active.size<reserve && pendingBase.length){
+      discard(...pendingBase.pop());
     }
-    const next=[...aerial.slice(0,reserve),...base,...aerial.slice(reserve)].slice(0,slots);
-    // Each layer has a bounded footprint. On wide screens three visible
-    // rasters can exceed the normal cache limit, leaving no evictable tile.
-    const limit=Math.max(CAPACITY,needed.size);
+    // On a short pan all ten old tiles may still overlap the viewport.
+    // Give the new centre a slot even if an old peripheral tile has stalled.
+    if (aerial[0]?.focus && active.size===CONCURRENT) {
+      const pool=pendingBase.length ? pendingBase : [...active];
+      discard(...pool.sort((a,b)=>a[1].distance-b[1].distance).pop());
+    }
+    refill=()=>{
+      if (!isCurrent(tr)) {refill=null;return;}
+      let detail=0;
+      for (const entry of active.values()) if (entry.id===ORTHO.id) detail++;
+      while (active.size<CONCURRENT && (aerial.length||base.length)) {
+        const preferDetail=aerial.length && (aerial[0].focus || detail<AERIAL_SLOTS || !base.length);
+        const tile=(preferDetail ? aerial : base).shift();
+        if (cache.has(tile.key) || tile.layer.layout?.visibility==='none' ||
+            sources.get(tile.id)?.tiles?.[0]!==tile.template) continue;
+        trim(1);
+        if (preferDetail) detail++;
+        start(tile);
+      }
+      if (!aerial.length&&!base.length) refill=null;
+    };
+    refill();
+  }
+  function clearFailed(id,tiles) {
+    const keys=tiles && new Set(tiles.map(({z,x,y})=>id+'/'+z+'/'+x+'/'+y));
     for (const [key,entry] of cache) {
-      if (cache.size+next.length<=limit) break;
-      if (!needed.has(key)) discard(key,entry);
+      if (entry.id!==id || entry.state!=='errored' || (keys&&!keys.has(key))) continue;
+      refill=null;
+      discard(key,entry);
     }
-    for (const tile of next)start(tile);
   }
   function remove(id) {
+    refill=null;
     for (const [key,entry] of cache) if (entry.id===id) discard(key,entry);
   }
   function destroy() {
-    destroyed=true;
+    destroyed=true;refill=null;
     for (const [key,entry] of cache) discard(key,entry);
   }
-  return {paint,remove,destroy};
+  return {paint,remove,clearFailed,destroy};
 }

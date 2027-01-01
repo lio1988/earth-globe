@@ -78,6 +78,8 @@ Object.assign(words.el,{
   watchEarth:'Σεισμοί και φυσικά φαινόμενα στον κόσμο',watchWeather:'Άνεμος και υετός · εκτιμήσεις μοντέλου για ελληνικές πόλεις',
   watchSea:'Κύματα στις ελληνικές θάλασσες · εκτιμήσεις μοντέλου',watchSpace:'Τελευταία θέση του Διεθνούς Διαστημικού Σταθμού',
   filterLayer:'Επίπεδο', allLayers:'Όλα τα ενεργά',cacheNote:'* Αποθηκευμένη μέτρηση',
+  citySlow:'Η λήψη αργεί. Η φόρτωση συνεχίζεται…',cityRetrying:'Νέα προσπάθεια σύνδεσης…',
+  cityTimeout:'Η αεροφωτογραφία καθυστερεί.',cityOffline:'Χωρίς σύνδεση. Θα δοκιμάσουμε ξανά όταν επανέλθει.',
   openOnline:'Άνοιγμα online ↗',cityWaiting:'Φόρτωση αεροφωτογραφίας…',cityMissing:'Η αεροφωτογραφία δεν φορτώθηκε',
   cityStored:'Αποθηκευμένη εικόνα Θεσσαλονίκης · Sentinel-2 · δημοσίευση 2019',cityZoomLimit:'Για λεπτομέρεια δρόμων απαιτείται σύνδεση.',
   aerial:'Αεροφωτογραφία',cityZoom:'Κοντινά',tower:'Λευκός Πύργος',square:'Αριστοτέλους',rotunda:'Ροτόντα',
@@ -105,6 +107,8 @@ Object.assign(words.en,{
   watchEarth:'Earthquakes and natural events around the world',watchWeather:'Wind and precipitation · model estimates for Greek cities',
   watchSea:'Waves in Greek waters · model estimates',watchSpace:'Last reported position of the International Space Station',
   filterLayer:'Layer',allLayers:'All active',cacheNote:'* Cached reading',
+  citySlow:'Still loading aerial imagery…',cityRetrying:'Reconnecting to aerial imagery…',
+  cityTimeout:'Aerial imagery is taking longer than expected.',cityOffline:'Offline. Will retry when the connection returns.',
   openOnline:'Open online ↗',cityWaiting:'Loading aerial imagery…',cityMissing:'Aerial imagery unavailable',
   cityStored:'Saved Thessaloniki image · Sentinel-2 · published in 2019',cityZoomLimit:'Street-level detail requires a connection.',
   aerial:'Aerial imagery',cityZoom:'Close-ups',tower:'White Tower',square:'Aristotelous',rotunda:'Rotunda',
@@ -199,6 +203,7 @@ let showingRegional = false;
 let activePopup = null;
 let placeMarker = null;
 let currentTab = 'layers';
+let initialFeedsTimer=null,feedFrame=null;
 let searchSequence = 0;
 let weatherSequence = 0;
 let searchTimer;
@@ -318,7 +323,10 @@ function renderAppearance() {
   const city=mapReady&&zoom>=ORTHO.start&&inThessaloniki(map.getCenter());
   const aerialOn=city&&satellite&&appearance.aerial;
   const ortho=aerialOn&&appearanceState.aerialStatus==='ready';
-  const retryOrtho=aerialOn&&appearanceState.aerialStatus==='fallback';
+  const status=appearanceState.aerialStatus;
+  const retryOrtho=aerialOn&&['timeout','fallback'].includes(status);
+  const cityMessage=globalThis.navigator?.onLine===false?'cityOffline':
+    ({retrying:'cityRetrying',slow:'citySlow',timeout:'cityTimeout',fallback:'cityMissing'})[status]||'cityWaiting';
   const loadingOrtho=aerialOn&&!ortho&&!retryOrtho;
   $('aerial-toggle').checked=appearance.aerial;
   $('aerial-row').hidden=!city||!satellite;
@@ -326,7 +334,8 @@ function renderAppearance() {
   const showStatus=loadingOrtho||retryOrtho;
   $('city-status').hidden=!showStatus;
   $('city-retry').hidden=!retryOrtho;
-  $('city-message').textContent=showStatus?t(retryOrtho?'cityMissing':'cityWaiting'):'';
+  const message=showStatus?t(cityMessage):'';
+  if($('city-message').textContent!==message)$('city-message').textContent=message;
   const webLink=showStatus?cityWebLink(portableWebURL,map.getCenter(),zoom,appearance.lighting):'';
   $('city-online').hidden=!webLink;
   if(webLink)$('city-online').href=webLink;
@@ -353,7 +362,7 @@ function renderAppearance() {
     if(appearance.lighting!=='day')imagery.append(document.createElement('br'),document.createTextNode(t('regionalNightCaption')));
   }else if(loadingOrtho){
     if(archive)imagery.append(makeLink(t('cityStored'),CITY_ARCHIVE.url),document.createElement('br'));
-    imagery.append(document.createTextNode(t('aerialLoading')));
+    imagery.append(document.createTextNode(t(cityMessage==='cityWaiting'?'aerialLoading':cityMessage)));
   }else if(satellite) {
     if(showGlobal) {
       if(appearance.lighting!=='night'||appearanceState.nightStatus!=='ready')imagery.append(makeLink('NASA Blue Marble 2004',NASA_IMAGERY.daySourceURL));
@@ -398,14 +407,21 @@ function renderAppearance() {
     else if(globalStatus==='ready')warning+=' '+t('globalFallback');
   }
   if(retryScene)warning=(warning?warning+' ':'')+sceneCaption(scene);
-  if(retryOrtho)warning=t('aerialFailed')+(warning?' '+warning:'');
+  if(retryOrtho)warning=t(cityMessage==='cityMissing'?'aerialFailed':cityMessage)+(warning?' '+warning:'');
   $('imagery-error-message').textContent=warning;
   $('retry-imagery').textContent=t('retry');
   $('appearance-status').hidden=!satellite&&appearance.lighting==='day'&&!failed;
 }
 function onAppearanceChange(next) {
-  appearance=presentationOptions(next);appearanceState=next;
-  renderAppearance();renderSources();persist();writeHash();drawText();
+  const preferences=presentationOptions(next);
+  const changed=Object.keys(preferences).some(key=>preferences[key]!==appearance[key]);
+  appearance=preferences;appearanceState=next;
+  if(mapReady&&needsVectorDetail())loadRegionalGeography();
+  renderAppearance();
+  if(currentTab==='sources'||$('about-dialog').open)renderSources();
+  // Tile events do not change preferences, the shared URL or label placement.
+  if(changed){persist();writeHash();drawText()}
+  if(initialFeedsTimer!==null&&next.aerialStatus==='ready')startEnabledFeeds();
 }
 function setAppearance(next) {
   if(presenter)presenter.setOptions(next);
@@ -429,7 +445,9 @@ function flyToDestination(id) {
   const portrait=id==='thessaloniki'&&mobile.matches&&appearance.basemap==='satellite';
   const minZoom=portrait?Math.min(11.25,Math.log2(el.clientHeight/.39)):destination.minZoom;
   const zoom=Math.max(destination.minZoom??0,Math.min(destination.maxZoom,Math.max(fit,minZoom??0)));
-  map.flyTo({center,zoom,padding,bearing:0,pitch:0,duration:reducedMotion?0:1350,essential:false});
+  const city=id==='thessaloniki';
+  if(city)presenter?.prepareCity();
+  map.flyTo({center,zoom,padding,bearing:0,pitch:0,duration:reducedMotion?0:city?850:1350,essential:false});
 }
 function stateText(feed) {
   if(!feed.enabled)return t('disabled');
@@ -577,20 +595,29 @@ function renderActivity() {
   if(entries.length>75)list.append(textNode('p',t('showAll'),'activity-more'));
 }
 function notifySources() {document.dispatchEvent(new CustomEvent('atlas-sources-updated'));window.dispatchEvent(new CustomEvent('atlas:sources-changed',{detail:sourceStatus()}));}
-function updateDataUI() {drawText();renderLayers();renderActivity();renderFeedStatus();renderSources();notifySources();}
+function updateDataUI() {
+  drawText();renderLayers();renderFeedStatus();
+  if(currentTab==='activity')renderActivity();
+  if(currentTab==='sources'||$('about-dialog').open)renderSources();
+  notifySources();
+}
+function scheduleFeedUI(){
+  if(feedFrame!==null)return;
+  feedFrame=requestAnimationFrame(()=>{feedFrame=null;updateDataUI()});
+}
 function toggleFeed(id,enabled) {const f=feeds.get(id);if(!f)return;f.enabled=enabled;persist();renderLayers();renderActivity();renderFeedStatus();renderSources();updateMapSource(f);drawText();if(enabled&&(f.status==='idle'||f.status==='error'||Date.now()-(f.fetchedAt||0)>300000))refreshSource(id);writeHash();notifySources();}
 export function setSourceEnabled(id,enabled) {toggleFeed(id,Boolean(enabled));}
 export function sourceStatus() {return Object.fromEntries([...feeds].map(([id,f])=>[id,{status:f.loading?'loading':f.status,error:f.error,fetchedAt:f.fetchedAt,count:f.features.length,enabled:f.enabled}]));}
 export async function refreshSource(id) {
   const feed=feeds.get(id);if(!feed||feed.loading)return;
-  feed.loading=true;feed.error=null;feed.lastAttempt=Date.now();updateDataUI();
+  feed.loading=true;feed.error=null;feed.lastAttempt=Date.now();scheduleFeedUI();
   try {
     const result=await feed.loader();
     if(!feeds.has(id))return;
     if(!result||!Array.isArray(result.features))throw new Error('Invalid GeoJSON response');
     feed.features=result.features.filter(f=>f?.geometry?.type==='Point'&&Array.isArray(f.geometry.coordinates)&&f.geometry.coordinates.length>=2&&f.geometry.coordinates.slice(0,2).every(finite));feed.fetchedAt=finite(result.fetchedAt)?result.fetchedAt:Date.now();feed.status='success';feed.error=null;
   } catch(error) {if(!feeds.has(id))return;feed.status='error';feed.error=error?.message||String(error);}
-  finally {if(feeds.has(id)){feed.loading=false;updateMapSource(feed);updateDataUI();}}
+  finally {if(feeds.has(id)){feed.loading=false;updateMapSource(feed);scheduleFeedUI();}}
 }
 export function registerSource(config,loader) {
   if(!config?.id||feeds.has(config.id)||typeof loader!=='function')return false;
@@ -690,10 +717,14 @@ function loadRegionalGeography() {
     map.addLayer({id:'world-regional-borders',type:'line',source:'world-regional',minzoom:REGIONAL_PRELOAD_ZOOM,layout:{visibility},paint:{'line-color':dark?'#779182':'#b4c3b4','line-width':.7,'line-opacity':0,'line-opacity-transition':{duration:0}}},before);
   } catch {regionalFailed=true;applyGeographyDetail();}
 }
+function needsVectorDetail(){
+  return map.getZoom()>=REGIONAL_PRELOAD_ZOOM&&
+    (appearance.basemap==='map'||appearanceState.globalStatus==='error');
+}
 function updateMapDetail() {
   if(!mapReady)return;
   document.body.classList.toggle('map-closeup',map.getZoom()>=REGIONAL_ZOOM);
-  if(map.getZoom()>=REGIONAL_PRELOAD_ZOOM)loadRegionalGeography();
+  if(needsVectorDetail())loadRegionalGeography();
   applyGeographyDetail();
   // Rebuild captions at zoom boundaries, not at every intermediate pixel.
   const z=map.getZoom(),level=[2.8,3.6,3.75,4.2,5.45,6.25,9.1,12.5,ORTHO.start,14].filter(v=>z>=v).length;
@@ -739,7 +770,7 @@ function startMap(software=false) {
     fallback();
   }
 }
-function changeTab(name) {currentTab=name;document.querySelectorAll('.tab').forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;});document.querySelectorAll('.tab-panel').forEach(panel=>{panel.hidden=panel.id!==`${name}-panel`;});}
+function changeTab(name) {currentTab=name;if(name==='sources')renderSources();if(name==='activity')renderActivity();document.querySelectorAll('.tab').forEach(button=>{const active=button.dataset.tab===name;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;});document.querySelectorAll('.tab-panel').forEach(panel=>{panel.hidden=panel.id!==`${name}-panel`;});}
 function openPanel(tab=currentTab) {if(clean)toggleFocus(false);changeTab(tab);$('panel').classList.add('open');$('panel').inert=false;$('open-panel').setAttribute('aria-expanded','true');}
 function closePanel() {$('panel').classList.remove('open');$('open-panel').setAttribute('aria-expanded','false');if(mobile.matches){$('panel').inert=true;$('open-panel').focus({preventScroll:true});}}
 function syncMobile() {$('panel').inert=mobile.matches&&!$('panel').classList.contains('open');if(mapReady){map.resize();const adjust=map.getZoom()<2.8&&projection==='globe';map.jumpTo({padding:mapPadding(),...(adjust?{zoom:overviewZoom()}:{})});}}
@@ -921,10 +952,11 @@ function attachControls() {
       if(!mapReady)return;
       if(mobile.matches)closePanel();
       activePopup?.remove();placeMarker?.remove();weatherSequence++;$('weather-card').hidden=true;
-      setAppearance({basemap:'satellite',aerial:true});
+      if(appearance.basemap!=='satellite'||!appearance.aerial)setAppearance({basemap:'satellite',aerial:true});
+      presenter?.prepareCity();
       const center=LANDMARKS[button.dataset.place];
       map.flyTo({center,zoom:mobile.matches?17:17.65,padding:mapPadding(),bearing:0,pitch:0,
-        duration:reducedMotion?0:1150,essential:false});
+        duration:reducedMotion?0:600,essential:false});
     });
   }
   $('map-style-button').addEventListener('click',()=>setAppearance({basemap:'map'}));
@@ -947,11 +979,23 @@ function updateClock() {$('clock').textContent=`${new Date().toISOString().slice
 attachControls();applyTheme();renderLanguage();projectionButtons();changeTab('layers');syncMobile();updateClock();
 if(!new URLSearchParams(location.hash.slice(1)).has('view'))startingView.zoom=overviewZoom();
 if(window.maplibregl||document.readyState==='complete')startMap();else window.addEventListener('load',()=>startMap(),{once:true});
-void Promise.allSettled([...feeds.values()].filter(f=>f.enabled).map(f=>refreshSource(f.id)));
+// Shared city links can start six feeds at once. Give the first aerial
+// requests a head start, but never let a stalled tile hold back the feeds.
+function startEnabledFeeds(){
+  clearTimeout(initialFeedsTimer);initialFeedsTimer=null;
+  for(const f of feeds.values())if(f.enabled&&!f.custom&&!f.lastAttempt)void refreshSource(f.id);
+}
+const [initialLng,initialLat]=startingView.center;
+if(appearance.basemap==='satellite'&&appearance.aerial&&startingView.zoom>=ORTHO.start&&
+   inThessaloniki({lng:initialLng,lat:initialLat})&&appearanceState.aerialStatus!=='ready'){
+  initialFeedsTimer=setTimeout(startEnabledFeeds,2000);
+}else startEnabledFeeds();
 function refreshVisibleSources(){
   if(document.hidden)return;updateClock();for(const f of feeds.values()){if(!f.enabled||f.loading)continue;const interval=f.id==='iss'?30000:(f.refreshMs||300000);if(Date.now()-(f.lastAttempt||f.fetchedAt||0)>=interval)void refreshSource(f.id);}renderLayers();renderFeedStatus();
 }
 let refreshTimer=setInterval(refreshVisibleSources,30000);
 window.addEventListener('pagehide',()=>{clearInterval(refreshTimer);refreshTimer=null;presenter?.setVisible(false);});
 window.addEventListener('pageshow',()=>{presenter?.setVisible(!document.hidden);if(refreshTimer===null){refreshVisibleSources();refreshTimer=setInterval(refreshVisibleSources,30000);}});
+window.addEventListener('online',()=>{presenter?.reconnect();renderAppearance()});
+window.addEventListener('offline',renderAppearance);
 document.addEventListener('visibilitychange',()=>{presenter?.setVisible(!document.hidden);if(!document.hidden)refreshVisibleSources();});

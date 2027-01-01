@@ -102,7 +102,7 @@ test('a failed or slow aerial request keeps underlying imagery and allows a retr
   const {control,map,tile,changes}=fixture(t);
   control.show(true);tile('error');assert.equal(changes.at(-1),'fallback');
   control.show(true,true);assert.equal(changes.at(-1),'loading');
-  t.mock.timers.tick(16500);assert.equal(changes.at(-1),'fallback');
+  t.mock.timers.tick(16500);assert.equal(changes.at(-1),'timeout');
   control.show(true,true);tile('loaded');assert.equal(changes.at(-1),'ready');
   control.destroy();tile('error');
   assert.deepEqual(map.layers,['atlas-satellite','atlas-streets','atlas-night','atlas-quakes']);
@@ -123,8 +123,8 @@ test('the first loaded aerial tile enables credit but the centre alone clears th
   const {control,changes,tile,received}=fixture(t);
   control.show(true);assert.equal(received.at(-1),false);
   t.mock.timers.tick(16500);
-  assert.equal(changes.at(-1),'fallback');assert.equal(received.at(-1),false);
-  tile('loaded',1);assert.equal(received.at(-1),true);assert.equal(changes.at(-1),'fallback');
+  assert.equal(changes.at(-1),'timeout');assert.equal(received.at(-1),false);
+  tile('loaded',1);assert.equal(received.at(-1),true);assert.equal(changes.at(-1),'timeout');
   tile('loaded');assert.equal(changes.at(-1),'ready');
   control.show(false);assert.equal(received.at(-1),false);
 });
@@ -137,4 +137,71 @@ test('portable links preserve the view and omit any personal feeds',()=>{
   assert.equal(hash.has('layers'),false);
   assert.equal(cityWebLink('',tower,17.5,'live'),'');
   assert.equal(cityWebLink(base,athens,11,'live'),'');
+});
+
+test('one automatic retry targets only failures and keeps successful imagery mounted',t=>{
+  const {map,control,tile,changes}=fixture(t),requests=[];
+  map.refreshTiles=(id,tiles)=>requests.push([id,tiles]);
+  control.show(true);
+  const original=map.getSource(ORTHO.id);
+  tile('loaded',1);tile('error',2);tile('error');
+  assert.equal(changes.at(-1),'retrying');
+  t.mock.timers.tick(899);assert.equal(requests.length,0);
+  t.mock.timers.tick(1);
+  assert.deepEqual(requests,[[ORTHO.id,[{z:19,x:295567,y:197288},{z:19,x:295565,y:197288}]]]);
+  tile('error');t.mock.timers.tick(60000);
+  assert.equal(changes.at(-1),'fallback');
+  assert.equal(requests.length,1);
+  control.show(true,true);
+  assert.equal(requests.length,2);
+  assert.equal(map.getSource(ORTHO.id),original);
+  tile('loaded');assert.equal(changes.at(-1),'ready');
+});
+
+test('late success beats the backoff and switching away cancels recovery',t=>{
+  const {map,control,tile,changes}=fixture(t);
+  map.refreshTiles=()=>assert.fail('stale request');
+  control.show(true);tile('error');tile('loaded');
+  t.mock.timers.tick(20000);
+  assert.equal(changes.at(-1),'ready');
+  tile('error');map.center=athens;map.emit('moveend');
+  t.mock.timers.tick(20000);
+  assert.equal(changes.at(-1),'idle');
+  control.reconnect();
+  assert.ok(!map.getSource(ORTHO.id));
+});
+
+test('online event immediately reopens failed focus, also repairs edges without resetting the centre',t=>{
+  const {map,control,tile,changes}=fixture(t),requests=[];
+  map.refreshTiles=(_,tiles)=>requests.push(tiles);
+  control.show(true);tile('error');control.reconnect();
+  assert.equal(requests.length,1);
+  tile('loaded');tile('error',1);tile('error',2);t.mock.timers.tick(1000);
+  assert.equal(requests.length,2);
+  assert.deepEqual(requests[1].map(c=>c.x),[295566,295567]);
+  assert.equal(changes.at(-1),'ready');
+  tile('error',1);t.mock.timers.tick(20000);
+  assert.equal(requests.length,2);
+  control.reconnect();
+  assert.equal(requests.length,3);
+  assert.equal(changes.at(-1),'ready');
+});
+
+test('explicit client errors, throttling and offline status do not start an automatic retry loop',t=>{
+  const {map,control,tile,changes}=fixture(t),requests=[];
+  map.refreshTiles=(_,tiles)=>requests.push(tiles);
+  control.show(true);
+  for(const status of [403,404,429]){
+    map.emit('error',{sourceId:ORTHO.id,error:{status},tile:{tileID:{canonical:{z:19,x:295565,y:197288}}}});
+    t.mock.timers.tick(60000);
+    assert.equal(changes.at(-1),'fallback');
+  }
+  assert.equal(requests.length,0);
+  const previous=Object.getOwnPropertyDescriptor(globalThis,'navigator');
+  Object.defineProperty(globalThis,'navigator',{value:{onLine:false},configurable:true});
+  t.after(()=>previous?Object.defineProperty(globalThis,'navigator',previous):delete globalThis.navigator);
+  tile('error');t.mock.timers.tick(60000);
+  assert.equal(requests.length,0);
+  control.reconnect();assert.equal(requests.length,1);
+  tile('loaded');assert.equal(changes.at(-1),'ready');
 });

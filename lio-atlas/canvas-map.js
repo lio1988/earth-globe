@@ -62,7 +62,8 @@ export class CanvasMap {
     this.events=new Map();this.clicks=new Map();
     this.center=point(center);this.zoom=zoom;this.globe=true;
     this.padding={top:0,bottom:0,left:0,right:0};
-    this.tiles=createTiles(()=>this.redraw(),(name,event)=>this.emit(name,event));
+    this.tiles=createTiles(()=>this.redraw(),(name,event)=>this.emit(name,event),
+      tr=>!this.moving&&tr===this.transform);
     this.resize();
     this.controls();
     for(const [key,source] of Object.entries(style.sources))this.addSource(key,source);
@@ -93,6 +94,11 @@ export class CanvasMap {
         .catch(()=>this.emit('error',{sourceId:id}));
       else queueMicrotask(()=>publish(spec.data));
     }
+    this.redraw();
+  }
+  refreshTiles(id,tiles){
+    if(!tiles.length)return;
+    this.tiles.clearFailed(id,tiles);
     this.redraw();
   }
   removeSource(id){this.tiles.remove(id);this.sources.delete(id);this.redraw();}

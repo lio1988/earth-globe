@@ -1,4 +1,4 @@
-import { cityOrtho, ORTHO } from './orthophoto.js';
+import { cityOrtho, ORTHO, inThessaloniki } from './orthophoto.js';
 import { cityImagery } from './sentinel.js';
 import { nightGeometry, solarPosition } from './solar.js';
 import { createSurface } from './earth-texture.js';
@@ -61,7 +61,13 @@ export function createPresentation(map, {
   const satellite=()=>options.basemap==='satellite';
   const near=()=>!map.isCanvasGlobe&&map.getZoom()>=NASA_IMAGERY.regionalStart;
   const usingSurface=()=>satellite()&&globalStatus==='ready';
-  let closeUp=near();
+  let closeUp=near(),cityFlight=false;
+  // A healthy aerial layer is opaque. Keep the local ground underneath it
+  // instead of filling the browser's image queue with two hidden maps.
+  const aerialFirst=()=>satellite()&&options.aerial&&(cityFlight||(
+    map.getZoom()>=ORTHO.start&&inThessaloniki(map.getCenter?.())&&
+    !['timeout','fallback'].includes(aerialStatus)
+  ));
   let scene={status:'idle'},aerialStatus='idle',aerialReceived=false;
   const surface=makeSurface(map,{day:NASA_IMAGERY.dayURL,night:NASA_IMAGERY.nightURL},regional,event=>{
     if(disposed)return;
@@ -73,15 +79,26 @@ export function createPresentation(map, {
     notify();
   });
   const state=()=>({
-    ...options,globalStatus,regionalStatus,nightStatus,scene,aerialStatus,aerialReceived,localViews:surface.ids,
+    ...options,globalStatus,regionalStatus:aerialFirst()?'idle':regionalStatus,
+    nightStatus,scene,aerialStatus,aerialReceived,localViews:surface.ids,
     imageryStatus:!satellite()?'idle':near()?regionalStatus:globalStatus,
     solarTime:sun?.timestamp??null
   });
   const notify=()=>{if(!disposed)onChange(state())};
-  const recent = cityImagery(map,DESTINATIONS,next=>{scene=next;notify()});
-  const aerial=cityOrtho(map,(status,received)=>{aerialStatus=status;aerialReceived=received;notify()});
+  // Register before the Sentinel moveend listener so it cannot start a
+  // catalogue request on the frame in which the user lands in Thessaloniki.
+  const aerial=cityOrtho(map,(status,received)=>{
+    aerialStatus=status;aerialReceived=received;
+    syncUnderlays();notify();
+  });
+  const recent=cityImagery(map,DESTINATIONS,next=>{scene=next;notify()});
   const clearWait=()=>{clearTimeout(watchdog);watchdog=null};
-  const view=(id,on)=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none')};
+  function view(id,on){
+    const layer=map.getLayer(id);
+    if(!layer)return;
+    const visibility=map.getLayoutProperty?map.getLayoutProperty(id,'visibility'):layer.layout?.visibility;
+    if(visibility!==(on?'visible':'none'))map.setLayoutProperty(id,'visibility',on?'visible':'none');
+  }
   function showGround(){
     surface.show(visible&&usingSurface(),options.lighting,sun,options.atmosphere);
   }
@@ -103,8 +120,17 @@ export function createPresentation(map, {
     // surface stays underneath incomplete imagery at every zoom.
     view(SATELLITE.id,hasTiles);notify();
   }
+  function syncUnderlays(){
+    syncRegional();
+    recent.show(visible&&satellite()&&options.recent&&!aerialFirst());
+  }
+  function finishFlight(){
+    if(!cityFlight)return;
+    cityFlight=false;
+    syncUnderlays();
+  }
   function syncRegional(){
-    const active=satellite()&&near();
+    const active=satellite()&&near()&&!aerialFirst();
     if(active&&regionalStatus==='idle'){
       regionalStatus='loading';addRegional();
     }
@@ -155,13 +181,13 @@ export function createPresentation(map, {
     showGround();
   }
   function onSource(event){
-    if(disposed||event.sourceId!==SATELLITE.id||event.tile?.state!=='loaded'||regionalStatus==='error')return;
+    if(disposed||event.sourceId!==SATELLITE.id||aerialFirst()||event.tile?.state!=='loaded'||regionalStatus==='error')return;
     hasTiles=true;clearWait();
     const next=failures?'partial':'ready';
     if(regionalStatus!==next){regionalStatus=next;notify()}
   }
   function onError(event){
-    if(disposed||event.sourceId!==SATELLITE.id||!satellite()||!near()||regionalStatus==='error')return;
+    if(disposed||event.sourceId!==SATELLITE.id||aerialFirst()||!satellite()||!near()||regionalStatus==='error')return;
     failures++;
     if(hasTiles){
       if(regionalStatus!=='partial'){regionalStatus='partial';notify()}
@@ -180,7 +206,17 @@ export function createPresentation(map, {
     'background-color':'#07142d','background-opacity':0,'background-opacity-transition':{duration:0}
   }},'world-place-labels');
   map.on('sourcedata',onSource);map.on('error',onError);map.on('zoom',onZoom);
+  map.on('moveend',finishFlight);
   const api={
+    prepareCity(){
+      if(disposed||!satellite()||!options.aerial)return;
+      map.stop?.();
+      cityFlight=true;
+      syncUnderlays();
+    },
+    reconnect(){
+      if(!disposed&&visible)aerial.reconnect();
+    },
     getState:state,
     hasLocalCoverage:()=>surface.covers(),
     setOptions(next){
@@ -189,19 +225,24 @@ export function createPresentation(map, {
       if(satellite()&&globalStatus==='idle'){
         globalStatus='loading';nightStatus='loading';surface.load();
       }
-      updateSun();synchronize();recent.show(visible&&satellite()&&options.recent);
-      aerial.show(visible&&satellite()&&options.aerial);syncTimer();notify();
+      updateSun();synchronize();
+      aerial.show(visible&&satellite()&&options.aerial);
+      syncUnderlays();syncTimer();notify();
     },
     setTheme(next){if(!disposed){theme={...theme,...next};synchronize()}},
     setVisible(value){
       if(disposed||visible===!!value)return;
       visible=!!value;
       if(visible)updateSun();
-      syncRegional();recent.show(visible&&satellite()&&options.recent);
-      aerial.show(visible&&satellite()&&options.aerial);showGround();syncTimer();notify();
+      aerial.show(visible&&satellite()&&options.aerial);
+      syncUnderlays();showGround();syncTimer();notify();
     },
     retryImagery(){
       if(disposed)return;
+      if(visible&&satellite()&&options.aerial&&['fallback','timeout'].includes(aerialStatus)){
+        aerial.show(true,true);
+        return;
+      }
       clearWait();
       if(globalStatus==='error')globalStatus='idle';
       if(['error','partial'].includes(regionalStatus)){
@@ -209,14 +250,13 @@ export function createPresentation(map, {
         if(map.getSource(SATELLITE.id))map.removeSource(SATELLITE.id);
         regionalStatus='idle';hasTiles=false;failures=0;
       }
-      if(aerialStatus==='fallback')aerial.show(visible&&satellite()&&options.aerial,true);
       if(scene.status==='fallback')recent.show(visible&&satellite()&&options.recent,true);
       api.setOptions({basemap:'satellite'});
     },
     destroy(){
       if(disposed)return;
       disposed=true;clearInterval(timer);clearWait();recent.destroy();aerial.destroy();surface.destroy();
-      map.off('sourcedata',onSource);map.off('error',onError);map.off('zoom',onZoom);
+      map.off('sourcedata',onSource);map.off('error',onError);map.off('zoom',onZoom);map.off('moveend',finishFlight);
     }
   };
   api.setOptions(options);

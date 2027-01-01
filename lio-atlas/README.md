@@ -4,7 +4,9 @@
 
 An independent, responsive globe and city-map explorer built for `lio1988`. Plain HTML, CSS and JavaScript; no build dependencies, backend credentials or application account required.
 
-## Έκδοση 1.5.2 · Η Θεσσαλονίκη από κοντά
+## Έκδοση 1.5.3 · Η Θεσσαλονίκη από κοντά
+
+Η αεροφωτογραφία φορτώνει πρώτη. Ο χάρτης κρατά τα τμήματα που έφτασαν και ξαναζητά μία φορά όσα απέτυχαν προσωρινά. Αν κοπεί η σύνδεση, η εφαρμογή ξαναδοκιμάζει όταν ο browser αναφέρει ότι επανήλθε. Σε παρατεταμένη καθυστέρηση μπορείτε να πατήσετε **Επανάληψη**.
 
 Πατήστε **Θεσσαλονίκη** και μετά **Λευκός Πύργος**, **Αριστοτέλους** ή **Ροτόντα**. Κάθε κουμπί ανοίγει τη δορυφορική όψη με ενεργή την αεροφωτογραφία. Πατήστε ξανά **Θεσσαλονίκη** για να δείτε ολόκληρη την πόλη. Στο κινητό θα βρείτε τις ρυθμίσεις στην **Εξερεύνηση χάρτη**.
 
@@ -123,7 +125,7 @@ RSS/ειδήσεις, υπηρεσίες με API keys, πτήσεις και ν
 
 ## GitHub και δημοσίευση
 
-Το Lio Atlas βρίσκεται στο [lio1988/earth-globe](https://github.com/lio1988/earth-globe), στον ανεξάρτητο φάκελο `lio-atlas/`. Η έκδοση 1.5.2 βρίσκεται στο branch `lio-atlas-satellite-day-night`, με βάση το `lio-atlas-regional-map`. Το `main` και η αρχική υδρόγειος του Grok στη ρίζα δεν αλλάζουν. Η αρχική αξιολόγηση και η εξέλιξη της ενοποίησης βρίσκονται στα [docs/Earth_Globe_Review_EL.md](docs/Earth_Globe_Review_EL.md) και [docs/Satellite_Day_Night_EL.md](docs/Satellite_Day_Night_EL.md).
+Το Lio Atlas βρίσκεται στο [lio1988/earth-globe](https://github.com/lio1988/earth-globe), στον ανεξάρτητο φάκελο `lio-atlas/`. Η έκδοση 1.5.3 βρίσκεται στο branch `lio-atlas-satellite-day-night`, με βάση το `lio-atlas-regional-map`. Το `main` και η αρχική υδρόγειος του Grok στη ρίζα δεν αλλάζουν. Η αρχική αξιολόγηση και η εξέλιξη της ενοποίησης βρίσκονται στα [docs/Earth_Globe_Review_EL.md](docs/Earth_Globe_Review_EL.md) και [docs/Satellite_Day_Night_EL.md](docs/Satellite_Day_Night_EL.md).
 
 Από κλωνοποιημένο αντίγραφο του `earth-globe`, επιλέξτε αυτό το branch και μπείτε στον φάκελο `lio-atlas` πριν τρέξετε τις εντολές Node:
 

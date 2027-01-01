@@ -252,7 +252,12 @@ export function createSurface(map,images,regional,onUpdate) {
         if(!tr.width||!tr.height)return;
         const crops=visibleViews(tr,views);
         const light=world.night&&tr.zoom<4.2?mode:'day';
-        const scale=Math.min(fast?.65:Math.max(1,window.devicePixelRatio||1),Math.sqrt((fast?235000:1900000)/(tr.width*tr.height)));
+        // At street scale the bundled city crop is already enlarged many
+        // times. Spend fewer CPU pixels on the temporary ground only. Native
+        // aerial tiles and labels render at their own resolution above it.
+        const coarse=tr.zoom>=13&&crops.some(v=>v.id==='thessaloniki');
+        const budget=coarse?(fast?90000:320000):(fast?235000:1900000);
+        const scale=Math.min(fast?.65:Math.max(1,window.devicePixelRatio||1),Math.sqrt(budget/(tr.width*tr.height)));
         const w=Math.max(1,Math.round(tr.width*scale)),h=Math.max(1,Math.round(tr.height*scale));
         const key=[center.lng,center.lat,tr.zoom,tr.bearing,tr.pitch,tr.roll,tr.width,tr.height,
           tr.centerPoint.x,tr.centerPoint.y,tr.isGlobeRendering,fast,w,h,light,

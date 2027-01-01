@@ -382,20 +382,63 @@ test('software globe waits for a projected raster viewport before starting the E
   loaded(map);assert.equal(presenter.getState().regionalStatus,'ready');
 });
 
-test('Thessaloniki overview is independent of an EOX outage and a failed Sentinel catalogue',async t=>{
-  const {map,presenter}=await fixture(t,{initial:satellite,zoom:1});
-  t.mock.method(globalThis,'fetch',async()=>{throw new Error('test offline')});
+test('a flight to Thessaloniki has no EOX or Sentinel competition until an aerial failure',async t=>{
+  const {map,presenter,tick}=await fixture(t,{initial:satellite,zoom:1});
+  const catalog=t.mock.method(globalThis,'fetch',async()=>{throw new Error('test offline')});
   map.getCenter=()=>({lng:22.95,lat:40.63});
-  map.setZoom(11.14);map.emit('moveend');
+  presenter.prepareCity();
+  map.setZoom(4);map.setZoom(11.14);map.emit('moveend');
+  const focus={sourceId:ORTHO.id,tile:{state:'loaded',tileID:{canonical:{z:12,x:2309,y:1541}}}};
+  assert.equal(map.getSource(SATELLITE.id),undefined);
+  assert.equal(catalog.mock.callCount(),0);
+  assert.equal(presenter.getState().aerialStatus,'loading');
+  tick(5000);
+  assert.equal(presenter.getState().aerialStatus,'slow');
+  assert.equal(catalog.mock.callCount(),0);
+  tick(11000);
+  assert.equal(presenter.getState().aerialStatus,'timeout');
+  assert.equal(catalog.mock.callCount(),1);
+  assert.equal(visibility(map,SATELLITE.id),'visible');
   for(let i=0;i<3;i++)fail(map);
   await new Promise(resolve=>setImmediate(resolve));
   assert.equal(presenter.getState().regionalStatus,'error');
   assert.equal(presenter.getState().scene.status,'fallback');
-  assert.equal(presenter.getState().aerialStatus,'loading');
   assert.ok(map.getLayer(ORTHO.id));
-  map.emit('sourcedata',{sourceId:ORTHO.id,tile:{state:'loaded',tileID:{canonical:{z:12,x:2309,y:1541}}}});
+  map.emit('sourcedata',focus);
   assert.equal(presenter.getState().aerialStatus,'ready');
+  assert.equal(visibility(map,SATELLITE.id),'none');
   presenter.setOptions({aerial:false});
   assert.equal(presenter.getState().aerialStatus,'idle');
   assert.ok(!map.getLayer(ORTHO.id));
+  assert.equal(catalog.mock.callCount(),2);
+});
+
+test('direct city entry, manual switch and departure manage network layers independently',async t=>{
+  const {map,presenter}=await fixture(t,{initial:{basemap:'map'},zoom:11});
+  const catalog=t.mock.method(globalThis,'fetch',async()=>({ok:true,json:async()=>({features:[]})}));
+  map.getCenter=()=>({lng:22.95,lat:40.63});
+  presenter.setOptions(satellite);
+  assert.equal(map.getSource(SATELLITE.id),undefined);
+  assert.equal(catalog.mock.callCount(),0);
+  map.emit('sourcedata',{sourceId:ORTHO.id,tile:{state:'loaded',tileID:{canonical:{z:12,x:2309,y:1541}}}});
+  assert.equal(presenter.getState().aerialStatus,'ready');
+  presenter.setOptions({aerial:false});
+  assert.equal(visibility(map,SATELLITE.id),'visible');
+  assert.equal(catalog.mock.callCount(),1);
+  presenter.setOptions({aerial:true});
+  assert.equal(visibility(map,SATELLITE.id),'none');
+  map.getCenter=()=>({lng:23.73,lat:37.99});
+  map.emit('moveend');
+  assert.equal(visibility(map,SATELLITE.id),'visible');
+  assert.equal(catalog.mock.callCount(),2);
+  assert.equal(map.getLayer(ORTHO.id),undefined);
+});
+
+test('interrupted city flight releases lower layers and keeps recent imagery preferences',async t=>{
+  const {map,presenter}=await fixture(t,{initial:{...satellite,recent:false},zoom:1});
+  map.getCenter=()=>({lng:23.73,lat:37.99});
+  presenter.prepareCity();map.setZoom(9);map.emit('moveend');
+  assert.equal(visibility(map,SATELLITE.id),'visible');
+  assert.equal(presenter.getState().recent,false);
+  assert.equal(presenter.getState().scene.status,'idle');
 });
