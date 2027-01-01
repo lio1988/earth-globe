@@ -1,8 +1,8 @@
 import { nightGeometry, solarPosition } from './solar.js';
-import { createEarthTexture, MERCATOR_LATITUDE_LIMIT } from './earth-texture.js';
+import { createSurface } from './earth-texture.js';
 
 // NASA assets are bundled locally; see assets/README.md for their provenance.
-// A single CanvasSource keeps the original MapLibre map, data and interactions.
+// Native Canvas 2D handles the surface, MapLibre handles navigation and overlays.
 export const NASA_IMAGERY = Object.freeze({
   id: 'atlas-earth',
   dayURL: './assets/nasa-blue-marble.webp',
@@ -40,268 +40,171 @@ export function presentationOptions(value = {}) {
 
 const empty = () => ({ type: 'FeatureCollection', features: [] });
 const SHADE = 'atlas-solar';
-const BANDS = [[0, .14], [-6, .17], [-12, .19], [-18, .24], [90, .64]];
-const fade = (start, end) => ['interpolate', ['linear'], ['zoom'], NASA_IMAGERY.regionalStart, start, NASA_IMAGERY.regionalEnd, end];
+const BANDS = [[0,.14],[-6,.17],[-12,.19],[-18,.24]];
+const fade = (start,end) => ['interpolate',['linear'],['zoom'],NASA_IMAGERY.regionalStart,start,NASA_IMAGERY.regionalEnd,end];
+const land = ['world-land-fill','world-ocean','world-borders','world-regional-fill','world-regional-borders'];
 
-/** One map instance; on-demand imagery; one minute timer for current-time light. */
 export function createPresentation(map, {
-  initial = {}, onChange = () => {}, now = () => new Date(), loadTexture = createEarthTexture
+  initial = {}, onChange = () => {}, now = () => new Date(),
+  regional = [], makeSurface = createSurface
 } = {}) {
   let options = presentationOptions(initial);
-  let theme = { dark: false, projection: 'globe', labels: true };
-  let globalStatus = 'idle';
-  let regionalStatus = 'idle';
-  let fallback = false;
-  let texture = null;
-  let textureRequest = null;
-  let textureKey = '';
-  let canvasPause = null;
-  let sun = null;
-  let hasRegionalImagery = false;
-  let failures = 0;
-  let visible = true;
-  let disposed = false;
-  let timer = null;
-  let watchdog = null;
-  let shadeKey = '';
-  const wantsRegional = () => map.getZoom() >= NASA_IMAGERY.regionalStart;
-  let regionalView = wantsRegional();
-  const state = () => ({
-    ...options, globalStatus, regionalStatus,
-    imageryStatus: fallback ? 'error' : options.basemap === 'map' ? 'idle' : (wantsRegional() ? regionalStatus : globalStatus),
-    solarTime: sun?.timestamp ?? null
+  let theme = { dark:false, projection:'globe', labels:false };
+  let globalStatus='idle',regionalStatus='idle',nightStatus='idle';
+  let sun=null,shadeKey='',timer=null,watchdog=null;
+  let visible=true,disposed=false,failures=0,hasTiles=false;
+  const satellite=()=>options.basemap==='satellite';
+  const near=()=>map.getZoom()>=NASA_IMAGERY.regionalStart;
+  const usingSurface=()=>satellite()&&globalStatus==='ready';
+  let closeUp=near();
+  const surface=makeSurface(map,{day:NASA_IMAGERY.dayURL,night:NASA_IMAGERY.nightURL},regional,event=>{
+    if(disposed)return;
+    if(event==='ready')globalStatus='ready';
+    if(event==='error')globalStatus='error';
+    if(event==='night')nightStatus='ready';
+    if(event==='nightError')nightStatus='error';
+    if(event!=='local')synchronize();
+    notify();
   });
-  const notify = () => { if (!disposed) onChange(state()); };
-  const clearWatchdog = () => { clearTimeout(watchdog); watchdog = null; };
-
-  function stopCanvas() {
-    if (canvasPause) map.off('render', canvasPause);
-    canvasPause = null;
-    map.getSource(NASA_IMAGERY.id)?.pause();
+  const state=()=>({
+    ...options,globalStatus,regionalStatus,nightStatus,localViews:surface.ids,
+    imageryStatus:!satellite()?'idle':near()?regionalStatus:globalStatus,
+    solarTime:sun?.timestamp??null
+  });
+  const notify=()=>{if(!disposed)onChange(state())};
+  const clearWait=()=>{clearTimeout(watchdog);watchdog=null};
+  const view=(id,on)=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none')};
+  function showGround(){
+    surface.show(visible&&usingSurface(),options.lighting,sun,options.atmosphere);
   }
-
-  function uploadCanvas() {
-    const source = map.getSource(NASA_IMAGERY.id);
-    if (!source || disposed || !visible || options.basemap !== 'satellite') return;
-    stopCanvas();
-    // In MapLibre 5.6.1 a static canvas requires play() to upload changed pixels.
-    // Pause on the next render: do not leave a perpetual animation loop running.
-    canvasPause = () => { source.pause(); canvasPause = null; };
-    map.once('render', canvasPause);
-    source.play();
+  function addRegional(){
+    if(map.getSource(SATELLITE.id))return;
+    map.addSource(SATELLITE.id,{type:'raster',tiles:[SATELLITE.tiles],tileSize:256,
+      minzoom:2,maxzoom:SATELLITE.maxzoom,attribution:SATELLITE.attribution});
+    map.addLayer({id:SATELLITE.id,type:'raster',source:SATELLITE.id,minzoom:NASA_IMAGERY.regionalStart,
+      layout:{visibility:'none'},paint:{'raster-fade-duration':170,'raster-opacity':fade(0,1),
+        'raster-brightness-min':.085,'raster-brightness-max':1,
+        'raster-contrast':.075,'raster-saturation':.08,'raster-resampling':'linear'}
+    },'atlas-streets');
   }
-
-  function renderGlobal(force = false) {
-    if (!texture || !visible || options.basemap !== 'satellite') return;
-    const key = options.lighting === 'live' ? `live:${Math.floor((sun?.timestamp ?? 0) / 60000)}` : options.lighting;
-    if (key !== textureKey) {
-      texture.render(options.lighting, sun);
-      textureKey = key;
-      force = true;
+  function failRegional(){
+    clearWait();
+    if(disposed||!satellite()||!near())return;
+    regionalStatus=hasTiles?'partial':'error';
+    // Never persist a basemap switch on network failure. The geographic
+    // surface stays underneath incomplete imagery at every zoom.
+    view(SATELLITE.id,hasTiles);notify();
+  }
+  function syncRegional(){
+    const active=satellite()&&near();
+    if(active&&regionalStatus==='idle'){
+      regionalStatus='loading';addRegional();
     }
-    if (force) uploadCanvas();
+    view(SATELLITE.id,active&&regionalStatus!=='error');
+    if(!visible||!active||regionalStatus!=='loading')clearWait();
+    else if(!watchdog)watchdog=setTimeout(failRegional,12000);
   }
-
-  function addGlobal() {
-    if (!texture || map.getSource(NASA_IMAGERY.id)) return;
-    const limit = MERCATOR_LATITUDE_LIMIT;
-    map.addSource(NASA_IMAGERY.id, {
-      type: 'canvas', canvas: texture.canvas, animate: false,
-      coordinates: [[-180, limit], [180, limit], [180, -limit], [-180, -limit]]
+  function updateSun(){
+    const date=now(),key=options.lighting==='live'?Math.floor(date.getTime()/60000):'off';
+    if(shadeKey===key)return;
+    shadeKey=key;sun=key==='off'?null:solarPosition(date);
+    map.getSource(SHADE).setData(sun?nightGeometry(sun):empty());
+  }
+  function syncTimer(){
+    clearInterval(timer);timer=null;
+    if(visible&&options.lighting==='live'){
+      timer=setInterval(()=>{if(!disposed){updateSun();showGround();notify()}},60000);
+    }
+  }
+  function synchronize(){
+    const ground=usingSurface();
+    for(const id of land)view(id,!ground);
+    view('atlas-streets',!satellite());
+    syncRegional();
+    const shade=value=>ground&&nightStatus==='ready'?fade(0,value):value;
+    // A single translucent background has no longitude seams at any bearing.
+    map.setPaintProperty('atlas-night','background-opacity',options.lighting==='night'?shade(.60):0);
+    for(const [alt,opacity] of BANDS){
+      map.setPaintProperty(SHADE+'-'+alt,'fill-opacity',options.lighting==='live'?shade(opacity):0);
+    }
+    const dim=theme.dark||options.lighting!=='day';
+    const color=dim?'#0c182b':'#f6f7f3';
+    map.setSky(ground?{
+      'sky-color':'transparent','horizon-color':'transparent','fog-color':'transparent',
+      'fog-ground-blend':1,'atmosphere-blend':0
+    }:{
+      'sky-color':color,'horizon-color':options.atmosphere?'#8fc5f3':color,
+      'fog-color':dim?'#153046':'#e5eef4',
+      'sky-horizon-blend':options.atmosphere?.65:0,'horizon-fog-blend':options.atmosphere?.55:0,
+      'fog-ground-blend':options.atmosphere?.15:0,
+      'atmosphere-blend':options.atmosphere&&theme.projection==='globe'
+        ?['interpolate',['linear'],['zoom'],0,.95,3,.95,5,0]:0
     });
-    map.addLayer({ id: NASA_IMAGERY.id, type: 'raster', source: NASA_IMAGERY.id,
-      layout: { visibility: 'none' }, paint: { 'raster-fade-duration': 0 }
-    }, 'world-place-labels');
+    const label='world-place-labels',lightInk=ground||options.lighting!=='day';
+    view(label,theme.labels);
+    map.setPaintProperty(label,'text-color',lightInk?'#f6f7ee':theme.dark?'#bdc9bd':'#536b5e');
+    map.setPaintProperty(label,'text-halo-color',lightInk?'#172c35':theme.dark?'#405049':'#e9ecdf');
+    showGround();
   }
-
-  function addRegional() {
-    if (map.getSource(SATELLITE.id)) return;
-    map.addSource(SATELLITE.id, {
-      type: 'raster', tiles: [SATELLITE.tiles], tileSize: 256,
-      minzoom: 2, maxzoom: SATELLITE.maxzoom, attribution: SATELLITE.attribution
-    });
-    map.addLayer({ id: SATELLITE.id, type: 'raster', source: SATELLITE.id,
-      minzoom: NASA_IMAGERY.regionalStart, layout: { visibility: 'none' },
-      paint: { 'raster-fade-duration': 150 }
-    }, 'atlas-streets');
+  function onSource(event){
+    if(disposed||event.sourceId!==SATELLITE.id||event.tile?.state!=='loaded'||regionalStatus==='error')return;
+    hasTiles=true;clearWait();
+    const next=failures?'partial':'ready';
+    if(regionalStatus!==next){regionalStatus=next;notify()}
   }
-
-  function paintShading() {
-    for (const [altitude, opacity] of BANDS) {
-      // Shade the regional/map layers below NASA. The canvas already contains
-      // its own day/night blend, so it must remain above this geographic shade.
-      map.setPaintProperty(`${SHADE}-${altitude}`, 'fill-opacity', opacity);
-    }
-    if (map.getLayer(SATELLITE.id)) map.setPaintProperty(SATELLITE.id, 'raster-opacity', 1);
-    if (map.getLayer(NASA_IMAGERY.id)) {
-      // Keep the overview until some closeup imagery has actually loaded.
-      const regionalReady = regionalStatus === 'ready' || regionalStatus === 'partial';
-      map.setPaintProperty(NASA_IMAGERY.id, 'raster-opacity', regionalReady ? fade(1, 0) : 1);
-    }
+  function onError(event){
+    if(disposed||event.sourceId!==SATELLITE.id||!satellite()||!near()||regionalStatus==='error')return;
+    failures++;
+    if(hasTiles){
+      if(regionalStatus!=='partial'){regionalStatus='partial';notify()}
+    }else if(failures>=3)failRegional();
   }
-
-  function syncLayers() {
-    const satellite = options.basemap === 'satellite';
-    if (satellite) {
-      addGlobal();
-      if (wantsRegional()) {
-        addRegional();
-        if (regionalStatus === 'idle') regionalStatus = 'loading';
+  function onZoom(){
+    if(disposed||closeUp===near())return;
+    closeUp=near();syncRegional();notify();
+  }
+  map.addSource(SHADE,{type:'geojson',data:empty(),tolerance:.1});
+  for(const [alt] of BANDS)map.addLayer({
+    id:SHADE+'-'+alt,type:'fill',source:SHADE,filter:['==',['get','altitude'],alt],
+    paint:{'fill-color':'#07142d','fill-opacity':0,'fill-antialias':false,'fill-opacity-transition':{duration:0}}
+  },'world-place-labels');
+  map.addLayer({id:'atlas-night',type:'background',paint:{
+    'background-color':'#07142d','background-opacity':0,'background-opacity-transition':{duration:0}
+  }},'world-place-labels');
+  map.on('sourcedata',onSource);map.on('error',onError);map.on('zoom',onZoom);
+  const api={
+    getState:state,
+    hasLocalCoverage:()=>surface.covers(),
+    setOptions(next){
+      if(disposed)return;
+      options=presentationOptions({...options,...next});
+      if(satellite()&&globalStatus==='idle'){
+        globalStatus='loading';nightStatus='loading';surface.load();
       }
-    }
-    if (map.getLayer(NASA_IMAGERY.id)) map.setLayoutProperty(NASA_IMAGERY.id, 'visibility', satellite ? 'visible' : 'none');
-    if (map.getLayer(SATELLITE.id)) map.setLayoutProperty(SATELLITE.id, 'visibility', satellite && wantsRegional() ? 'visible' : 'none');
-    map.setLayoutProperty('atlas-streets', 'visibility', satellite ? 'none' : 'visible');
-    if (!satellite) stopCanvas();
-    paintShading();
-  }
-
-  function useFallbackIfNeeded() {
-    if (options.basemap !== 'satellite') return;
-    const activeStatus = wantsRegional() ? regionalStatus : globalStatus;
-    if (activeStatus === 'error') { options.basemap = 'map'; fallback = true; }
-  }
-
-  function failRegional() {
-    clearWatchdog();
-    if (disposed || options.basemap !== 'satellite' || !wantsRegional()) return;
-    regionalStatus = hasRegionalImagery ? 'partial' : 'error';
-    useFallbackIfNeeded(); syncLayers(); paintSkyAndLabels(); notify();
-  }
-
-  function syncWatchdog() {
-    clearWatchdog();
-    if (visible && options.basemap === 'satellite' && wantsRegional() && regionalStatus === 'loading') {
-      // Public endpoint: no automatic retry loop. Retry remains an explicit action.
-      watchdog = setTimeout(failRegional, 15000);
-    }
-  }
-
-  function startGlobal() {
-    if (globalStatus !== 'idle') return;
-    globalStatus = 'loading';
-    const controller = new AbortController();
-    textureRequest = controller;
-    Promise.resolve().then(() => loadTexture({
-      dayURL: new URL(NASA_IMAGERY.dayURL, import.meta.url).href,
-      nightURL: new URL(NASA_IMAGERY.nightURL, import.meta.url).href,
-      size: 1024, signal: controller.signal
-    })).then(result => {
-      if (disposed || controller.signal.aborted) return;
-      texture = result; textureKey = ''; globalStatus = 'ready'; textureRequest = null;
-      syncLayers(); renderGlobal(true); notify();
-    }).catch(() => {
-      if (disposed || controller.signal.aborted) return;
-      texture = null; globalStatus = 'error'; textureRequest = null;
-      stopCanvas();
-      if (map.getLayer(NASA_IMAGERY.id)) map.removeLayer(NASA_IMAGERY.id);
-      if (map.getSource(NASA_IMAGERY.id)) map.removeSource(NASA_IMAGERY.id);
-      useFallbackIfNeeded(); syncLayers(); syncWatchdog(); paintSkyAndLabels(); notify();
-    });
-  }
-
-  function updateSun(force = false) {
-    const date = now();
-    const key = options.lighting === 'live' ? `live:${Math.floor(date.getTime() / 60000)}` : options.lighting;
-    if (!force && shadeKey === key) return;
-    shadeKey = key;
-    sun = options.lighting === 'live' ? solarPosition(date) : null;
-    const geometry = options.lighting === 'day' ? empty()
-      : options.lighting === 'night' ? nightGeometry({ longitude: 0, latitude: 0 }, { bands: [90] })
-        : nightGeometry(sun);
-    map.getSource(SHADE).setData(geometry);
-    renderGlobal(); notify();
-  }
-
-  function syncTimer() {
-    clearInterval(timer); timer = null;
-    if (!disposed && visible && options.lighting === 'live') {
-      updateSun();
-      timer = setInterval(() => updateSun(), 60000);
-    }
-  }
-
-  function paintSkyAndLabels() {
-    const satellite = options.basemap === 'satellite';
-    const dim = theme.dark || satellite || options.lighting !== 'day';
-    map.setSky({
-      'sky-color': dim ? '#0c182b' : '#f6f7f3',
-      'horizon-color': options.atmosphere ? '#8fc5f3' : (dim ? '#0c182b' : '#f6f7f3'),
-      'fog-color': dim ? '#153046' : '#e5eef4',
-      'sky-horizon-blend': options.atmosphere ? .65 : 0,
-      'horizon-fog-blend': options.atmosphere ? .55 : 0,
-      'fog-ground-blend': options.atmosphere ? .15 : 0,
-      'atmosphere-blend': options.atmosphere && theme.projection === 'globe'
-        ? ['interpolate', ['linear'], ['zoom'], 0, .95, 3, .95, 5, 0] : 0
-    });
-    if (map.getLayer('world-place-labels')) {
-      map.setLayoutProperty('world-place-labels', 'visibility', theme.labels ? 'visible' : 'none');
-      map.setPaintProperty('world-place-labels', 'text-color', satellite || options.lighting !== 'day' ? '#f6f7ee' : theme.dark ? '#bdc9bd' : '#536b5e');
-      map.setPaintProperty('world-place-labels', 'text-halo-color', satellite || options.lighting !== 'day' ? '#172c35' : theme.dark ? '#405049' : '#e9ecdf');
-    }
-  }
-
-  const onSource = event => {
-    if (disposed || event.sourceId !== SATELLITE.id) return;
-    if (event.tile?.state === 'loaded') {
-      hasRegionalImagery = true; clearWatchdog();
-      const next = failures ? 'partial' : 'ready';
-      if (next !== regionalStatus) { regionalStatus = next; paintShading(); notify(); }
-    }
-  };
-  const onError = event => {
-    if (disposed || options.basemap !== 'satellite' || !wantsRegional() || event.sourceId !== SATELLITE.id) return;
-    failures += 1;
-    if (hasRegionalImagery) { regionalStatus = 'partial'; notify(); }
-    else if (failures >= 3) failRegional();
-  };
-  const onZoom = () => {
-    if (disposed || regionalView === wantsRegional()) return;
-    regionalView = wantsRegional();
-    useFallbackIfNeeded(); syncLayers(); syncWatchdog(); paintSkyAndLabels(); renderGlobal(true); notify();
-  };
-
-  map.addSource(SHADE, { type: 'geojson', data: empty(), tolerance: .1 });
-  for (const [altitude, opacity] of BANDS) map.addLayer({
-    id: `${SHADE}-${altitude}`, type: 'fill', source: SHADE,
-    filter: ['==', ['get', 'altitude'], altitude],
-    paint: { 'fill-color': '#07142d', 'fill-opacity': opacity, 'fill-antialias': false }
-  }, 'world-place-labels');
-  map.on('sourcedata', onSource); map.on('error', onError); map.on('zoom', onZoom);
-
-  const api = {
-    getState: state,
-    setOptions(next) {
-      if (disposed) return;
-      if (next.basemap) fallback = false;
-      options = presentationOptions({ ...options, ...next });
-      if (options.basemap === 'satellite') startGlobal();
-      useFallbackIfNeeded();
-      syncLayers(); paintSkyAndLabels(); updateSun(); renderGlobal(true); syncTimer(); syncWatchdog(); notify();
+      updateSun();synchronize();syncTimer();notify();
     },
-    setTheme(next) { if (!disposed) { theme = { ...theme, ...next }; paintSkyAndLabels(); } },
-    setVisible(value) {
-      if (disposed || visible === Boolean(value)) return;
-      visible = Boolean(value);
-      if (!visible) stopCanvas();
-      syncWatchdog(); syncTimer();
-      if (visible) renderGlobal(true);
+    setTheme(next){if(!disposed){theme={...theme,...next};synchronize()}},
+    setVisible(value){
+      if(disposed||visible===!!value)return;
+      visible=!!value;
+      if(visible)updateSun();
+      syncRegional();showGround();syncTimer();notify();
     },
-    retryImagery() {
-      if (disposed) return;
-      clearWatchdog();
-      if (globalStatus === 'error') globalStatus = 'idle';
-      if (regionalStatus === 'error' || regionalStatus === 'partial') {
-        if (map.getLayer(SATELLITE.id)) map.removeLayer(SATELLITE.id);
-        if (map.getSource(SATELLITE.id)) map.removeSource(SATELLITE.id);
-        regionalStatus = 'idle'; hasRegionalImagery = false; failures = 0;
+    retryImagery(){
+      if(disposed)return;
+      clearWait();
+      if(globalStatus==='error')globalStatus='idle';
+      if(['error','partial'].includes(regionalStatus)){
+        if(map.getLayer(SATELLITE.id))map.removeLayer(SATELLITE.id);
+        if(map.getSource(SATELLITE.id))map.removeSource(SATELLITE.id);
+        regionalStatus='idle';hasTiles=false;failures=0;
       }
-      api.setOptions({ basemap: 'satellite' });
+      api.setOptions({basemap:'satellite'});
     },
-    destroy() {
-      if (disposed) return;
-      disposed = true; clearInterval(timer); clearWatchdog(); stopCanvas(); textureRequest?.abort();
-      map.off('sourcedata', onSource); map.off('error', onError); map.off('zoom', onZoom);
+    destroy(){
+      if(disposed)return;
+      disposed=true;clearInterval(timer);clearWait();surface.destroy();
+      map.off('sourcedata',onSource);map.off('error',onError);map.off('zoom',onZoom);
     }
   };
   api.setOptions(options);

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { createPresentation, presentationOptions, SATELLITE, NASA_IMAGERY } from '../presentation.js';
 
 const START = Date.parse('2027-01-01T04:00:00Z');
-const settle = () => new Promise(resolve => setImmediate(resolve));
 
 // Public MapLibre API stand-in. Duplicate IDs, dangling sources and invalid
 // insertion anchors fail immediately; existing event data must survive switches.
@@ -17,7 +16,9 @@ class MapFixture {
       ] } }]
     ]);
     this.layers = [
+      { id: 'world-ocean', type: 'background' },
       { id: 'world-land-fill', type: 'fill' },
+      { id: 'world-borders', type: 'line' },
       { id: 'atlas-streets', type: 'raster', source: 'atlas-streets', layout: { visibility: 'visible' } },
       { id: 'world-place-labels', type: 'symbol', layout: {}, paint: {} },
       { id: 'atlas-quakes-dots', type: 'circle', source: 'atlas-quakes', paint: { 'circle-color': '#ca8250' } }
@@ -48,7 +49,8 @@ class MapFixture {
   }
   addLayer(layer, before) {
     assert.equal(Boolean(this.getLayer(layer.id)), false, `Duplicate layer ${layer.id}`);
-    assert.ok(this.getSource(layer.source), `Missing source ${layer.source}`);
+    if (layer.type === 'background') assert.equal(layer.source, undefined);
+    else assert.ok(this.getSource(layer.source), `Missing source ${layer.source}`);
     const index = before ? this.layers.findIndex(existing => existing.id === before) : this.layers.length;
     assert.ok(index >= 0, `Missing insertion anchor ${before}`);
     this.layers.splice(index, 0, structuredClone(layer));
@@ -73,219 +75,288 @@ class MapFixture {
   emit(event, payload = {}) { for (const handler of [...(this.listeners.get(event) || [])]) handler(payload); }
 }
 
-async function fixture(t, { initial = {}, zoom = 1 } = {}) {
+// Exercise the controller without network, browser or GPU. Image loading,
+// decoding and drawing are separate from state transitions in the controller.
+async function fixture(t, { initial = {}, zoom = 1, regional = [] } = {}) {
   t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: START });
   const map = new MapFixture(zoom);
   const changes = [];
-  const requests = [];
-  const loadTexture = options => new Promise((resolve, reject) => {
-    const draws = [];
-    const canvas = { width: 1024, height: 1024 };
-    const texture = { canvas, render: (mode, sun) => { draws.push({ mode, sun }); return canvas; } };
-    requests.push({ options, draws, texture, resolve: () => resolve(texture), reject });
+  const surface = {
+    loads: 0, destroys: 0, draws: [], decoded: [], covered: false,
+    load() { this.loads++; },
+    show(active, mode, sun, atmosphere) { this.draws.push({ active, mode, sun, atmosphere }); },
+    destroy() { this.destroys++; },
+    get ids() { return this.decoded.slice(); },
+    covers() { return this.covered; },
+    get last() { return this.draws.at(-1); },
+  };
+  function makeSurface(target, images, views, callback) {
+    assert.equal(target, map);
+    assert.ok(images.day.endsWith('nasa-blue-marble.webp'));
+    assert.ok(images.night.endsWith('nasa-black-marble-2016.jpg'));
+    assert.equal(views, regional);
+    surface.publish = callback;
+    return surface;
+  }
+  const presenter = createPresentation(map, {
+    initial, regional, makeSurface, onChange: state => changes.push(state),
   });
-  const presenter = createPresentation(map, { initial, onChange: state => changes.push(state), loadTexture });
   t.after(() => presenter.destroy());
-  await settle();
-  return { map, presenter, changes, requests, tick: amount => t.mock.timers.tick(amount) };
+  return { map, presenter, changes, surface, tick: amount => t.mock.timers.tick(amount) };
 }
 
+const satellite = { basemap: 'satellite' };
 const loaded = map => map.emit('sourcedata', { sourceId: SATELLITE.id, tile: { state: 'loaded' } });
 const fail = map => map.emit('error', { sourceId: SATELLITE.id, error: new Error('Regional imagery unavailable') });
+const visibility = (map, id) => map.getLayer(id).layout?.visibility ?? 'visible';
+const nightShade = map => map.getLayer('atlas-night').paint['background-opacity'];
+const solarBands = map => map.getSource('atlas-solar').data.features.map(f => f.properties.altitude);
 
-test('default Map is lazy; far Satellite loads NASA once with correct projection and a paused canvas', async t => {
-  const { map, presenter, requests } = await fixture(t);
+test('the plain map loads no imagery and switching to satellite reuses one native surface', async t => {
+  const { map, presenter, surface } = await fixture(t);
   assert.equal(presenter.getState().basemap, 'map');
-  assert.equal(requests.length, 0);
-  assert.equal(map.getSource(SATELLITE.id), undefined);
-  presenter.setOptions({ basemap: 'satellite' }); await settle();
-  assert.equal(requests.length, 1);
+  assert.equal(surface.loads, 0);
+  assert.equal(surface.last.active, false);
+  presenter.setOptions(satellite);
   assert.equal(presenter.getState().globalStatus, 'loading');
-  assert.equal(map.getSource(SATELLITE.id), undefined, 'Far views must not request regional EOX tiles');
-  assert.ok(requests[0].options.dayURL.endsWith(NASA_IMAGERY.dayURL.slice(1)));
-  assert.ok(requests[0].options.nightURL.endsWith(NASA_IMAGERY.nightURL.slice(1)));
-  requests[0].resolve(); await settle();
-  assert.equal(presenter.getState().globalStatus, 'ready');
+  assert.equal(surface.loads, 1);
+  assert.equal(map.getSource(SATELLITE.id), undefined);
+  assert.equal(visibility(map, 'world-land-fill'), 'visible', 'Keep geography while the image decodes');
+  surface.publish('ready');
   assert.equal(presenter.getState().imageryStatus, 'ready');
-  const source = map.getSource(NASA_IMAGERY.id);
-  assert.equal(source.type, 'canvas');
-  assert.equal(source.animate, false);
-  assert.equal(source.canvas, requests[0].texture.canvas);
-  const expected = [[-180, 85.0511287798066], [180, 85.0511287798066], [180, -85.0511287798066], [-180, -85.0511287798066]];
-  source.coordinates.forEach((point, index) => point.forEach((coordinate, axis) => assert.ok(Math.abs(coordinate - expected[index][axis]) < 1e-8)));
-  map.emit('render');
-  assert.equal(source.playing, false, 'The canvas stops after the texture-upload frame');
+  assert.equal(map.getSource(NASA_IMAGERY.id), undefined, 'The ground must not be a MapLibre WebGL source');
+  assert.deepEqual(surface.last, { active: true, mode: 'day', sun: null, atmosphere: true });
+  for (const id of ['world-ocean', 'world-land-fill', 'world-borders', 'atlas-streets']) {
+    assert.equal(visibility(map, id), 'none', id);
+  }
   presenter.setOptions({ basemap: 'map' });
-  presenter.setOptions({ basemap: 'satellite' });
-  assert.equal(requests.length, 1);
-  assert.equal(map.getSource(NASA_IMAGERY.id), source);
+  assert.equal(surface.last.active, false);
+  assert.equal(visibility(map, 'world-land-fill'), 'visible');
+  assert.equal(visibility(map, 'atlas-streets'), 'visible');
+  presenter.setOptions({ ...satellite, atmosphere: false });
+  assert.equal(surface.loads, 1);
+  assert.equal(surface.last.active, true);
+  assert.equal(surface.last.atmosphere, false);
 });
 
-test('regional imagery starts only at the transition and stays below labels and feed markers', async t => {
-  const { map, presenter, requests } = await fixture(t, { initial: { basemap: 'satellite' } });
+test('EOX starts at regional zoom, fades in below light and labels, and preserves event markers', async t => {
+  const { map, presenter, surface } = await fixture(t, { initial: satellite });
   const eventSource = map.getSource('atlas-quakes');
   const eventLayer = structuredClone(map.getLayer('atlas-quakes-dots'));
-  requests[0].resolve(); await settle();
+  surface.publish('ready');
   map.setZoom(NASA_IMAGERY.regionalStart - .01);
   assert.equal(map.getSource(SATELLITE.id), undefined);
   map.setZoom(NASA_IMAGERY.regionalStart);
-  assert.ok(map.getSource(SATELLITE.id));
-  assert.equal(map.getSource(SATELLITE.id).maxzoom, 14);
-  map.setZoom(6);
-  assert.equal(map.getLayer(NASA_IMAGERY.id).paint['raster-opacity'], 1, 'NASA remains visible while regional tiles are loading');
-  assert.equal(map.getLayer(SATELLITE.id).paint['raster-opacity'], 1);
-  assert.equal(map.getLayer('atlas-solar-0').paint['fill-opacity'], .14, 'Regional shading is not faded or applied to NASA twice');
+  const source = map.getSource(SATELLITE.id);
+  assert.deepEqual(source.tiles, [SATELLITE.tiles]);
+  assert.equal(source.maxzoom, 14);
+  assert.equal(source.attribution, SATELLITE.attribution);
+  const layer = map.getLayer(SATELLITE.id);
+  assert.equal(layer.minzoom, NASA_IMAGERY.regionalStart);
+  assert.deepEqual(layer.paint['raster-opacity'], [
+    'interpolate', ['linear'], ['zoom'], NASA_IMAGERY.regionalStart, 0, NASA_IMAGERY.regionalEnd, 1
+  ]);
+  assert.equal(presenter.getState().imageryStatus, 'loading');
+  assert.equal(surface.last.active, true);
+  map.emit('sourcedata', { sourceId: SATELLITE.id, sourceDataType: 'metadata' });
+  map.emit('sourcedata', { sourceId: 'atlas-streets', tile: { state: 'loaded' } });
+  assert.equal(presenter.getState().regionalStatus, 'loading');
   loaded(map);
   assert.equal(presenter.getState().regionalStatus, 'ready');
-  assert.equal(presenter.getState().imageryStatus, 'ready');
-  assert.deepEqual(map.getLayer(NASA_IMAGERY.id).paint['raster-opacity'], ['interpolate', ['linear'], ['zoom'], 2.8, 1, 4.2, 0], 'Only the top NASA texture fades when regional imagery is ready');
-  assert.equal(map.getLayer(SATELLITE.id).paint['raster-opacity'], 1);
-  assert.equal(map.getLayer('atlas-solar-0').paint['fill-opacity'], .14);
-  const order = map.layers.map(layer => layer.id);
-  for (const [lower, upper] of [
-    ['world-land-fill', SATELLITE.id],
-    [SATELLITE.id, 'atlas-streets'], ['atlas-streets', 'atlas-solar-0'],
-    ['atlas-solar-90', NASA_IMAGERY.id], [NASA_IMAGERY.id, 'world-place-labels'],
-    ['world-place-labels', 'atlas-quakes-dots']
-  ]) assert.ok(order.indexOf(lower) < order.indexOf(upper), `${lower} must remain below ${upper}`);
+  const ordered = ['world-land-fill', SATELLITE.id, 'atlas-streets', 'atlas-solar-0',
+    'atlas-night', 'world-place-labels', 'atlas-quakes-dots'];
+  assert.deepEqual(map.layers.map(l => l.id).filter(id => ordered.includes(id)), ordered);
   presenter.setOptions({ basemap: 'map' });
-  presenter.setOptions({ basemap: 'satellite', lighting: 'night' });
+  assert.equal(visibility(map, SATELLITE.id), 'none');
+  presenter.setOptions({ ...satellite, lighting: 'night' });
+  assert.equal(visibility(map, SATELLITE.id), 'visible');
+  assert.equal(map.getSource(SATELLITE.id), source);
   assert.equal(map.getSource('atlas-quakes'), eventSource);
   assert.deepEqual(map.getLayer('atlas-quakes-dots'), eventLayer);
 });
 
-test('NASA failure far away falls back to Map, keeps the error visible and retries only NASA', async t => {
-  const { map, presenter, requests } = await fixture(t, { initial: { basemap: 'satellite' } });
-  requests[0].reject(new Error('Missing Blue Marble image')); await settle();
+test('a failed NASA image preserves the selection and retries only on explicit request', async t => {
+  const { map, presenter, surface, tick } = await fixture(t, { initial: satellite });
+  surface.publish('error');
   assert.equal(presenter.getState().globalStatus, 'error');
-  assert.equal(presenter.getState().basemap, 'map');
-  assert.equal(presenter.getState().imageryStatus, 'error');
-  assert.equal(map.getLayer('atlas-streets').layout.visibility, 'visible');
+  assert.equal(presenter.getState().basemap, 'satellite');
+  assert.equal(surface.last.active, false);
+  assert.equal(visibility(map, 'world-land-fill'), 'visible');
   presenter.setOptions({ lighting: 'night' });
-  assert.equal(presenter.getState().imageryStatus, 'error', 'A lighting change must not hide an imagery failure');
+  assert.equal(presenter.getState().imageryStatus, 'error');
+  tick(180000);
+  assert.equal(surface.loads, 1);
   presenter.setOptions({ basemap: 'map' });
-  assert.notEqual(presenter.getState().imageryStatus, 'error', 'Explicitly choosing Map dismisses the active-view warning');
-  assert.equal(presenter.getState().globalStatus, 'error', 'The failed provider remains recorded for retry');
-  presenter.retryImagery(); await settle();
-  assert.equal(requests.length, 2);
-  assert.equal(map.getSource(SATELLITE.id), undefined);
-  requests[1].resolve(); await settle();
-  assert.equal(presenter.getState().basemap, 'satellite');
-  assert.equal(presenter.getState().imageryStatus, 'ready');
-});
-
-test('a failed global image does not disable working EOX closeups, but remains relevant when zooming out', async t => {
-  const { map, presenter, requests } = await fixture(t, { initial: { basemap: 'satellite' }, zoom: 6 });
-  loaded(map);
-  requests[0].reject(new Error('Global texture unavailable')); await settle();
+  assert.equal(presenter.getState().imageryStatus, 'idle');
   assert.equal(presenter.getState().globalStatus, 'error');
-  assert.equal(presenter.getState().regionalStatus, 'ready');
-  assert.equal(presenter.getState().basemap, 'satellite');
+  presenter.retryImagery();
+  assert.equal(surface.loads, 2);
+  assert.equal(map.getSource(SATELLITE.id), undefined);
+  surface.publish('ready');
   assert.equal(presenter.getState().imageryStatus, 'ready');
-  map.setZoom(1);
-  assert.equal(presenter.getState().basemap, 'map');
-  assert.equal(presenter.getState().imageryStatus, 'error');
+  assert.equal(surface.last.active, true);
 });
 
-test('EOX failures near the ground restore Map; retry preserves the successfully loaded NASA canvas', async t => {
-  const { map, presenter, requests, tick } = await fixture(t, { initial: { basemap: 'satellite' }, zoom: 6 });
-  requests[0].resolve(); await settle();
-  const nasaSource = map.getSource(NASA_IMAGERY.id);
-  const oldRegional = map.getSource(SATELLITE.id);
-  fail(map); fail(map); fail(map);
-  assert.equal(presenter.getState().regionalStatus, 'error');
-  assert.equal(presenter.getState().basemap, 'map');
-  assert.equal(presenter.getState().imageryStatus, 'error');
-  presenter.retryImagery();
-  assert.equal(requests.length, 1, 'Regional retry must not reload the global images');
-  assert.equal(map.getSource(NASA_IMAGERY.id), nasaSource);
-  assert.notEqual(map.getSource(SATELLITE.id), oldRegional);
-  assert.equal(map.layers.filter(layer => layer.id === SATELLITE.id).length, 1);
-  loaded(map); tick(30000);
+test('a missing NASA image does not disable working EOX tiles or change the basemap on zoom-out', async t => {
+  const { map, presenter, surface } = await fixture(t, { initial: satellite, zoom: 6 });
+  loaded(map);
+  surface.publish('error');
+  assert.equal(presenter.getState().imageryStatus, 'ready');
+  assert.equal(visibility(map, SATELLITE.id), 'visible');
+  map.setZoom(1);
   assert.equal(presenter.getState().basemap, 'satellite');
+  assert.equal(presenter.getState().imageryStatus, 'error');
+  assert.equal(visibility(map, SATELLITE.id), 'none');
+  map.setZoom(6);
+  assert.equal(presenter.getState().imageryStatus, 'ready');
+});
+
+test('regional failures preserve local imagery and retry replaces EOX only', async t => {
+  const regional = [{ id: 'greece' }];
+  const { map, presenter, changes, surface, tick } = await fixture(t, { initial: satellite, zoom: 6, regional });
+  surface.publish('ready');
+  assert.equal(presenter.hasLocalCoverage(), false);
+  surface.decoded.push('greece');
+  surface.covered = true;
+  surface.publish('local');
+  assert.deepEqual(changes.at(-1).localViews, ['greece']);
+  assert.equal(presenter.hasLocalCoverage(), true);
+  const original = map.getSource(SATELLITE.id);
+  map.emit('error', { sourceId: 'atlas-streets' });
+  fail(map); fail(map);
+  assert.equal(presenter.getState().regionalStatus, 'loading');
+  fail(map);
+  assert.equal(presenter.getState().imageryStatus, 'error');
+  assert.equal(visibility(map, SATELLITE.id), 'none');
+  assert.equal(surface.last.active, true);
+  assert.equal(presenter.getState().basemap, 'satellite');
+  loaded(map);
+  assert.equal(presenter.getState().regionalStatus, 'error', 'Late tiles cannot clear a failed request');
+  map.setZoom(1);
+  assert.equal(presenter.getState().imageryStatus, 'ready');
+  map.setZoom(6);
+  assert.equal(presenter.getState().imageryStatus, 'error');
+  assert.equal(map.getSource(SATELLITE.id), original);
+  presenter.retryImagery();
+  assert.equal(surface.loads, 1);
+  assert.equal(presenter.getState().regionalStatus, 'loading');
+  assert.notEqual(map.getSource(SATELLITE.id), original);
+  assert.equal(map.layers.filter(l => l.id === SATELLITE.id).length, 1);
+  loaded(map); tick(30000);
   assert.equal(presenter.getState().regionalStatus, 'ready');
   fail(map);
   assert.equal(presenter.getState().regionalStatus, 'partial');
-  assert.equal(presenter.getState().basemap, 'satellite', 'A partly available regional view is retained');
+  assert.equal(visibility(map, SATELLITE.id), 'visible');
+  assert.equal(surface.last.active, true);
+  assert.equal(presenter.getState().basemap, 'satellite');
+  presenter.retryImagery(); loaded(map);
+  assert.equal(presenter.getState().regionalStatus, 'ready');
+  assert.equal(surface.loads, 1);
 });
 
-test('regional timeout is active only near the ground and while the page is visible', async t => {
-  const { map, presenter, requests, tick } = await fixture(t, { initial: { basemap: 'satellite' }, zoom: 6 });
-  requests[0].resolve(); await settle();
-  map.setZoom(1); tick(20000);
-  assert.equal(presenter.getState().basemap, 'satellite');
+test('regional timeout waits for a visible closeup and does not retry in a loop', async t => {
+  const { map, presenter, surface, tick } = await fixture(t, { initial: satellite, zoom: 6 });
+  surface.publish('ready');
+  map.setZoom(1); tick(30000);
   assert.equal(presenter.getState().imageryStatus, 'ready');
-  map.setZoom(6); presenter.setVisible(false); tick(20000);
+  map.setZoom(6);
+  presenter.setVisible(false);
+  assert.equal(surface.last.active, false);
+  tick(30000);
   assert.equal(presenter.getState().regionalStatus, 'loading');
   presenter.setVisible(true); presenter.setVisible(true);
-  loaded(map); tick(16000);
-  assert.equal(presenter.getState().regionalStatus, 'ready', 'Duplicate visibility events cannot leave an orphan watchdog');
-});
-
-test('a genuinely unresponsive regional source falls back without automatic retry loops', async t => {
-  const { map, presenter, requests, tick } = await fixture(t, { initial: { basemap: 'satellite' }, zoom: 6 });
-  requests[0].resolve(); await settle();
-  const regional = map.getSource(SATELLITE.id);
-  tick(15001);
+  assert.equal(surface.last.active, true);
+  tick(11999);
+  assert.equal(presenter.getState().regionalStatus, 'loading');
+  tick(1);
   assert.equal(presenter.getState().regionalStatus, 'error');
-  assert.equal(presenter.getState().basemap, 'map');
+  const failed = map.getSource(SATELLITE.id);
   tick(180000);
-  assert.equal(map.getSource(SATELLITE.id), regional);
-  assert.equal(requests.length, 1);
-  assert.equal(presenter.getState().basemap, 'map');
+  assert.equal(map.getSource(SATELLITE.id), failed);
+  assert.equal(presenter.getState().basemap, 'satellite');
+  assert.equal(surface.loads, 1);
 });
 
-test('current-time texture pauses while hidden, catches up once and reuses the same canvas', async t => {
-  const { map, presenter, requests, tick } = await fixture(t, { initial: { basemap: 'satellite', lighting: 'live' } });
-  requests[0].resolve(); await settle();
-  const source = map.getSource(NASA_IMAGERY.id);
-  const draws = requests[0].draws;
-  assert.equal(draws.at(-1).mode, 'live');
-  assert.ok(Number.isFinite(draws.at(-1).sun.longitude));
-  map.emit('render');
-  assert.equal(source.playing, false);
+test('live lighting advances on the second minute, pauses while hidden and catches up once', async t => {
+  const { map, presenter, surface, tick } = await fixture(t, { initial: { ...satellite, lighting: 'live' } });
+  surface.publish('ready'); surface.publish('night');
+  const sun = surface.last.sun;
+  assert.equal(sun.timestamp, START);
+  assert.ok(Number.isFinite(sun.longitude) && Number.isFinite(sun.latitude));
+  assert.deepEqual(solarBands(map), [0, -6, -12, -18]);
+  const updates = map.dataChanges.length;
+  tick(1000);
+  assert.equal(map.dataChanges.length, updates);
+  tick(59000);
+  assert.equal(surface.last.sun.timestamp, START + 60000);
+  assert.notEqual(surface.last.sun.longitude, sun.longitude);
+  tick(60000);
+  assert.equal(presenter.getState().solarTime, START + 120000);
+  assert.equal(map.dataChanges.length, updates + 2);
   presenter.setVisible(false);
-  const hiddenDraws = draws.length;
+  const hidden = surface.draws.length;
   tick(180000);
-  assert.equal(draws.length, hiddenDraws);
-  presenter.setVisible(true);
-  assert.equal(presenter.getState().solarTime, START + 180000);
-  assert.equal(draws.length, hiddenDraws + 1);
-  assert.equal(map.getSource(NASA_IMAGERY.id), source);
-  map.emit('render'); tick(60000);
-  assert.equal(presenter.getState().solarTime, START + 240000);
-  assert.equal(draws.length, hiddenDraws + 2);
-  presenter.setVisible(false);
-  assert.equal(source.playing, false, 'Pending canvas refresh pauses immediately on hide');
-  assert.equal(map.listeners.get('render')?.size || 0, 0, 'Pending pause callback is removed');
+  assert.equal(surface.draws.length, hidden);
+  presenter.setVisible(true); presenter.setVisible(true);
+  assert.equal(surface.draws.length, hidden + 1);
+  assert.equal(surface.last.sun.timestamp, START + 300000);
+  tick(60000);
+  assert.equal(surface.draws.length, hidden + 2);
+  assert.equal(presenter.getState().solarTime, START + 360000);
 });
 
-test('disposal aborts a pending global load and ignores its eventual result', async t => {
-  const { map, presenter, requests, changes, tick } = await fixture(t, { initial: { basemap: 'satellite', lighting: 'live' } });
-  const signal = requests[0].options.signal;
-  presenter.destroy();
-  assert.equal(signal.aborted, true);
-  const before = changes.length;
-  requests[0].resolve(); await settle();
-  presenter.setVisible(false); presenter.setVisible(true);
-  loaded(map); fail(map); tick(180000);
-  assert.equal(map.getSource(NASA_IMAGERY.id), undefined);
-  assert.equal(changes.length, before);
-  assert.equal(map.listeners.get('render')?.size || 0, 0);
-});
-
-test('manual lighting clears or fills geographic shading and stops the live clock', async t => {
-  const { map, presenter, tick } = await fixture(t, { initial: { lighting: 'live' } });
-  const eventSource = map.getSource('atlas-quakes');
+test('manual night uses one uniform background without a geographic seam and day clears it', async t => {
+  const { map, presenter, surface, tick } = await fixture(t, { initial: { lighting: 'live' } });
   presenter.setOptions({ lighting: 'night', atmosphere: false });
-  assert.deepEqual(map.getSource('atlas-solar').data.features.map(feature => feature.properties.altitude), [90]);
+  assert.deepEqual(solarBands(map), []);
+  assert.equal(map.getLayer('atlas-night').type, 'background');
+  assert.ok(nightShade(map) > 0 && nightShade(map) < 1);
   assert.equal(map.sky['atmosphere-blend'], 0);
-  presenter.setOptions({ lighting: 'day' });
-  assert.equal(map.getSource('atlas-solar').data.features.length, 0);
+  assert.equal(presenter.getState().solarTime, null);
   const updates = map.dataChanges.length;
   tick(120000);
   assert.equal(map.dataChanges.length, updates);
-  assert.equal(map.getSource('atlas-quakes'), eventSource);
+  presenter.setOptions(satellite);
+  surface.publish('ready'); surface.publish('night');
+  assert.equal(surface.last.mode, 'night');
+  assert.equal(surface.last.sun, null);
+  assert.equal(presenter.getState().nightStatus, 'ready');
+  const fade = nightShade(map);
+  assert.equal(fade[0], 'interpolate');
+  assert.equal(fade[4], 0, 'Black Marble must not be darkened twice at overview zoom');
+  assert.ok(fade[6] > 0, 'Regional daylight images still need a night tint');
+  presenter.setOptions({ lighting: 'day' });
+  assert.equal(nightShade(map), 0);
+  assert.deepEqual(solarBands(map), []);
+});
+
+test('a missing night texture leaves day imagery available with a night tint', async t => {
+  const { map, presenter, surface } = await fixture(t, { initial: { ...satellite, lighting: 'night' } });
+  surface.publish('ready'); surface.publish('nightError');
+  assert.equal(presenter.getState().nightStatus, 'error');
+  assert.equal(presenter.getState().globalStatus, 'ready');
+  assert.equal(surface.last.active, true);
+  assert.ok(nightShade(map) > 0);
+  presenter.setOptions({ lighting: 'day' });
+  assert.equal(nightShade(map), 0);
+  assert.equal(surface.loads, 1);
+});
+
+test('disposal stops timers and ignores late image, tile and control events', async t => {
+  const { map, presenter, changes, surface, tick } = await fixture(t, { initial: { ...satellite, lighting: 'live' }, zoom: 6 });
+  const before = [changes.length, surface.draws.length, map.dataChanges.length];
+  presenter.destroy(); presenter.destroy();
+  assert.equal(surface.destroys, 1);
+  for (const type of ['zoom', 'sourcedata', 'error']) assert.equal(map.listeners.get(type).size, 0);
+  surface.publish('ready'); surface.publish('night'); surface.publish('error');
+  loaded(map); fail(map); map.setZoom(1);
+  presenter.setVisible(false); presenter.setVisible(true);
+  presenter.setOptions({ lighting: 'day' });
+  presenter.setTheme({ dark: true });
+  presenter.retryImagery();
+  tick(180000);
+  assert.equal(surface.loads, 1);
+  assert.deepEqual([changes.length, surface.draws.length, map.dataChanges.length], before);
 });
 
 test('stored appearance values are restricted to supported modes', () => {

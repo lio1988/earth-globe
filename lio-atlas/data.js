@@ -37,7 +37,7 @@ const SOURCES = Object.freeze({
   iss: { source: 'Where the ISS at?', sourceUrl: 'https://wheretheiss.at/' },
   geocoding: { source: 'Open-Meteo / GeoNames', sourceUrl: 'https://open-meteo.com/en/docs/geocoding-api' },
   weather: { source: 'Open-Meteo', sourceUrl: 'https://open-meteo.com/' },
-  cities: { source: 'Lio Atlas · ενσωματωμένος κατάλογος πόλεων', sourceUrl: '' },
+  cities: { source: 'Lio Atlas · ενσωματωμένος κατάλογος περιοχών', sourceUrl: '' },
 });
 
 export class DataSourceError extends Error {
@@ -237,9 +237,13 @@ const city = (id, name, country, countryCode, latitude, longitude, aliases) => O
 });
 
 export const CITIES = Object.freeze([
-  city('thessaloniki', 'Θεσσαλονίκη', 'Ελλάδα', 'GR', 40.6401, 22.9444, ['Thessaloniki', 'Saloniki', 'Selanik']),
-  city('athens', 'Αθήνα', 'Ελλάδα', 'GR', 37.9838, 23.7275, ['Athens', 'Athina']),
-  city('heraklion', 'Ηράκλειο', 'Ελλάδα', 'GR', 35.3387, 25.1442, ['Heraklion', 'Iraklio', 'Crete']),
+  city('thessaloniki', 'Θεσσαλονίκη', 'Ελλάδα', 'GR', 40.6401, 22.9444, ['Thessaloniki', 'Saloniki', 'Selanik', 'Thessalonica', 'Thesaloniki', 'Salonica', 'Σαλονίκη']),
+  city('athens', 'Αθήνα', 'Ελλάδα', 'GR', 37.9838, 23.7275, ['Athens', 'Athina', 'Athena', 'Αθήναι']),
+  city('piraeus', 'Πειραιάς', 'Ελλάδα', 'GR', 37.9420, 23.6469, ['Piraeus', 'Peiraias', 'Piraias', 'Pireas', 'Piraeas']),
+  city('chania', 'Χανιά', 'Ελλάδα', 'GR', 35.5138, 24.0180, ['Chania', 'Hania', 'Khania', 'Xania']),
+  city('heraklion', 'Ηράκλειο', 'Ελλάδα', 'GR', 35.3387, 25.1442, ['Heraklion', 'Iraklio', 'Iraklion', 'Heraklio', 'Irakleio', 'Ηράκλειον']),
+  city('rethymno', 'Ρέθυμνο', 'Ελλάδα', 'GR', 35.3667, 24.4747, ['Rethymno', 'Rethimno', 'Rethymnon', 'Ρέθυμνον']),
+  city('agios-nikolaos', 'Άγιος Νικόλαος', 'Ελλάδα', 'GR', 35.1910, 25.7167, ['Agios Nikolaos', 'Aghios Nikolaos', 'Ayios Nikolaos', 'Ag Nikolaos', 'Αγ Νικόλαος']),
   city('corfu', 'Κέρκυρα', 'Ελλάδα', 'GR', 39.6243, 19.9217, ['Corfu', 'Kerkyra']),
   city('tirana', 'Τίρανα', 'Αλβανία', 'AL', 41.3275, 19.8187, ['Tirana', 'Tiranë', 'Tirane']),
   city('sarande', 'Άγιοι Σαράντα', 'Αλβανία', 'AL', 39.8756, 20.0053, ['Sarandë', 'Sarande', 'Saranda']),
@@ -280,7 +284,31 @@ export function parsePlaces(payload) {
   return results;
 }
 
-const normalise = (value) => value.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLocaleLowerCase('el-GR');
+const normalise = value => value.normalize('NFD').replace(/\p{Diacritic}/gu, '')
+  .toLocaleLowerCase('el-GR').replace(/ς/g, 'σ').replace(/[\s.,'’_-]+/g, '');
+
+// Area results use the same coordinates and labels as city results. Only these
+// two carry a destination so the map can fit the area rather than drop a pin.
+const areas = [
+  { ...city('greece', 'Ελλάδα', 'Ελλάδα', 'GR', 38.25, 24.5,
+    ['Greece', 'Ellada', 'Hellas', 'Ελλάς', 'Ελλάδος']), destination: 'greece' },
+  { ...city('crete', 'Κρήτη', 'Ελλάδα', 'GR', 35.26, 24.99,
+    ['Crete', 'Kriti', 'Krete', 'Κρήτης']), destination: 'crete' },
+];
+const onCrete = new Set(['chania', 'heraklion', 'rethymno', 'agios-nikolaos']);
+const localIndex = [...areas, ...CITIES].map(place => ({
+  place, keys: [place.name, ...place.aliases].map(normalise),
+}));
+function localPlace(place, lang) {
+  if (place.countryCode !== 'GR') return place;
+  const en = lang === 'en';
+  const name = en ? place.aliases[0] : place.name;
+  const country = en ? 'Greece' : place.country;
+  const admin1 = onCrete.has(place.id) ? (en ? 'Crete' : 'Κρήτη') : '';
+  const label = [...new Set([name, admin1, country].filter(Boolean))].join(', ');
+  const source = en ? 'Lio Atlas · offline place index' : SOURCES.cities.source;
+  return { ...place, name, country, admin1, label, source };
+}
 
 /** Results include an explicit fallback flag when the static city index is used. */
 export async function searchPlaces(query, language = 'el', options) {
@@ -288,9 +316,24 @@ export async function searchPlaces(query, language = 'el', options) {
   const name = query.trim().slice(0, 120);
   if (name.length < 2) return { results: [], ...SOURCES.geocoding, fetchedAt: Date.now(), fallback: false };
   const queryKey = normalise(name);
-  const localMatches = CITIES.filter((place) => [place.name, ...place.aliases]
-    .some((alias) => normalise(alias).includes(queryKey))).slice(0, 8);
   const lang = typeof language === 'string' && /^[a-z]{2}$/.test(language) ? language : 'en';
+  const matches = [];
+  if (queryKey.length >= 2) for (const { place, keys } of localIndex) {
+    let key = queryKey;
+    if (place.countryCode === 'GR' && place.id !== 'greece') key = key.replace(/(greece|ελλαδα)$/, '');
+    if (onCrete.has(place.id)) key = key.replace(/(crete|κρητησ?)$/, '');
+    if (key.length < 2) continue;
+    const rank = keys.includes(key) ? 0 : keys.some(k => k.startsWith(key)) ? 1 : 2;
+    if (rank < 2 || keys.some(k => k.includes(key))) matches.push({ place, rank });
+  }
+  matches.sort((a,b) => a.rank - b.rank);
+  const localMatches = matches.slice(0, 8).map(({place}) => localPlace(place, lang));
+  // Exact and prefix matches for Greek locations never wait for a fetch timeout.
+  if (matches.some(({place, rank}) => rank < 2 && place.countryCode === 'GR')) {
+    return { results: localMatches, source: localMatches[0].source, sourceUrl: '', fetchedAt: Date.now(), fallback: true,
+      fallbackReason: lang === 'en' ? 'The local index also works offline.'
+        : 'Ο τοπικός κατάλογος λειτουργεί και όταν η σύνδεση δεν είναι διαθέσιμη.' };
+  }
   const url = new URL(ENDPOINTS.geocoding);
   url.search = new URLSearchParams({ name, count: '8', language: lang, format: 'json' }).toString();
   try {

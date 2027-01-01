@@ -1,148 +1,301 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { projectEquirectangular, blendEarth, createEarthTexture, MERCATOR_LATITUDE_LIMIT } from '../earth-texture.js';
+import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { drawFrame, createSurface } from '../earth-texture.js';
 
-function pixels(width, height, color) {
-  const data = new Uint8ClampedArray(width * height * 4);
-  for (let y = 0; y < height; y++) for (let x = 0; x < width; x++) {
-    data.set(typeof color === 'function' ? color(x, y) : color, (y * width + x) * 4);
+const radians = Math.PI / 180;
+const day = [210, 180, 139, 255];
+const night = [36, 36, 66, 255];
+
+function texture(w, h, color) {
+  const bytes = new Uint8ClampedArray(w * h * 4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    bytes.set(typeof color === 'function' ? color(x, y) : color, (y * w + x) * 4);
   }
-  return data;
+  return { w, h, bytes };
 }
-const pixel = (data, size, x, y) => [...data.slice((y * size + x) * 4, (y * size + x + 1) * 4)];
+const solid = color => texture(2, 2, color);
+const world = { day: solid(day), night: solid(night) };
 
-test('projection preserves Greenwich/equator and east-west/north-south orientation', () => {
-  const source = pixels(9, 9, (x, y) => [x * 25, y * 25, 30, 255]);
-  const projected = projectEquirectangular(source, 9, 9, { size: 9 });
-  assert.deepEqual(pixel(projected, 9, 4, 4), [100, 100, 30, 255]);
-  assert.equal(pixel(projected, 9, 2, 4)[0], 50, 'Western longitudes remain west');
-  assert.equal(pixel(projected, 9, 6, 4)[0], 150, 'Eastern longitudes remain east');
-  assert.ok(pixel(projected, 9, 4, 2)[1] < 50, 'Mercator upper quarter samples farther north than an unprojected image');
-  assert.ok(pixel(projected, 9, 4, 6)[1] > 150, 'Southern latitudes remain south');
-  assert.ok(Math.abs(MERCATOR_LATITUDE_LIMIT - 85.0511287798066) < 1e-10);
-});
-
-test('known 60-degree geographic parallel is projected near its Mercator row', () => {
-  // Bright stripe from 59 to 61 degrees north in a one-degree source grid.
-  const source = pixels(360, 180, (_, y) => [0, Math.abs((89.5 - y) - 60) <= 1 ? 255 : 0, 0, 255]);
-  const projected = projectEquirectangular(source, 360, 180, { size: 512 });
-  const expectedRow = 148; // Web Mercator y(60 N) = 0.2904... of the world.
-  assert.ok(pixel(projected, 512, 256, expectedRow)[1] > 200);
-  assert.equal(pixel(projected, 512, 256, 85)[1], 0, 'Simple vertical stretching would put the stripe here');
-  assert.equal(pixel(projected, 512, 256, 363)[1], 0, 'North must not be flipped to south');
-});
-
-test('bilinear sampling wraps longitudes at the antimeridian and clamps latitude edges', () => {
-  const source = pixels(2, 1, x => [x * 200, 40, 0, 255]);
-  const projected = projectEquirectangular(source, 2, 1, { size: 4 });
-  assert.deepEqual([0, 1, 2, 3].map(x => pixel(projected, 4, x, 2)[0]), [50, 50, 150, 150]);
-  const poles = projectEquirectangular(pixels(1, 2, (_, y) => [0, y * 200, 0, 255]), 1, 2, { size: 4 });
-  assert.equal(pixel(poles, 4, 1, 0)[1], 0);
-  assert.equal(pixel(poles, 4, 1, 3)[1], 200);
-});
-
-test('manual modes preserve original NASA pixels and never mutate their input arrays', () => {
-  const day = pixels(3, 3, (x, y) => [x * 60, y * 60, 170, 255]);
-  const night = pixels(3, 3, (x, y) => [x * 30, 30, y * 30, 255]);
-  const beforeDay = day.slice(); const beforeNight = night.slice();
-  const dayResult = blendEarth(day, night, { size: 3, mode: 'day' });
-  const nightResult = blendEarth(day, night, { size: 3, mode: 'night' });
-  assert.deepEqual(dayResult, day); assert.notEqual(dayResult, day);
-  assert.deepEqual(nightResult, night); assert.notEqual(nightResult, night);
-  blendEarth(day, night, { size: 3, mode: 'live', sun: { longitude: 0, latitude: 0 } });
-  assert.deepEqual(day, beforeDay); assert.deepEqual(night, beforeNight);
-});
-
-test('live lighting keeps the subsolar hemisphere bright and both dateline edges in night', () => {
-  const size = 361;
-  const day = pixels(size, size, [200, 150, 80, 255]);
-  const night = pixels(size, size, [8, 25, 50, 255]);
-  const lit = blendEarth(day, night, { size, mode: 'live', sun: { longitude: 0, latitude: 0 } });
-  assert.deepEqual(pixel(lit, size, 180, 180), [200, 150, 80, 255]);
-  assert.deepEqual(pixel(lit, size, 0, 180), [8, 25, 50, 255]);
-  assert.deepEqual(pixel(lit, size, 360, 180), [8, 25, 50, 255]);
-  const aroundDateline = blendEarth(day, night, { size, mode: 'live', sun: { longitude: 180, latitude: 0 } });
-  assert.deepEqual(pixel(aroundDateline, size, 0, 180), [200, 150, 80, 255]);
-  assert.deepEqual(pixel(aroundDateline, size, 360, 180), [200, 150, 80, 255]);
-  assert.deepEqual(pixel(aroundDateline, size, 180, 180), [8, 25, 50, 255]);
-});
-
-test('twilight is smooth, monotone and restricted to the geographic night side', () => {
-  const size = 361;
-  const day = pixels(size, size, [240, 240, 240, 255]);
-  const night = pixels(size, size, [0, 0, 0, 255]);
-  const result = blendEarth(day, night, { size, mode: 'live', sun: { longitude: 0, latitude: 0 } });
-  const row = Array.from({ length: 20 }, (_, i) => pixel(result, size, 267 + i, 180)[0]);
-  assert.equal(row[0], 240, 'Daylight before the terminator is unchanged');
-  assert.equal(row.at(-1), 0, 'Full night follows nautical twilight');
-  assert.ok(row.some(value => value > 80 && value < 160), 'Twilight contains intermediate brightness');
-  for (let i = 1; i < row.length; i++) assert.ok(row[i] <= row[i - 1]);
-  assert.ok(Math.max(...row.slice(1).map((value, i) => Math.abs(value - row[i]))) < 35, 'No hard day-night seam');
-});
-
-test('solstice lighting follows latitude, including polar day and polar night', () => {
-  const size = 99;
-  const day = pixels(size, size, [200, 200, 200, 255]);
-  const night = pixels(size, size, [5, 5, 5, 255]);
-  const summer = blendEarth(day, night, { size, mode: 'live', sun: { longitude: 0, latitude: 23.44 } });
-  const winter = blendEarth(day, night, { size, mode: 'live', sun: { longitude: 0, latitude: -23.44 } });
-  for (const x of [0, 25, 49, 74, 98]) {
-    assert.equal(pixel(summer, size, x, 0)[0], 200);
-    assert.equal(pixel(summer, size, x, 98)[0], 5);
-    assert.equal(pixel(winter, size, x, 0)[0], 5);
-    assert.equal(pixel(winter, size, x, 98)[0], 200);
-  }
-});
-
-test('bad input images, excessive output sizes and invalid live coordinates fail clearly', async () => {
-  const rgba = pixels(2, 2, [1, 2, 3, 255]);
-  assert.throws(() => projectEquirectangular(rgba, 4, 4, { size: 2 }), /RGBA/);
-  assert.throws(() => projectEquirectangular(rgba, 2, 2, { size: 2048 }), /size/);
-  assert.throws(() => projectEquirectangular(rgba, 0, 2, { size: 2 }), /dimensions/);
-  assert.throws(() => blendEarth(rgba, rgba, { size: 2, mode: 'live' }), /subsolar/);
-  assert.throws(() => blendEarth(rgba, rgba, { size: 2, mode: 'live', sun: { longitude: 0, latitude: 91 } }), /subsolar/);
-  assert.throws(() => blendEarth(rgba, rgba, { size: 2, mode: 'automatic' }), /mode/);
-  await assert.rejects(createEarthTexture({}), /URLs/);
-  await assert.rejects(createEarthTexture({ dayURL: 'day.jpg', nightURL: 'night.jpg' }), /browser/);
-});
-
-function browserImageFixture(t, failImmediately = false) {
-  const documentDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'document');
-  const imageDescriptor = Object.getOwnPropertyDescriptor(globalThis, 'Image');
-  const images = [];
-  Object.defineProperty(globalThis, 'document', { configurable: true, value: {} });
-  Object.defineProperty(globalThis, 'Image', { configurable: true, value: class {
-    constructor() { images.push(this); }
-    set src(value) {
-      this.url = value;
-      if (value && failImmediately) queueMicrotask(() => this.onerror?.());
-    }
-  } });
-  t.after(() => {
-    if (documentDescriptor) Object.defineProperty(globalThis, 'document', documentDescriptor);
-    else delete globalThis.document;
-    if (imageDescriptor) Object.defineProperty(globalThis, 'Image', imageDescriptor);
-    else delete globalThis.Image;
+// Predecoded samples of the bundled NASA images. Each cell contains RGB at
+// floor((x + 0.5) * width / 12), floor((y + 0.5) * height / 6), from north
+// to south. Node does not need a browser, WebP decoder or JPEG dependency.
+function sampleGrid(rows) {
+  const rgb = Buffer.from(rows.replace(/\s/g, ''), 'hex');
+  assert.equal(rgb.length, 12 * 6 * 3);
+  return texture(12, 6, (x, y) => {
+    const i = (y * 12 + x) * 3;
+    return [rgb[i], rgb[i + 1], rgb[i + 2], 255];
   });
-  return images;
 }
+const nasa = {
+  day: sampleGrid(`
+    1f4a79 0e254f 184379 1f4a80 fcfffe 1d4577 1d467f 204d84 1e4c81 484731 1f4870 24518b
+    02081a 091a3b 726a49 273d16 041029 0a142e 28402b 645c3d 796e4f 9e8665 1a2f11 02081a
+    03091b 040a1f 0d2b51 0b1838 0e204a 9e8c65 c7af8a 8c7d5d 525331 565c36 010b21 03091b
+    02081a 081834 091d3d 73705c 433d1f 0e264b 634e35 0c2755 02081a 02081a 564128 051735
+    02081a 01061b 0e2148 1c4e88 02081a 0b274d 00041d 183d70 0d2349 0d2045 05112b 070f25
+    0d224b bbbbbb f1f1f1 eff2f1 204d86 edf3f8 eff1f3 eff2f1 ebf2f4 eff2f1 edf1f2 233e79`),
+  night: sampleGrid(`
+    05050f 05050f 04040e 05050f 2a3050 05050f 05050f 05050f 05050f 2f3255 05050f 05050f
+    05050f 05050f 17182d 2d2926 05050f 05050f 15151f 131524 16142a 1e1b36 0a0a14 05050f
+    05050f 05050f 05050f 070711 05050f 191a2f 24213e 171731 151723 313244 05050f 05050f
+    05050f 05050f 05050f 141332 111022 05050f 15132b 05050f 05050f 05050f 121025 05050f
+    05050f 05050f 05050f 05050f 05050f 05050f 05050f 05050f 05050f 05050f 05050f 05050f
+    05050f 2a3354 2a3354 2a3354 05050f 2a3354 2a3354 2a3354 2a3354 2a3354 2a3354 06050d`)
+};
 
-test('a failed NASA asset rejects clearly and cancels the other image load', async t => {
-  const images = browserImageFixture(t, true);
-  await assert.rejects(createEarthTexture({ dayURL: 'day.jpg', nightURL: 'night.jpg', size: 2 }), /Could not load the NASA/);
-  assert.equal(images.length, 2);
-  assert.ok(images.every(image => image.url === '' && image.onload === null && image.onerror === null));
+test('NASA textures match the documented Blue Marble and Black Marble files', () => {
+  for (const [file, hash] of [
+    ['nasa-blue-marble.webp', '4a8b31164a6801813e97a829af47c9998b4d6f65defa693352d4f4fb39367fc6'],
+    ['nasa-black-marble-2016.jpg', 'd87de751a264e4f8ff69c68de5dab9606daee87a6f15ae743c93200743bd7ec1']
+  ]) {
+    const data = readFileSync(new URL('../assets/' + file, import.meta.url));
+    assert.equal(createHash('sha256').update(data).digest('hex'), hash, file);
+  }
 });
 
-test('image timeouts and explicit cancellation settle without retained image handlers', async t => {
-  const images = browserImageFixture(t);
-  t.mock.timers.enable({ apis: ['setTimeout'] });
-  const timeout = assert.rejects(createEarthTexture({ dayURL: 'day.jpg', nightURL: 'night.jpg', size: 2, timeoutMs: 1000 }), /timed out/);
-  t.mock.timers.tick(1001);
-  await timeout;
-  const controller = new AbortController();
-  const cancelled = assert.rejects(createEarthTexture({ dayURL: 'day.jpg', nightURL: 'night.jpg', size: 2, signal: controller.signal }), { name: 'AbortError' });
-  controller.abort();
-  await cancelled;
-  assert.ok(images.every(image => image.url === '' && image.onload === null && image.onerror === null));
+// Pinhole camera three Earth radii from the origin with an off-center
+// principal point, as on a map with a left-hand panel. From Greenwich at
+// zero latitude, 30 degrees on either axis projects exactly 28 pixels away.
+const cx = 66, cy = 60;
+function globe(lng = 0, lat = 0) {
+  const l = lng * radians, p = lat * radians;
+  const outward = [Math.cos(p) * Math.sin(l), Math.sin(p), Math.cos(p) * Math.cos(l)];
+  const east = [Math.cos(l), 0, -Math.sin(l)];
+  const north = [-Math.sin(p) * Math.sin(l), Math.cos(p), -Math.sin(p) * Math.cos(l)];
+  const focal = 28 * (3 - Math.cos(30 * radians)) / Math.sin(30 * radians);
+  const centerPoint = { x: cx + .5, y: cy + .5 };
+  return {
+    isGlobeRendering: true, zoom: 2, width: 129, height: 121, centerPoint,
+    center: { lng, lat }, cameraPosition: outward.map(n => 3 * n),
+    getRayDirectionFromPixel({ x, y }) {
+      const ray = outward.map((n, i) =>
+        -focal * n + (x - centerPoint.x) * east[i] - (y - centerPoint.y) * north[i]);
+      const length = Math.hypot(...ray);
+      return ray.map(n => n / length);
+    }
+  };
+}
+
+function flat(width, height, zoom = 2) {
+  return {
+    width, height, zoom, isGlobeRendering: false,
+    screenPointToMercatorCoordinate: ({ x, y }) => ({ x: x / width, y: y / height })
+  };
+}
+function render(tr, { images = world, views = [], mode = 'day', sun = null, air = false, fast = false } = {}) {
+  let frame;
+  const ctx = {
+    canvas: {}, createImageData: (w, h) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+    putImageData(image, x, y) {
+      assert.deepEqual([x, y], [0, 0]);
+      frame = image.data;
+    }
+  };
+  drawFrame(ctx, tr, images, views, mode, sun, air, tr.width, tr.height, fast);
+  assert.deepEqual([ctx.canvas.width, ctx.canvas.height], [tr.width, tr.height]);
+  assert.equal(frame.length, 4 * tr.width * tr.height);
+  return (x, y) => {
+    const i = (y * tr.width + x) * 4;
+    return [...frame.subarray(i, i + 4)];
+  };
+}
+
+test('the distant globe paints nonblack NASA pixels in day, night and live modes', () => {
+  const original = structuredClone(nasa);
+  const sun = { longitude: 15, latitude: 15 };
+  for (const mode of ['day', 'night', 'live']) {
+    const pixel = render(globe(15, 15), { images: nasa, mode, sun });
+    assert.deepEqual(pixel(cx, cy), mode === 'night' ? [36, 33, 62, 255] : [199, 175, 138, 255]);
+    assert.deepEqual(pixel(0, 0), [0, 0, 0, 0], 'space must stay transparent');
+    let visible = 0, black = 0;
+    for (let y = 0; y < 121; y++) for (let x = 0; x < 129; x++) {
+      const [r, g, b, alpha] = pixel(x, y);
+      if (alpha) { visible++; if (r + g + b === 0) black++; }
+    }
+    assert.ok(visible > 5500 && visible < 5700, 'expected a complete disk');
+    assert.equal(black, 0, mode);
+  }
+  assert.deepEqual(nasa, original, 'drawing must not alter decoded source pixels');
+});
+
+test('the padded camera keeps east on the right, north up and the center on Greenwich', () => {
+  const grid = texture(12, 6, (x, y) => [20 + x * 20, 30 + y * 30, 116, 255]);
+  const pixel = render(globe(), { images: { day: grid } });
+  assert.deepEqual(pixel(cx, cy), [130, 105, 116, 255]);
+  assert.deepEqual(pixel(cx + 28, cy), [150, 105, 116, 255]);
+  assert.deepEqual(pixel(cx - 28, cy), [110, 105, 116, 255]);
+  assert.deepEqual(pixel(cx, cy - 28), [130, 75, 116, 255]);
+  assert.deepEqual(pixel(cx, cy + 28), [130, 135, 116, 255]);
+});
+
+test('live sunlight follows longitude and crosses twilight smoothly in both render paths', () => {
+  const sun = { longitude: 90, latitude: 0 };
+  for (const fast of [false, true]) {
+    const pixel = render(globe(), { mode: 'live', sun, fast });
+    assert.deepEqual(pixel(cx + 28, cy), day);
+    assert.deepEqual(pixel(cx - 28, cy), night);
+    const row = Array.from({ length: 17 }, (_, i) => pixel(cx - 16 + i, cy)[0]);
+    assert.equal(row[0], night[0]);
+    assert.equal(row.at(-1), day[0]);
+    assert.ok(row.some(r => r > 90 && r < 150));
+    assert.ok(row.slice(1).every((r, i) => r >= row[i] && r - row[i] < 30));
+    const opposite = render(globe(180, 0), { mode: 'live', sun: { longitude: 0, latitude: 0 }, fast });
+    assert.deepEqual(opposite(cx, cy), night);
+  }
+});
+
+test('atmosphere tints the limb without changing the center or painting the sky', () => {
+  const pixel = render(globe(), { air: true });
+  assert.deepEqual(pixel(cx, cy), day);
+  assert.ok(pixel(cx + 42, cy)[2] > day[2]);
+  assert.equal(pixel(cx + 43, cy)[3], 0);
+});
+
+test('Mercator wraps across the antimeridian and samples the 60° N parallel at its projected row', () => {
+  const seam = render(flat(4, 1), { images: { day: texture(2, 1, x => [x * 200, 40, 0, 255]) } });
+  assert.deepEqual([0, 1, 2, 3].map(x => seam(x, 0)[0]), [50, 50, 150, 150]);
+  const stripe = texture(1, 180, (_, y) => [0, Math.abs(89.5 - y - 60) <= 1 ? 255 : 0, 0, 255]);
+  const pixel = render(flat(1, 512), { images: { day: stripe } });
+  assert.equal(pixel(0, 148)[1], 255);
+  assert.equal(pixel(0, 85)[1], 0);
+  assert.equal(pixel(0, 363)[1], 0);
+});
+
+test('solstice lighting puts the polar regions on opposite sides of the terminator', () => {
+  for (const latitude of [23.44, -23.44]) {
+    const pixel = render(flat(11, 99), { mode: 'live', sun: { longitude: 0, latitude } });
+    for (const x of [0, 5, 10]) {
+      assert.deepEqual(pixel(x, 0), latitude > 0 ? day : night);
+      assert.deepEqual(pixel(x, 98), latitude > 0 ? night : day);
+    }
+  }
+});
+
+test('regional crops appear by zoom, blend at borders and leave distant places uncovered', () => {
+  const greece = [80, 110, 140, 255], crete = [200, 50, 40, 255];
+  const views = [
+    { id: 'greece', bounds: [19, 33, 30, 42], image: solid(greece) },
+    { id: 'crete', bounds: [23, 34, 27, 36], image: solid(crete) }
+  ];
+  function at(zoom, lng, fast = false) {
+    const tr = flat(3, 3, zoom);
+    tr.screenPointToMercatorCoordinate = ({ x, y }) => ({
+      x: .5 + lng / 360 + (x - 1.5) * .00001,
+      y: .5 - Math.asinh(Math.tan(35 * radians)) / (2 * Math.PI) + (y - 1.5) * .00001
+    });
+    return render(tr, { views, fast })(1, 1);
+  }
+  for (const fast of [false, true]) {
+    assert.deepEqual(at(2, 25, fast), day);
+    assert.deepEqual(at(5, 25, fast), greece);
+    assert.deepEqual(at(8, 25, fast), crete);
+    assert.deepEqual(at(8, 23, fast), greece);
+    assert.deepEqual(at(8, 23.125, fast), [140, 80, 90, 255]);
+    assert.deepEqual(at(8, -80, fast), day);
+  }
+});
+
+test('a missing night texture leaves daytime imagery visible, even with live lighting', () => {
+  for (const mode of ['night', 'live']) {
+    const pixel = render(globe(), { images: { day: world.day }, mode, sun: { longitude: 180, latitude: 0 } });
+    assert.deepEqual(pixel(cx, cy), day);
+  }
+});
+
+// Minimal DOM with controlled decodes and animation frames. The renderer and
+// its real load/retry/destroy logic run unchanged, including the 2D copy.
+function surfaceFixture(t) {
+  const images = [], events = [], frames = new Map(), listeners = new Map();
+  let serial = 0, ground;
+  const canvas = () => {
+    const node = { setAttribute() {}, remove() { node.removed = true; } };
+    let decoded;
+    const ctx = {
+      canvas: node,
+      drawImage(img) { decoded = img.url === 'night' ? night : day; },
+      getImageData() { return { data: solid(decoded).bytes }; },
+      createImageData(w, h) { return { data: new Uint8ClampedArray(w * h * 4) }; },
+      putImageData({ data }) {
+        if (node.fail) throw Error('Test drawing failure');
+        const i = (cy * node.width + cx) * 4;
+        node.pixel = [...data.slice(i, i + 4)];
+      }
+    };
+    node.getContext = type => type === '2d' ? ctx : null;
+    return node;
+  };
+  const globals = {
+    document: { createElement: canvas }, window: { devicePixelRatio: 1 },
+    Image: class {
+      naturalWidth = 2;
+      naturalHeight = 2;
+      set src(url) { this.url = url; images.push(this); }
+    },
+    requestAnimationFrame(fn) { frames.set(++serial, fn); return serial; },
+    cancelAnimationFrame(id) { frames.delete(id); }
+  };
+  for (const [key, value] of Object.entries(globals)) {
+    const original = Object.getOwnPropertyDescriptor(globalThis, key);
+    Object.defineProperty(globalThis, key, { configurable: true, value });
+    t.after(() => {
+      if (original) Object.defineProperty(globalThis, key, original);
+      else delete globalThis[key];
+    });
+  }
+  const gl = { parentNode: { insertBefore(node, anchor) { assert.equal(anchor, gl); ground = node; } } };
+  const map = {
+    transform: globe(), getCanvas: () => gl, isMoving: () => false,
+    on(name, fn) { listeners.set(name, fn); },
+    off(name, fn) { assert.equal(listeners.get(name), fn); listeners.delete(name); }
+  };
+  const surface = createSurface(map, { day: 'day', night: 'night' }, [], name => events.push(name));
+  function paint() {
+    for (const [id, fn] of [...frames]) { frames.delete(id); fn(); }
+  }
+  return { surface, images, events, ground, frames, listeners, paint };
+}
+
+test('the 2D ground survives a failed night decode and a drawing retry without duplicate loads', async t => {
+  const { surface, images, events, ground, paint, frames, listeners } = surfaceFixture(t);
+  const errors = t.mock.method(console, 'error', () => {});
+  surface.show(true, 'night', null, false);
+  const task = surface.load();
+  images[0].onload();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(images.map(img => img.url), ['day', 'night']);
+  ground.fail = true;
+  paint();
+  assert.ok(ground.hidden);
+  assert.equal(errors.mock.callCount(), 1);
+  assert.deepEqual(events, ['ready', 'error']);
+  ground.fail = false;
+  await surface.load();
+  surface.show(true, 'night', null, false);
+  images[1].onerror();
+  await task;
+  paint();
+  assert.equal(images.length, 2);
+  assert.deepEqual(events, ['ready', 'error', 'ready', 'nightError']);
+  assert.equal(ground.hidden, false);
+  assert.deepEqual(ground.pixel, day);
+  listeners.get('move')();
+  assert.equal(frames.size, 1);
+  surface.destroy();
+  assert.equal(frames.size, 0);
+  assert.equal(listeners.size, 0);
+  assert.ok(ground.removed);
+});
+
+test('destroying during image load cancels decoding without events or retained handlers', async t => {
+  const { surface, images, events } = surfaceFixture(t);
+  const pending = surface.load();
+  surface.destroy();
+  await pending;
+  assert.equal(images.length, 1);
+  assert.equal(images[0].onload, null);
+  assert.equal(images[0].onerror, null);
+  assert.deepEqual(events, []);
 });

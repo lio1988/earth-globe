@@ -1,6 +1,6 @@
 # Bundled world map data and Earth imagery
 
-## NASA Earth imagery — Lio Atlas 1.1.0
+## NASA Earth imagery — Lio Atlas 1.2
 
 The satellite globe uses bundled historical imagery for the global view, then
 transitions to EOX tiles for close-ups. The images are rendered on the same
@@ -42,11 +42,17 @@ dimensions and hash above identify the precise bundled file.
 
 ### Rendering transformations and limits
 
-Both source textures use an equirectangular world layout. `earth-texture.js`
-resamples them into a 1024-pixel Web Mercator canvas before MapLibre projects
-them onto the globe or flat map. The original source files are not changed.
-The raster extent ends at approximately ±85.05° latitude; the base geography
-remains at the polar caps beyond that extent.
+The satellite view uses an independent Canvas 2D layer aligned to the
+MapLibre camera. It samples the equirectangular photographs on a sphere or
+in a flat map. It also includes four WebP close-ups extracted from the original
+earth-3d.html, for Greece, Crete, Attica and central Athens. Attribution for
+these images and online tiles follows.
+
+EOxCloudless by EOX IT Services GmbH (Contains modified Copernicus Sentinel
+data 2016 & 2017) · https://cloudless.eox.at/ · https://maps.eox.at/
+Licensed under CC BY 4.0 · https://creativecommons.org/licenses/by/4.0/
+The images are cropped and resampled onto the map, with local midtone and detail enhancement, blended edges and
+optional computational shading. They show archived observations.
 
 The global texture fades into EOX imagery from zoom 2.8 to 4.2. Night lights from
 Black Marble belong to the global view. The EOX close-ups use calculated night
