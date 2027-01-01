@@ -27,7 +27,7 @@ export function parseAircraft(payload, lang = 'el') {
     features.push({
       type: 'Feature', id, geometry: { type: 'Point', coordinates: [plane.lon, plane.lat] },
       properties: { id, kind: 'aircraft', title: plane.flight || plane.registration || `${words.unknown} ${plane.id}`,
-        detail: detail.join(' · '), time: plane.time, track: plane.track ?? 0, ground: Boolean(plane.ground),
+        detail: detail.join(' · '), time: plane.time, basis: plane.position ?? 'unknown', track: plane.track ?? 0, ground: Boolean(plane.ground),
         url: `https://adsb.lol/?icao=${encodeURIComponent(plane.id)}` },
     });
   }

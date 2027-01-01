@@ -148,7 +148,7 @@ test('aircraft keep their own measuring time and lose anything that could be mar
   const list = currentAircraft({ now: NOON, ac: [plane, { ...plane, hex: 'zzz' }, { ...plane, seen_pos: 61 }, { ...plane, lat: 'x' },
     { ...plane, hex: '~a1b2c3', flight: '<b>X</b>', alt_baro: 'ground', track: undefined, true_heading: 40 }] }, NOON + 500);
   assert.equal(list.length, 2);
-  assert.deepEqual(list[0], { id: '4692d1', flight: 'AEE123', registration: 'SX-DNA', type: 'A320', lon: 22.9, lat: 40.6, ground: false, altitude: 3000, speed: 180, climb: -640, track: 95, time: NOON - 2000 });
+  assert.deepEqual(list[0], { id: '4692d1', flight: 'AEE123', registration: 'SX-DNA', type: 'A320', lon: 22.9, lat: 40.6, ground: false, altitude: 3000, speed: 180, climb: -640, track: 95, time: NOON - 2000, position: 'unknown' });
   assert.equal(list[1].flight, 'bXb');
   assert.ok(list[1].ground && list[1].altitude === 0 && list[1].track === 40);
   assert.throws(() => currentAircraft({ error: 'x' }, NOON), /Unexpected aircraft format/);

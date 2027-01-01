@@ -1,7 +1,7 @@
 // Live congestion on the main roads of Thessaloniki.
-// Measurements: Hellenic Institute of Transport (CERTH/HIT), ODbL 1.0, through
+// Estimates from vehicles in motion: Hellenic Institute of Transport (CERTH/HIT), ODbL 1.0, through
 // gateway/live.js. Geometry: OpenStreetMap contributors, ODbL 1.0, built by
-// scripts/build-roads.mjs. A road without a recent measurement is not drawn.
+// scripts/build-roads.mjs. A road without a recent estimate is not drawn.
 import { DataSourceError, fetchJSON } from './data.js';
 
 const SOURCE = { source: 'ΕΚΕΤΑ / ΙΜΕΤ', sourceUrl: 'https://data.nap.gov.gr/dataset/traffic-congestion' };
@@ -9,10 +9,6 @@ export const TRAFFIC_COLORS = ['#7d8a92', '#3ecf8e', '#f6a821', '#f0483e'];
 const LEVELS = {
   el: ['', 'Ομαλή κίνηση', 'Μέτρια συμφόρηση', 'Υψηλή συμφόρηση'],
   en: ['', 'Light traffic', 'Moderate congestion', 'Heavy congestion'],
-};
-const NOTE = {
-  el: 'Εκτίμηση από οχήματα εν κινήσει, ανά τέταρτο της ώρας',
-  en: 'Estimated from vehicles in motion, every quarter of an hour',
 };
 
 /** Encoded polyline (precision 5), the compact format used in assets/roads. */
@@ -64,7 +60,7 @@ export function joinTraffic(roads, payload, lang = 'el') {
     features.push({
       type: 'Feature', id, geometry: { type: 'LineString', coordinates },
       properties: { id, kind: 'traffic', road: roads.names[name] || '', title: `${road} · ${words[level]}`, level, rank,
-        oneway, time, detail: NOTE[lang] ?? NOTE.el, url: SOURCE.sourceUrl },
+        oneway, time, url: SOURCE.sourceUrl },
     });
   }
   return features;

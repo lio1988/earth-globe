@@ -154,6 +154,8 @@ export function parseEarthquakes(payload, fetchedAt = Date.now()) {
     features.push(feature(coordinates, {
       id, title: `M ${magnitude.toFixed(1)} · ${place}`, kind: 'earthquake', time,
       detail: `Μέγεθος ${magnitude.toFixed(1)}${depthText}`,
+      // 'automatic', or 'reviewed' by a human: earthquake.usgs.gov/data/comcat/data-eventterms.php
+      basis: text(item.properties.status, 20),
       url: safeUrl(item.properties.url, `https://earthquake.usgs.gov/earthquakes/eventpage/${encodeURIComponent(id)}`),
       magnitude,
     }));

@@ -115,6 +115,11 @@ async function traffic(fetchImpl, now) {
 // day. A free key raises the limit: set ADSB_LOL_KEY in the environment of the
 // server or of the Netlify site, never in a file of this repository.
 export const AIRCRAFT_URL = 'https://api.adsb.lol/v2/point/40.52/22.97/100';
+/**
+ * How a position was found: sent by the aircraft itself (ADS-B, ADS-C), or worked out by
+ * receivers (MLAT) or radar (TIS-B). https://github.com/wiedehopf/readsb, README-json.md
+ */
+const positionFrom = type => /^ads[bcr]/.test(type) ? 'sent' : /^(mlat|tisb)/.test(type) ? 'calculated' : 'unknown';
 const label = (value, limit) => typeof value === 'string' ? value.replace(/[^\w .-]/g, '').trim().slice(0, limit) : '';
 
 export function currentAircraft(payload, now) {
@@ -132,7 +137,7 @@ export function currentAircraft(payload, now) {
       altitude: ground ? 0 : finite(item.alt_baro) ? item.alt_baro : finite(item.alt_geom) ? item.alt_geom : null,
       speed: finite(item.gs) ? item.gs : null, climb: finite(item.baro_rate) ? item.baro_rate : null,
       track: finite(item.track) ? item.track : finite(item.true_heading) ? item.true_heading : null,
-      time: Math.round(measured - age * 1000),
+      time: Math.round(measured - age * 1000), position: positionFrom(item.type),
     });
   }
   return aircraft;

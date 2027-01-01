@@ -463,6 +463,11 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
 .live-source b{font-weight:600}
 .live-source .live-provider{margin:0 4px;color:var(--muted)}
 .live-source .live-when{display:inline-block;font-variant-numeric:tabular-nums}
+/* The kind of a value: a solid line for what was observed, a broken one for an estimate. */
+.quality{display:inline-block;padding:0 6px;border:1px solid;border-radius:8px;color:var(--ink);font-size:.92em;line-height:1.45;letter-spacing:0;white-space:nowrap}
+.quality.estimated{border-style:dashed}
+.quality.recorded,.quality.unstated{border-color:transparent;background:var(--accent-soft)}
+.quality-key{display:flex;flex-direction:column;align-items:flex-start;gap:5px;margin:0 0 14px;color:var(--muted);font-size:12px;line-height:1.5}
 .appearance-row small{display:block;margin-top:2px;color:var(--muted);font-size:11px}
 .appearance-row:has(input:disabled){cursor:default}
 .appearance-row input:disabled{cursor:default}
