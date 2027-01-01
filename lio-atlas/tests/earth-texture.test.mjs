@@ -232,7 +232,7 @@ function surfaceFixture(t) {
     Image: class {
       naturalWidth = 2;
       naturalHeight = 2;
-      set src(url) { this.url = url; images.push(this); }
+      set src(url) { this.requestMode = this.crossOrigin; this.url = url; images.push(this); }
     },
     requestAnimationFrame(fn) { frames.set(++serial, fn); return serial; },
     cancelAnimationFrame(id) { frames.delete(id); }
@@ -257,6 +257,28 @@ function surfaceFixture(t) {
   }
   return { surface, images, events, ground, frames, listeners, paint };
 }
+
+test('redirectable textures request readable pixels before src is assigned and allow retry', async t => {
+  const { surface, images, events, ground, paint } = surfaceFixture(t);
+  const warnings = t.mock.method(console, 'warn', () => {});
+  surface.show(true, 'day', null, false);
+  const failed = surface.load();
+  assert.equal(images[0].requestMode, 'anonymous');
+  images[0].onerror();
+  await failed;
+  assert.deepEqual(events, ['error']);
+  assert.equal(warnings.mock.callCount(), 1);
+  const retry = surface.load();
+  images[1].onload();
+  await new Promise(resolve => setImmediate(resolve));
+  assert.equal(images[2].requestMode, 'anonymous');
+  images[2].onload();
+  await retry;
+  paint();
+  assert.deepEqual(events, ['error', 'ready', 'night']);
+  assert.deepEqual(ground.pixel, day);
+  surface.destroy();
+});
 
 test('the 2D ground survives a failed night decode and a drawing retry without duplicate loads', async t => {
   const { surface, images, events, ground, paint, frames, listeners } = surfaceFixture(t);

@@ -18,9 +18,12 @@ function enhance(image) {
 }
 async function pixels(url, signal) {
   const img = new Image();
+  // Static hosts may redirect a same-origin path to a separate image CDN.
+  // Request CORS before assigning src so the resulting canvas stays readable.
+  if (!/^(?:data|blob):/i.test(url)) img.crossOrigin='anonymous';
   await new Promise((ok,fail)=>{
-    const stop = ()=>done(new Error('Image loading stopped'));
-    const timer=setTimeout(stop,15000);
+    const stop = ()=>done(new Error('Image load cancelled'));
+    const timer=setTimeout(()=>done(new Error('Image load timed out')),15000);
     function done(error) {
       clearTimeout(timer);
       img.onload=img.onerror=null;
@@ -28,7 +31,7 @@ async function pixels(url, signal) {
       if(error) fail(error); else ok();
     }
     img.onload=()=>done();
-    img.onerror=stop;
+    img.onerror=()=>done(new Error('Image download or decoding failed'));
     signal.addEventListener('abort',stop,{once:true});
     if (signal.aborted) stop(); else img.src=url;
   });
@@ -36,10 +39,10 @@ async function pixels(url, signal) {
   const temp=document.createElement('canvas');
   temp.width=w;temp.height=h;
   const ctx=temp.getContext('2d',{willReadFrequently:true});
-  ctx.drawImage(img,0,0);
-  const bytes=ctx.getImageData(0,0,w,h).data;
-  temp.width=temp.height=1;
-  return {w,h,bytes};
+  try {
+    ctx.drawImage(img,0,0);
+    return {w,h,bytes:ctx.getImageData(0,0,w,h).data};
+  } finally { temp.width=temp.height=1; }
 }
 
 // Recover rays from the same camera as the markers. Remove normalization
@@ -282,7 +285,14 @@ export function createSurface(map,images,regional,onUpdate) {
     }
     started=true;
     try{world.day=await pixels(images.day,request.signal);}
-    catch{if(!disposed){started=false;onUpdate('error')}return}
+    catch(error){
+      if(!disposed){
+        started=false;
+        console.warn('Atlas Blue Marble:',error.message);
+        onUpdate('error');
+      }
+      return;
+    }
     if(disposed)return;
     onUpdate('ready');refresh();
     const night=(async()=>{
@@ -290,7 +300,10 @@ export function createSurface(map,images,regional,onUpdate) {
         if(!images.night)throw new Error('No night image');
         world.night=await pixels(images.night,request.signal);
         nightStatus='night';
-      }catch{nightStatus='nightError'}
+      }catch(error){
+        if(!disposed)console.warn('Atlas Black Marble:',error.message);
+        nightStatus='nightError';
+      }
       if(disposed)return;
       onUpdate(nightStatus);
       if(world.night&&mode!=='day')refresh();
