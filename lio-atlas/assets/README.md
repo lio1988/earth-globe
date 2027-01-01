@@ -1,5 +1,23 @@
 # Bundled world map data and Earth imagery
 
+## Thessaloniki overview · bundled fallback
+
+**Contains modified Copernicus Sentinel data 2019**.
+[Copernicus Sentinel data licence](https://ewds.climate.copernicus.eu/licences/ec-sentinel).
+The [Sentinel-2 scene published by Copernicus and carried by LiFO](https://www.lifo.gr/now/greece/i-doryforiki-fotografia-tis-thessalonikis-poy-dimosieyse-i-eyropaiki-ypiresia-kopernikos)
+was published on 13 October 2019. The acquisition date is unconfirmed.
+The [source image](https://www.lifo.gr/sites/default/files/styles/max_1920x1920/public/articles/2020-08-18/thesaloniki_2.jpg?itok=3sU7clEX)
+has no embedded geotransform. We estimated the extent from landmarks around the
+port, White Tower, stadium and airport and reprojected it to geographic WGS84
+for the existing ground renderer. The approximate extent [west, south, east, north]
+is [22.5726751, 40.4904055, 23.2344543, 40.745748]. Displacements of several pixels
+are possible. Use this roughly 29 m per pixel overview only for orientation.
+The app applies the same mild display enhancement as for the other local crops.
+The separate online orthophoto service supplies street detail.
+
+`thessaloniki.webp` · 1920 × 968 · SHA-256
+`d9fc8125ce2205233191445887d430e18d3047ac84e9ed2ac236f8835c29f351`
+
 ## Thessaloniki orthophotos · external service
 
 The [Hellenic Cadastre layer](https://www.arcgis.com/home/item.html?id=53ddfbdef7fd43128e6d6c5fb40e59fb) is streamed on demand for non-commercial viewing. No tiles from this service are distributed with Lio Atlas. See the [viewing conditions](https://www.ktimatologio.gr/e-services/22) and [attribution terms](https://www.ktimatologio.gr/oroi-xrisis). The application draws its own markers and optional lighting above this layer.

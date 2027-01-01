@@ -4,9 +4,11 @@
 
 An independent, responsive globe and city-map explorer built for `lio1988`. Plain HTML, CSS and JavaScript; no build dependencies, backend credentials or application account required.
 
-## Έκδοση 1.5.1 · Η Θεσσαλονίκη από κοντά
+## Έκδοση 1.5.2 · Η Θεσσαλονίκη από κοντά
 
 Πατήστε **Θεσσαλονίκη** και μετά **Λευκός Πύργος**, **Αριστοτέλους** ή **Ροτόντα**. Κάθε κουμπί ανοίγει τη δορυφορική όψη με ενεργή την αεροφωτογραφία. Πατήστε ξανά **Θεσσαλονίκη** για να δείτε ολόκληρη την πόλη. Στο κινητό θα βρείτε τις ρυθμίσεις στην **Εξερεύνηση χάρτη**.
+
+Η ενσωματωμένη εικόνα Sentinel-2 δείχνει τη γενική άποψη της πόλης όσο περιμένετε. Η εικόνα δημοσιεύτηκε το 2019 και έχει προσεγγιστική γεωαναφορά. Τα κοντινά των δρόμων χρειάζονται σύνδεση στο διαδίκτυο.
 
 Στη δορυφορική όψη η αεροφωτογραφία αρχείου του Ελληνικού Κτηματολογίου φορτώνει μόλις πατήσετε **Θεσσαλονίκη**, ακόμη και όταν το EOX και το Sentinel-2 δεν απαντούν. Για σύγκριση με την πιο πρόσφατη διαθέσιμη λήψη Sentinel-2, κλείστε την **Αεροφωτογραφία** στα **Επίπεδα** και αφήστε ενεργές τις **Πρόσφατες λήψεις πόλεων**. Η υπηρεσία αεροφωτογραφιών απαιτεί σύνδεση στο διαδίκτυο και προορίζεται για μη εμπορική χρήση. Δείτε τον [οδηγό απεικόνισης](docs/Satellite_Day_Night_EL.md) για την κάλυψη και την προέλευση.
 
@@ -121,7 +123,7 @@ RSS/ειδήσεις, υπηρεσίες με API keys, πτήσεις και ν
 
 ## GitHub και δημοσίευση
 
-Το Lio Atlas βρίσκεται στο [lio1988/earth-globe](https://github.com/lio1988/earth-globe), στον ανεξάρτητο φάκελο `lio-atlas/`. Η έκδοση 1.5.1 βρίσκεται στο branch `lio-atlas-satellite-day-night`, με βάση το `lio-atlas-regional-map`. Το `main` και η αρχική υδρόγειος του Grok στη ρίζα δεν αλλάζουν. Η αρχική αξιολόγηση και η εξέλιξη της ενοποίησης βρίσκονται στα [docs/Earth_Globe_Review_EL.md](docs/Earth_Globe_Review_EL.md) και [docs/Satellite_Day_Night_EL.md](docs/Satellite_Day_Night_EL.md).
+Το Lio Atlas βρίσκεται στο [lio1988/earth-globe](https://github.com/lio1988/earth-globe), στον ανεξάρτητο φάκελο `lio-atlas/`. Η έκδοση 1.5.2 βρίσκεται στο branch `lio-atlas-satellite-day-night`, με βάση το `lio-atlas-regional-map`. Το `main` και η αρχική υδρόγειος του Grok στη ρίζα δεν αλλάζουν. Η αρχική αξιολόγηση και η εξέλιξη της ενοποίησης βρίσκονται στα [docs/Earth_Globe_Review_EL.md](docs/Earth_Globe_Review_EL.md) και [docs/Satellite_Day_Night_EL.md](docs/Satellite_Day_Night_EL.md).
 
 Από κλωνοποιημένο αντίγραφο του `earth-globe`, επιλέξτε αυτό το branch και μπείτε στον φάκελο `lio-atlas` πριν τρέξετε τις εντολές Node:
 
@@ -167,6 +169,7 @@ npm run build
 | NASA Blue Marble / Black Marble 2016 | Παγκόσμια εικόνα ημέρας και ιστορικά νυχτερινά φώτα | [Blue Marble — δηλωμένη αρχική προέλευση](https://commons.wikimedia.org/wiki/File:Blue_Marble_Next_Generation_%2B_topography_%2B_bathymetry.jpg) · [NASA Black Marble](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/) · [Ενσωματωμένα αρχεία και έλεγχοι ταυτότητας](assets/README.md) |
 | EOxCloudless 2016 / EOX IT Services GmbH | Προαιρετικό ιστορικό δορυφορικό μωσαϊκό, με δεδομένα Copernicus Sentinel 2016–2017, CC BY 4.0 | [Άδεια και απαιτούμενη απόδοση](https://cloudless.eox.at/license-non-commercial) · [FAQ / διαθεσιμότητα υπηρεσίας](https://cloudless.eox.at/documentation/faq) |
 | NOAA Global Monitoring Laboratory | Προσεγγιστικός γεωμετρικός υπολογισμός ηλιακού φωτισμού από UTC | [Solar Calculation Details](https://gml.noaa.gov/grad/solcalc/solareqns.PDF) |
+| Θεσσαλονίκη · ενσωματωμένη εικόνα | Contains modified Copernicus Sentinel data 2019 | [Δημοσίευση](https://www.lifo.gr/now/greece/i-doryforiki-fotografia-tis-thessalonikis-poy-dimosieyse-i-eyropaiki-ypiresia-kopernikos) · [Άδεια](https://ewds.climate.copernicus.eu/licences/ec-sentinel) |
 | Ελληνικό Κτηματολόγιο · Greece_Basemap_v2 | Αεροφωτογραφία αρχείου Θεσσαλονίκης, μη εμπορική χρήση | [Περιγραφή](https://www.arcgis.com/home/item.html?id=53ddfbdef7fd43128e6d6c5fb40e59fb) · [Ειδικοί όροι](https://www.ktimatologio.gr/e-services/22) · [Αναφορά πηγής](https://www.ktimatologio.gr/oroi-xrisis) |
 | Copernicus Sentinel-2 L2A | Πρόσφατες εικόνες Αθήνας και Θεσσαλονίκης | [Microsoft Planetary Computer](https://planetarycomputer.microsoft.com/dataset/sentinel-2-l2a) |
 | Open-Meteo · DWD ICON / ECMWF WAM | Εκτιμήσεις ανέμου, υετού και κύματος | [Καιρός](https://open-meteo.com/en/docs) · [Θάλασσα](https://open-meteo.com/en/docs/marine-weather-api) |

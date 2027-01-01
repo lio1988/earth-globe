@@ -62,7 +62,7 @@ export function createPresentation(map, {
   const near=()=>!map.isCanvasGlobe&&map.getZoom()>=NASA_IMAGERY.regionalStart;
   const usingSurface=()=>satellite()&&globalStatus==='ready';
   let closeUp=near();
-  let scene={status:'idle'},aerialStatus='idle';
+  let scene={status:'idle'},aerialStatus='idle',aerialReceived=false;
   const surface=makeSurface(map,{day:NASA_IMAGERY.dayURL,night:NASA_IMAGERY.nightURL},regional,event=>{
     if(disposed)return;
     if(event==='ready')globalStatus='ready';
@@ -73,13 +73,13 @@ export function createPresentation(map, {
     notify();
   });
   const state=()=>({
-    ...options,globalStatus,regionalStatus,nightStatus,scene,aerialStatus,localViews:surface.ids,
+    ...options,globalStatus,regionalStatus,nightStatus,scene,aerialStatus,aerialReceived,localViews:surface.ids,
     imageryStatus:!satellite()?'idle':near()?regionalStatus:globalStatus,
     solarTime:sun?.timestamp??null
   });
   const notify=()=>{if(!disposed)onChange(state())};
   const recent = cityImagery(map,DESTINATIONS,next=>{scene=next;notify()});
-  const aerial=cityOrtho(map,status=>{aerialStatus=status;notify()});
+  const aerial=cityOrtho(map,(status,received)=>{aerialStatus=status;aerialReceived=received;notify()});
   const clearWait=()=>{clearTimeout(watchdog);watchdog=null};
   const view=(id,on)=>{if(map.getLayer(id))map.setLayoutProperty(id,'visibility',on?'visible':'none')};
   function showGround(){

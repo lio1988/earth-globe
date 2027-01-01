@@ -1,5 +1,19 @@
 // Display the provider's original tiles in the current viewport. No export,
 // offline tile storage, colour adjustment or change to the imagery itself.
+export const CITY_ARCHIVE = Object.freeze({
+  url:'https://www.lifo.gr/now/greece/i-doryforiki-fotografia-tis-thessalonikis-poy-dimosieyse-i-eyropaiki-ypiresia-kopernikos',
+  credit:'Contains modified Copernicus Sentinel data 2019'
+});
+
+// A portable build supplies its verified public release URL. Carry only the
+// view in the fragment, never a custom source or the parent preview address.
+export function cityWebLink(base,center,zoom,lighting){
+  if(!base||!inThessaloniki(center)||!Number.isFinite(zoom))return '';
+  const coordinates=[center.lng,center.lat,zoom].map(n=>n.toFixed(5)).join(',');
+  const light=['day','night','live'].includes(lighting)?lighting:'day';
+  return base+'#view='+coordinates+'&basemap=satellite&aerial=1&recent=1&lighting='+light;
+}
+
 const service='https://tiles-eu1.arcgis.com/40tFGWzosjaLJpmn/arcgis/rest/services/Greece_Basemap_v2/MapServer';
 export const ORTHO = Object.freeze({
   id:'atlas-thessaloniki-ortho',
@@ -36,12 +50,13 @@ function middle(p,z) {
 // overlays. A successful response for an edge tile never certifies the centre.
 export function cityOrtho(map,publish) {
   let enabled=false, mounted=false, state='idle', timer, focus='', destroyed=false;
+  let received=false, credited=false;
   const seen=new Map();
   function set(status){
     if(status!=='loading')clearTimeout(timer);
-    if(status===state)return;
-    state=status;
-    publish(status);
+    if(status===state&&credited===received)return;
+    state=status;credited=received;
+    publish(status,received);
   }
   function release(){
     clearTimeout(timer);
@@ -50,7 +65,7 @@ export function cityOrtho(map,publish) {
       if(map.getLayer(ORTHO.id))map.removeLayer(ORTHO.id);
       if(map.getSource(ORTHO.id))map.removeSource(ORTHO.id);
     }
-    focus='';seen.clear();
+    focus='';seen.clear();received=false;
   }
   function refresh(){
     if(destroyed)return;
@@ -92,7 +107,9 @@ export function cityOrtho(map,publish) {
     const key=coord.z+'/'+coord.x+'/'+coord.y;
     seen.delete(key);seen.set(key,status);
     if(seen.size>256)seen.delete(seen.keys().next().value);
+    if(status==='ready')received=true;
     if(key===focus)set(status);
+    else if(received!==credited)set(state);
   }
   const loaded=e=>{if(e.tile?.state==='loaded')record(e,'ready')};
   const failed=e=>record(e,'fallback');

@@ -42,7 +42,7 @@
 
   <a class="skip-link" href="#workspace" data-i18n="skip">Μετάβαση στα εργαλεία</a>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="Lio Atlas home"><span class="brand-mark"><svg class="icon"><use href="#i-globe"/></svg></span><span class="brand-word">LIO<span>ATLAS</span></span><span class="brand-rule"></span><span class="brand-caption" >1.5.1</span></a>
+    <a class="brand" href="./" aria-label="Lio Atlas home"><span class="brand-mark"><svg class="icon"><use href="#i-globe"/></svg></span><span class="brand-word">LIO<span>ATLAS</span></span><span class="brand-rule"></span><span class="brand-caption" >1.5.2</span></a>
     <div class="destination-shortcuts map-shortcuts" role="group" aria-labelledby="map-shortcuts-label">
       <span id="map-shortcuts-label" class="sr-only" data-i18n="quickDestinations">Γρήγορες μεταβάσεις</span>
       <button id="quick-world" type="button" data-i18n="worldShort" aria-pressed="true">Κόσμος</button>
@@ -74,6 +74,11 @@
       <button type="button" data-place="tower" data-i18n="tower" aria-pressed="false">Λευκός Πύργος</button>
       <button type="button" data-place="square" data-i18n="square" aria-pressed="false">Αριστοτέλους</button>
       <button type="button" data-place="rotunda" data-i18n="rotunda" aria-pressed="false">Ροτόντα</button>
+    </div>
+    <div id="city-status" hidden>
+      <span role="status" id="city-message"></span>
+      <button id="city-retry" type="button" data-i18n="retry" hidden>Επανάληψη</button>
+      <a id="city-online" target="_blank" rel="noopener noreferrer" data-i18n="openOnline" hidden>Άνοιγμα online ↗</a>
     </div>
     <a id="ortho-credit" href="https://www.ktimatologio.gr/e-services/22" rel="noopener noreferrer" target="_blank" hidden>Πηγή δεδομένων: Ν.Π.Δ.Δ. ΕΛΛΗΝΙΚΟ ΚΤΗΜΑΤΟΛΟΓΙΟ</a>
 

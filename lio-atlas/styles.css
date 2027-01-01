@@ -423,3 +423,17 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
   #ortho-credit{font-size:clamp(8px,2.5vw,10px);left:calc(50% - 16px);bottom:9px}
 }
 @media(max-width:360px){.city-places button{padding-inline:4px}}
+
+/* Keep loading and retry visible when the mobile layer drawer is closed. */
+#city-status{position:absolute;z-index:3;left:370px;top:74px;display:flex;align-items:center;gap:8px;max-width:calc(100% - 458px);padding:6px 10px;flex-wrap:wrap;font-size:12px;line-height:1.35;color:#e5f4fc;background:#0b1c2ef0;box-shadow:0 3px 14px #02112429;border:1px solid #ffffff20;border-radius:13px}
+#city-status[hidden],#city-status [hidden],.clean-view #city-status{display:none}
+#city-message{padding:3px 0}
+#city-status :is(button,a){font:inherit;display:inline-flex;align-items:center;min-height:32px;padding:4px 10px;border:0;border-radius:9px;color:#dafffa;background:#234148;text-decoration:none}
+#city-status a{color:#082925;background:#88e3d6;font-weight:600}
+#city-status :is(button,a):hover{filter:brightness(1.13)}
+@media(max-width:1050px){#city-status{left:343px;max-width:calc(100% - 418px)}}
+@media(max-width:760px){
+  #city-status{top:112px;left:12px;max-width:calc(100% - 78px);font-size:11px;gap:5px 8px;padding:5px 9px}
+  #city-message{flex-basis:100%}
+}
+@media(max-height:520px){#city-status{top:auto;bottom:40px}#city-message{display:none}}

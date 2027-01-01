@@ -4,7 +4,7 @@
 const RAD = Math.PI / 180;
 const clamp = (x, lo=0, hi=1) => Math.max(lo,Math.min(hi,x));
 const dot = (a,b) => a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-const stops={'greece':3.75,'crete':5.45,'athens':6.25,'central-athens':9.1};
+const stops={'greece':3.75,'crete':5.45,'athens':6.25,'central-athens':9.1,thessaloniki:7.6};
 // A small, bounded luminance adjustment leaves whites and the original files intact.
 function enhance(image) {
   const {w,h,bytes}=image,lum=new Float32Array(w*h);
@@ -93,7 +93,7 @@ function regionalLayers(views,z) {
   return views.filter(v=>z>stops[v.id]).map(v=>{
     const [west,south,east,north]=v.bounds;
     return {image:v.image,west,south,east,north,width:east-west,height:north-south,
-            feather:v.id==='greece'?12:16, opacity:clamp((z-stops[v.id])*3)};
+            feather:v.id==='greece'?12:v.id==='thessaloniki'?26:16, opacity:clamp((z-stops[v.id])*3)};
   });
 }
 // Search from the highest-resolution crop downwards. Only at a feathered

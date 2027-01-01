@@ -321,3 +321,21 @@ test('destroying during image load cancels decoding without events or retained h
   assert.equal(images[0].onerror, null);
   assert.deepEqual(events, []);
 });
+
+test('Thessaloniki offline crop overrides broad Greece at city zooms only',()=>{
+  const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+  const views=JSON.parse(source.match(/const regionalImages=(\[[\s\S]*?\]);/)[1]);
+  const city=views.find(v=>v.id==='thessaloniki');
+  const data=readFileSync(new URL('../'+city.url,import.meta.url));
+  assert.equal(createHash('sha256').update(data).digest('hex'),'d9fc8125ce2205233191445887d430e18d3047ac84e9ed2ac236f8835c29f351');
+  const overview=[170,155,122,255],country=[45,121,160,255];
+  const layers=views.filter(v=>['greece','thessaloniki'].includes(v.id))
+    .map(v=>({...v,image:solid(v.id==='greece'?country:overview)}));
+  for(const [z,lng,lat,expected] of [[6,22.95,40.63,country],[9.89,22.95,40.63,overview],
+    [11.14,22.95,40.63,overview],[11.14,23.72,37.98,country]]){
+    const tr=flat(3,3,z);
+    tr.screenPointToMercatorCoordinate=({x,y})=>({
+      x:.5+lng/360+(x-1.5)*.00001,y:.5-Math.asinh(Math.tan(lat*radians))/(2*Math.PI)+(y-1.5)*.00001});
+    assert.deepEqual(render(tr,{views:layers})(1,1),expected);
+  }
+});

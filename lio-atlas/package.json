@@ -1,6 +1,6 @@
 {
   "name": "lio-atlas",
-  "version": "1.5.1",
+  "version": "1.5.2",
   "private": true,
   "type": "module",
   "description": "An independent interactive globe with detailed city maps and transparent public data feeds.",

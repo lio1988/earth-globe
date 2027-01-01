@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ORTHO, LANDMARKS, cityOrtho, inThessaloniki } from '../orthophoto.js';
+import { ORTHO, LANDMARKS, cityWebLink, cityOrtho, inThessaloniki } from '../orthophoto.js';
 import { cityImagery } from '../sentinel.js';
 import { DESTINATIONS } from '../presentation.js';
 import { CanvasMap } from '../canvas-map.js';
@@ -22,12 +22,13 @@ function fixture(t) {
     off(type,fn){listeners.get(type)?.delete(fn)},
     emit(type,data){for(const fn of listeners.get(type)||[])fn(data)}
   };
-  const control=cityOrtho(map,s=>changes.push(s));
+  const received=[];
+  const control=cityOrtho(map,(s,loaded)=>{changes.push(s);received.push(loaded)});
   t.after(()=>control.destroy());
   const tile=(state,dx=0)=>map.emit(state==='loaded'?'sourcedata':'error',{
     sourceId:ORTHO.id,tile:{state,tileID:{canonical:{z:19,x:295565+dx,y:197288}}}
   });
-  return {control,map,tile,changes};
+  return {control,map,tile,changes,received};
 }
 test('aerial imagery is opt-in by area, style, and zoom, and released when leaving',t=>{
   for(const coords of Object.values(LANDMARKS))assert.ok(inThessaloniki(position(coords)));
@@ -116,4 +117,24 @@ test('late Sentinel images appear below the aerial layer and above EOX',async t=
   recent.show(true);await Promise.resolve();
   assert.deepEqual(map.layers.slice(0,4),['atlas-satellite',recent.layerId,ORTHO.id,'atlas-streets']);
   control.show(false);assert.ok(map.getLayer(recent.layerId));
+});
+
+test('the first loaded aerial tile enables credit but the centre alone clears the loading indicator',t=>{
+  const {control,changes,tile,received}=fixture(t);
+  control.show(true);assert.equal(received.at(-1),false);
+  t.mock.timers.tick(16500);
+  assert.equal(changes.at(-1),'fallback');assert.equal(received.at(-1),false);
+  tile('loaded',1);assert.equal(received.at(-1),true);assert.equal(changes.at(-1),'fallback');
+  tile('loaded');assert.equal(changes.at(-1),'ready');
+  control.show(false);assert.equal(received.at(-1),false);
+});
+test('portable links preserve the view and omit any personal feeds',()=>{
+  const base='https://example.org/atlas/index.html';
+  const link=cityWebLink(base,tower,17.5,'live');
+  const hash=new URLSearchParams(new URL(link).hash.slice(1));
+  assert.equal(hash.get('view'),'22.94838,40.62636,17.50000');
+  assert.equal(hash.get('lighting'),'live');
+  assert.equal(hash.has('layers'),false);
+  assert.equal(cityWebLink('',tower,17.5,'live'),'');
+  assert.equal(cityWebLink(base,athens,11,'live'),'');
 });
