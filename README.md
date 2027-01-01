@@ -19,8 +19,8 @@
 τι αξίζει να διατηρήσουμε από καθεμία και τις απαιτούμενες προσαρμογές.
 Τα αρχικά αρχεία της υδρογείου παραμένουν στη ρίζα.
 
-Το [CLAUDE_HANDOFF.md](CLAUDE_HANDOFF.md) είναι η παράδοση της ζωντανής Θεσσαλονίκης
-(branch `claude-thessaloniki-live`) για την ενοποίηση με την έκδοση του ChatGPT.
+Το [CLAUDE_HANDOFF.md](CLAUDE_HANDOFF.md) περιγράφει την έκδοση 1.6, που ενώνει την 1.5.3
+του ChatGPT με τη ζωντανή Θεσσαλονίκη του Claude (branch `lio-atlas-1.6-union`).
 
 Για εκτέλεση του Lio Atlas με Node.js 20 ή νεότερο:
 
