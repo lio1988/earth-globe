@@ -6,7 +6,7 @@ const root = fileURLToPath(new URL('../', import.meta.url));
 const destination = path.join(root, 'dist');
 await rm(destination, { recursive: true, force: true });
 await mkdir(destination, { recursive: true });
-const files = ['index.html', 'styles.css', 'app.js', 'data.js', 'sources.js', 'source-ui.js', 'favicon.svg', '.nojekyll'];
+const files = ['index.html', 'styles.css', 'app.js', 'data.js', 'sources.js', 'source-ui.js', 'presentation.js', 'solar.js', 'earth-texture.js', 'favicon.svg', '.nojekyll'];
 for (const file of files) await copyFile(path.join(root, file), path.join(destination, file));
 await cp(path.join(root, 'assets'), path.join(destination, 'assets'), { recursive: true });
 console.log(`Built ${files.length} static files and bundled world geography in dist/. No credentials or build dependencies required.`);

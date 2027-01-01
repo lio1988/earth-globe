@@ -1,4 +1,5 @@
 import { loadEarthquakes, loadNaturalEvents, loadISS, searchPlaces, getWeather } from './data.js';
+import { createPresentation, presentationOptions, SATELLITE, NASA_IMAGERY, DESTINATIONS } from './presentation.js';
 
 const $ = (id) => document.getElementById(id);
 const svg = (name, className = 'icon') => `<svg class="${className}" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -12,6 +13,48 @@ const words = {
     skip:'Skip to explorer tools', explorer:'WORLD EXPLORER', openWorld:'The world, a little closer.', yourPerspective:'A NEW PERSPECTIVE', onePlanet:'One planet.\nA thousand stories.', introText:'Turn the globe. Discover what is happening.', exploreWorld:'EXPLORER', layers:'Layers', activity:'Activity', explore:'Explore', sources:'Sources', planetInMotion:'A planet in motion', chooseLayers:'Choose the stories you want to see.', mapAppearance:'MAP APPEARANCE', grid:'Geographic grid', labels:'World map labels', globe:'Globe', flatMap:'Flat map', sourceNote:'Public sources, each with its own update time. Choose a point to see its story.', latestActivity:'Recent activity', activityHint:'From enabled layers. Select an item to fly there.', somewhereNew:'Where shall we go?', startExploring:'START EXPLORING', loadingMap:'Opening up the world…', mapUnavailable:'The map is unavailable', tryAgain:'Try again', dragToExplore:'Drag to explore', earthquakePeriod:'Earthquakes', lastHour:'Past hour', lastSixHours:'Past 6 hours', lastDay:'Past 24 hours', exploreMap:'Explore the map', aboutTitle:'An open view of the world.', aboutText:'An independent explorer for public geographic data. Each source shows its latest available update. This is not an emergency warning system.', aboutFootnote:'Exploration concept inspired by nortonbreads.com/map. Lio Atlas uses its own code and design and is not affiliated with that site. No account, advertisements or location tracking.', quakes:'Earthquakes', natural:'Natural events', iss:'Space station', loading:'Connecting…', updating:'Updating…', waiting:'Waiting', disabled:'Source disabled', unavailable:'Unavailable', cached:'Previous download', retry:'Retry', ready:'sources connected', noActive:'No sources enabled', noEvents:'No events available for the selected layers and time range.', items:'points', ago:'ago', minute:'min', hour:'hr', justNow:'just now', source:'Source', readSource:'View original source', searchPlaceholder:'City or region…', searching:'Searching…', searchPrompt:'Enter at least two characters.', noPlaces:'No places found. Try a different spelling.', searchError:'Search is unavailable. Try one of the destinations below.', localSearch:'Local city catalogue. Online search is unavailable.', currentWeather:'Current model conditions', weatherLoading:'Loading weather…', weatherUnavailable:'Weather data is currently unavailable.', feelsLike:'Feels like', wind:'Wind', weatherModel:'Model forecast · Open-Meteo', showAll:'Showing the first 75 points. All available points are shown on the map.', copied:'View link copied to clipboard.', copyLink:'Copy this link:', darkTheme:'Dark theme', lightTheme:'Light theme', search:'Search places', world:'Back to the world', greece:'Fly to Greece', north:'North up', zoomIn:'Zoom in', zoomOut:'Zoom out', share:'Share this view', close:'Close', about:'About', refresh:'Refresh', mapError:'Check your connection and browser WebGL support. The data list and search are still available.', mapTimeout:'The map service is slow or unreachable. You can still explore data in the panel.', mapCredits:'Mapping', lightMaps:'Natural Earth · OpenStreetMap', dataSources:'Data sources', sourceIntro:'Each source connects and updates independently.', addSource:'ADD YOUR OWN SOURCE', sourceName:'Source name', sourceURL:'HTTPS GeoJSON URL', sourceRequirements:'Public GeoJSON points with browser access enabled (CORS). RSS feeds and secret API keys need a server.', addSourceButton:'Add source', received:'Received', dataTime:'Data timestamp', noTimestamp:'No timestamp', clear:'Clear sky', cloudy:'Cloudy', fog:'Fog', rain:'Rain', snow:'Snow', storm:'Thunderstorm', condition:'Weather code', localCountry:'Greece'
   }
 };
+Object.assign(words.el, {
+  baseMap:'Υπόβαθρο', mapStyle:'Χάρτης', satelliteStyle:'Δορυφόρος', lighting:'Φωτισμός',
+  lightingDay:'Ημέρα', lightingNight:'Νύχτα', lightingLive:'Τρέχουσα ώρα', atmosphere:'Ατμόσφαιρα',
+  quickDestinations:'Γρήγορες μεταβάσεις', greeceShort:'Ελλάδα', creteShort:'Κρήτη', athensShort:'Αθήνα',
+  satelliteCaption:'Μωσαϊκό 2016/2017 · όχι ζωντανή εικόνα',
+  globalCaption:'Παγκόσμια ιστορική εικόνα · όχι ζωντανή λήψη',
+  globalImagerySource:'Παγκόσμιες εικόνες ημέρας / νύχτας',
+  globalImageryDescription:'Blue Marble: ημερήσια Γη · Black Marble 2016: καταγεγραμμένα νυχτερινά φώτα',
+  blueMarbleCredit:'Blue Marble 2004 · NASA Earth Observatory / Reto Stöckli · NordNordWest',
+  blackMarbleCredit:'NASA Earth Observatory · νυχτερινό μωσαϊκό παρατηρήσεων του 2016',
+  globalImageryFailed:'Η παγκόσμια εικόνα NASA δεν φορτώθηκε. Τα υπόλοιπα επίπεδα του χάρτη παραμένουν διαθέσιμα.',
+  regionalNightCaption:'Στα κοντινά: υπολογισμένη σκίαση, όχι νυχτερινή φωτογραφία δρόμων',
+  imageryReady:'Διαθέσιμη εικόνα',
+  satelliteLoading:'Φόρτωση δορυφορικών εικόνων…',
+  satelliteFailed:'Η δορυφορική πηγή δεν απαντά. Εμφανίζεται ο χάρτης.',
+  satellitePartial:'Μερικές δορυφορικές εικόνες δεν φορτώθηκαν. Δοκιμάστε ξανά ή επιλέξτε Χάρτης.',
+  satelliteResolution:'Φτάσατε τη λεπτομέρεια της εικόνας. Για δρόμους επιλέξτε Χάρτης.',
+  liveLight:'Υπολογισμός μέρας / νύχτας', nightLight:'Νυχτερινός φωτισμός παρουσίασης',
+  imagerySource:'Δορυφορικό υπόβαθρο', solarSource:'Ηλιακός φωτισμός',
+  solarDescription:'Προσεγγιστικός γεωμετρικός υπολογισμός από UTC · χωρίς δεδομένα καιρού'
+});
+Object.assign(words.en, {
+  baseMap:'Basemap', mapStyle:'Map', satelliteStyle:'Satellite', lighting:'Lighting',
+  lightingDay:'Day', lightingNight:'Night', lightingLive:'Current time', atmosphere:'Atmosphere',
+  quickDestinations:'Quick destinations', greeceShort:'Greece', creteShort:'Crete', athensShort:'Athens',
+  satelliteCaption:'2016/2017 mosaic · not live imagery',
+  globalCaption:'Historical global imagery · not a live capture',
+  globalImagerySource:'Global day / night imagery',
+  globalImageryDescription:'Blue Marble: daytime Earth · Black Marble 2016: observed night lights',
+  blueMarbleCredit:'Blue Marble 2004 · NASA Earth Observatory / Reto Stöckli · NordNordWest',
+  blackMarbleCredit:'NASA Earth Observatory · composite of 2016 night observations',
+  globalImageryFailed:'The global NASA image did not load. Other map layers remain available.',
+  regionalNightCaption:'Close-ups use calculated shading, not street-level night photography',
+  imageryReady:'Imagery available',
+  satelliteLoading:'Loading satellite imagery…',
+  satelliteFailed:'Satellite imagery is unavailable. Showing the map.',
+  satellitePartial:'Some satellite tiles did not load. Retry or select Map.',
+  satelliteResolution:'Imagery detail limit reached. Select Map for streets.',
+  liveLight:'Calculated day / night', nightLight:'Night lighting for presentation',
+  imagerySource:'Satellite basemap', solarSource:'Sunlight',
+  solarDescription:'Approximate geometric calculation from UTC · no weather data'
+});
 let saved = {};
 try { saved = JSON.parse(localStorage.getItem('lio-atlas-preferences') || '{}'); } catch { /* Storage is optional. */ }
 if (!saved || typeof saved !== 'object' || Array.isArray(saved)) saved = {};
@@ -21,6 +64,9 @@ let labels = saved.labels !== false;
 let grid = saved.grid === true;
 let projection = saved.projection === 'mercator' ? 'mercator' : 'globe';
 let hours = [1,6,24].includes(Number(saved.hours)) ? Number(saved.hours) : 24;
+let appearance = presentationOptions(saved);
+let presenter = null;
+let appearanceState = { ...appearance, imageryStatus: 'idle', globalStatus: 'idle', regionalStatus: 'idle', solarTime: null };
 let map = null;
 let mapReady = false;
 const REGIONAL_ZOOM = 2.5;
@@ -62,7 +108,7 @@ function relativeTime(timestamp) {
 }
 function stamp(timestamp) {return finite(timestamp)?new Date(timestamp).toLocaleString(language==='el'?'el-GR':'en-GB',{dateStyle:'short',timeStyle:'short'}):t('noTimestamp');}
 function persist() {
-  try {localStorage.setItem('lio-atlas-preferences',JSON.stringify({language,dark,labels,grid,projection,hours,layers:Object.fromEntries([...feeds].map(([id,f])=>[id,f.enabled]))}));} catch {/* Private browsing may disable storage. */}
+  try {localStorage.setItem('lio-atlas-preferences',JSON.stringify({language,dark,labels,grid,projection,hours,...appearance,layers:Object.fromEntries([...feeds].map(([id,f])=>[id,f.enabled]))}));} catch {/* Private browsing may disable storage. */}
 }
 function readHash() {
   try {
@@ -70,6 +116,10 @@ function readHash() {
     const numbers=(p.get('view')||'').split(',').map(Number);
     if(numbers.length>=3&&numbers.every(Number.isFinite)&&Math.abs(numbers[0])<=180&&Math.abs(numbers[1])<=85&&numbers[2]>=0&&numbers[2]<=19) startingView={center:[numbers[0],numbers[1]],zoom:numbers[2],bearing:numbers[3]||0,pitch:Math.min(60,Math.max(0,numbers[4]||0))};
     if(['globe','mercator'].includes(p.get('projection')))projection=p.get('projection');
+    if(['map','satellite'].includes(p.get('basemap')))appearance.basemap=p.get('basemap');
+    if(['day','night','live'].includes(p.get('lighting')))appearance.lighting=p.get('lighting');
+    if(['0','1'].includes(p.get('atmosphere')))appearance.atmosphere=p.get('atmosphere')==='1';
+    appearanceState={...appearanceState,...appearance};
     if(p.has('layers')) {const selected=new Set(p.get('layers').split(','));for(const [id,f] of feeds)f.enabled=selected.has(id);}
     if([1,6,24].includes(Number(p.get('hours'))))hours=Number(p.get('hours'));
   } catch {/* An invalid shared view does not block the app. */}
@@ -79,7 +129,7 @@ function writeHash() {
   if(!mapReady)return;
   const c=map.getCenter().wrap();const p=new URLSearchParams();
   p.set('view',[c.lng.toFixed(5),c.lat.toFixed(5),map.getZoom().toFixed(2),map.getBearing().toFixed(1),map.getPitch().toFixed(1)].join(','));
-  p.set('projection',projection);p.set('layers',[...feeds.values()].filter(f=>f.enabled&&!f.custom).map(f=>f.id).join(','));p.set('hours',hours);
+  p.set('projection',projection);p.set('layers',[...feeds.values()].filter(f=>f.enabled&&!f.custom).map(f=>f.id).join(','));p.set('hours',hours);p.set('basemap',appearance.basemap);p.set('lighting',appearance.lighting);p.set('atmosphere',appearance.atmosphere?'1':'0');
   try {history.replaceState(null,'',`${location.pathname}${location.search}#${p}`);} catch {/* Read-only previews can disallow history changes. */}
 }
 function coordinates() {
@@ -94,7 +144,7 @@ function renderLanguage() {
   const controls={'theme-button':dark?'lightTheme':'darkTheme','search-tool':'search','home-tool':'world','greece-tool':'greece','north-tool':'north','zoom-in':'zoomIn','zoom-out':'zoomOut','share-tool':'share','close-panel':'close','about-button':'about','close-about':'close','refresh-feeds':'refresh'};
   for(const [id,key] of Object.entries(controls)){$(id).title=t(key);$(id).setAttribute('aria-label',t(key));}
   $('map').setAttribute('aria-label',language==='el'?'Διαδραστικός παγκόσμιος χάρτης':'Interactive world map');
-  renderLayers();renderActivity();renderDestinations();renderFeedStatus();renderSources();
+  renderLayers();renderActivity();renderDestinations();renderFeedStatus();renderSources();renderAppearance();
   if(mapReady&&map.getLayer('world-place-labels'))map.setLayoutProperty('world-place-labels','text-field',['coalesce',['get',language==='el'?'name_el':'name'],['get','name']]);
   document.dispatchEvent(new CustomEvent('atlas-language',{detail:{language}}));
 }
@@ -114,9 +164,63 @@ function applyTheme() {
     } catch { /* A provider can add layers with different paint properties. */ }
   }
   if(map.getLayer('atlas-grid'))map.setPaintProperty('atlas-grid','line-color',dark?'#a6bdad':'#7d9d89');
-  try {map.setSky({'sky-color':dark?'#111a1b':'#f6f7f3','horizon-color':dark?'#233e3d':'#e9efe6','fog-color':dark?'#111a1b':'#f6f7f3','sky-horizon-blend':.7,'horizon-fog-blend':.8,'atmosphere-blend':['interpolate',['linear'],['zoom'],0,1,5,0]});} catch {/* Sky is an enhancement, not a requirement. */}
+  presenter?.setTheme({dark,projection,labels});
 }
 function filteredFeatures(feed) {if(feed.id!=='quakes')return feed.features;const cutoff=Date.now()-hours*3600000;return feed.features.filter(f=>finite(f.properties?.time)&&f.properties.time>=cutoff);}
+
+function renderAppearance() {
+  const satellite=appearance.basemap==='satellite';
+  const zoom=mapReady?map.getZoom():startingView.zoom;
+  const showGlobal=zoom<NASA_IMAGERY.regionalEnd;
+  const showRegional=zoom>=NASA_IMAGERY.regionalStart;
+  document.body.classList.toggle('satellite-mode',satellite);
+  for(const [id,value] of [['map-style-button','map'],['satellite-style-button','satellite']]) {
+    $(id).classList.toggle('active',appearance.basemap===value);
+    $(id).setAttribute('aria-pressed',String(appearance.basemap===value));
+  }
+  $('lighting-mode').value=appearance.lighting;$('atmosphere-toggle').checked=appearance.atmosphere;
+  const imagery=$('imagery-note');imagery.hidden=!satellite;imagery.replaceChildren();
+  if(satellite) {
+    if(showGlobal) {
+      if(appearance.lighting!=='night')imagery.append(makeLink('NASA Blue Marble',NASA_IMAGERY.daySourceURL));
+      if(appearance.lighting==='live')imagery.append(document.createTextNode(' / '));
+      if(appearance.lighting!=='day')imagery.append(makeLink('NASA Black Marble 2016',NASA_IMAGERY.nightSourceURL));
+      imagery.append(document.createTextNode(` — ${t('globalCaption')}`));
+    }
+    if(showRegional) {
+      if(showGlobal)imagery.append(document.createElement('br'));
+      imagery.append(makeLink('EOxCloudless · EOX','https://cloudless.eox.at/'),document.createTextNode(` — ${t('satelliteCaption')}`));
+      if(appearance.lighting!=='day')imagery.append(document.createElement('br'),document.createTextNode(t('regionalNightCaption')));
+    }
+    if((showGlobal&&appearanceState.globalStatus==='loading')||(showRegional&&appearanceState.regionalStatus==='loading'))imagery.append(document.createElement('br'),document.createTextNode(t('satelliteLoading')));
+    if(zoom>SATELLITE.maxzoom)imagery.append(document.createElement('br'),document.createTextNode(t('satelliteResolution')));
+  }
+  const light=$('lighting-note');light.hidden=appearance.lighting==='day';
+  light.textContent=appearance.lighting==='night'?t('nightLight')
+    : `${t('liveLight')} · ${new Date(appearanceState.solarTime||Date.now()).toISOString().slice(11,16)} UTC`;
+  const globalFailed=showGlobal&&appearanceState.globalStatus==='error';
+  const regionalFailed=showRegional&&['error','partial'].includes(appearanceState.regionalStatus);
+  const failed=(satellite&&(globalFailed||regionalFailed))||appearanceState.imageryStatus==='error';
+  $('imagery-error').hidden=!failed;
+  $('imagery-error-message').textContent=globalFailed&&!regionalFailed?t('globalImageryFailed'):t(appearanceState.regionalStatus==='partial'?'satellitePartial':'satelliteFailed');
+  $('retry-imagery').textContent=t('retry');
+  $('appearance-status').hidden=!satellite&&appearance.lighting==='day'&&!failed;
+}
+function onAppearanceChange(next) {
+  appearance=presentationOptions(next);appearanceState=next;
+  renderAppearance();renderSources();persist();writeHash();
+}
+function setAppearance(next) {
+  if(presenter)presenter.setOptions(next);
+  else {appearance=presentationOptions({...appearance,...next});appearanceState={...appearanceState,...appearance};renderAppearance();persist();}
+}
+function flyToDestination(id) {
+  const destination=DESTINATIONS[id];if(!destination)return;
+  if(!mapReady){showToast(t('mapUnavailable'));return;}
+  if(mobile.matches)closePanel();activePopup?.remove();placeMarker?.remove();
+  map.fitBounds(destination.bounds,{maxZoom:destination.maxZoom,padding:mapPadding(),bearing:0,pitch:0,
+    duration:reducedMotion?0:1800,essential:false});
+}
 function stateText(feed) {
   if(!feed.enabled)return t('disabled');
   if(feed.loading)return feed.features.length?t('updating'):t('loading');
@@ -154,11 +258,40 @@ function renderSources() {
     if(feed.fetchedAt)card.append(textNode('small',`${t('received')}: ${stamp(feed.fetchedAt)}`));
     if(feed.error)card.append(textNode('small',String(feed.error),'source-status-error'));list.append(card);
   }
+  const imageryAvailability=status=>appearance.basemap!=='satellite'?t('disabled'):t(status==='ready'?'imageryReady':status==='loading'?'loading':status==='error'?'unavailable':status==='partial'?'satellitePartial':'waiting');
+  const nasaCard=document.createElement('div');nasaCard.className='source-status-card';
+  nasaCard.append(textNode('strong',`NASA · ${t('globalImagerySource')}`),textNode('small',t('globalImageryDescription')),
+    textNode('small',imageryAvailability(appearanceState.globalStatus)),
+    makeLink('Blue Marble · NASA / Reto Stöckli / NordNordWest',NASA_IMAGERY.daySourceURL),
+    makeLink('Black Marble 2016 · NASA Earth Observatory',NASA_IMAGERY.nightSourceURL));
+  list.append(nasaCard);
+  const imageryCard=document.createElement('div');imageryCard.className='source-status-card';
+  imageryCard.append(textNode('strong',`EOxCloudless · ${t('imagerySource')}`),textNode('small',t('satelliteCaption')),
+    textNode('small',imageryAvailability(appearanceState.regionalStatus)),
+    textNode('small','EOX IT Services GmbH · Contains modified Copernicus Sentinel data 2016 & 2017'),
+    makeLink('EOX Maps · CC BY 4.0','https://cloudless.eox.at/license-non-commercial'));
+  list.append(imageryCard);
+  const solarCard=document.createElement('div');solarCard.className='source-status-card';
+  solarCard.append(textNode('strong',t('solarSource')),textNode('small',t('solarDescription')),
+    makeLink('NOAA · Solar equations','https://gml.noaa.gov/grad/solcalc/solareqns.PDF'));
+  list.append(solarCard);
   const detail=$('source-details');detail.replaceChildren();
   for(const feed of feeds.values()) {
     const item=document.createElement('div');item.className='source-item';const text=document.createElement('div');text.append(textNode('strong',feed.provider),textNode('small',`${feedLabel(feed)} · ${stateText(feed)}`));item.append(text,makeLink(`${t('source')} ↗`,feed.url));detail.append(item);
   }
   const item=document.createElement('div');item.className='source-item';const text=document.createElement('div');text.append(textNode('strong',t('mapCredits')),textNode('small',t('lightMaps')));item.append(text,makeLink('Credits ↗','https://www.openstreetmap.org/copyright'));detail.append(item);
+  for(const [name,description,url] of [
+    ['NASA Blue Marble',t('blueMarbleCredit'),NASA_IMAGERY.daySourceURL],
+    ['NASA Black Marble 2016',t('blackMarbleCredit'),NASA_IMAGERY.nightSourceURL],
+    ['NOAA · '+t('solarSource'),t('solarDescription'),'https://gml.noaa.gov/grad/solcalc/solareqns.PDF']
+  ]) {
+    const credit=document.createElement('div');credit.className='source-item';
+    const creditText=document.createElement('div');creditText.append(textNode('strong',name),textNode('small',description));
+    credit.append(creditText,makeLink(`${t('source')} ↗`,url));detail.append(credit);
+  }
+  const satelliteCredit=document.createElement('div');satelliteCredit.className='source-item';
+  const satelliteText=document.createElement('div');satelliteText.append(textNode('strong','EOxCloudless by EOX IT Services GmbH'),textNode('small','Contains modified Copernicus Sentinel data 2016 & 2017'));
+  satelliteCredit.append(satelliteText,makeLink('CC BY 4.0 ↗','https://cloudless.eox.at/license-non-commercial'));detail.append(satelliteCredit);
 }
 function renderActivity() {
   const list=$('activity-list');list.replaceChildren();
@@ -211,8 +344,8 @@ function showPopup(feed,feature) {
   activePopup=new window.maplibregl.Popup({maxWidth:'290px',offset:12,closeButton:true}).setLngLat(feature.geometry.coordinates.slice(0,2)).setDOMContent(content).addTo(map);
 }
 function focusFeature(feed,feature) {if(!mapReady){showToast(t('mapUnavailable'));return;}const target=feature.geometry.coordinates.slice(0,2);map.flyTo({center:target,zoom:Math.max(map.getZoom(),feed.id==='iss'?3:5),essential:false,duration:reducedMotion?0:1700,padding:mapPadding()});showPopup(feed,feature);}
-function mapPadding() {return mobile.matches?{top:110,bottom:Math.min(170,Math.round($('workspace').clientHeight*.24)),left:12,right:52}:{top:40,bottom:115,left:350,right:90};}
-function setProjection(value) {projection=value;if(mapReady){map.setProjection({type:value});if(value==='globe')map.setPitch(0);}projectionButtons();persist();writeHash();}
+function mapPadding() {return mobile.matches?{top:110,bottom:Math.min(230,Math.round($('workspace').clientHeight*.32)),left:12,right:52}:{top:40,bottom:115,left:350,right:90};}
+function setProjection(value) {projection=value;if(mapReady){map.setProjection({type:value});if(value==='globe')map.setPitch(0);presenter?.setTheme({projection});}projectionButtons();persist();writeHash();}
 function projectionButtons() {$('globe-button').classList.toggle('active',projection==='globe');$('flat-button').classList.toggle('active',projection==='mercator');$('globe-button').setAttribute('aria-pressed',String(projection==='globe'));$('flat-button').setAttribute('aria-pressed',String(projection==='mercator'));}
 function mapFailure(message) {$('map-loading').hidden=true;$('map-error').hidden=false;$('map-error-message').textContent=message||t('mapError');}
 function worldStyle() {
@@ -259,27 +392,31 @@ function loadRegionalGeography() {
   try {
     map.addSource('world-regional',{type:'geojson',data:new URL('./assets/countries-regional.geojson',import.meta.url).href,tolerance:.1,attribution:'<a href="https://www.naturalearthdata.com/" target="_blank" rel="noopener">Natural Earth</a>'});
     // Visible, transparent layers preload tiles; both stay below streets and events.
-    map.addLayer({id:'world-regional-fill',type:'fill',source:'world-regional',minzoom:REGIONAL_PRELOAD_ZOOM,paint:{'fill-color':dark?'#405049':'#e9ecdf','fill-opacity':0,'fill-opacity-transition':{duration:0}}},'world-place-labels');
-    map.addLayer({id:'world-regional-borders',type:'line',source:'world-regional',minzoom:REGIONAL_PRELOAD_ZOOM,paint:{'line-color':dark?'#779182':'#b4c3b4','line-width':.7,'line-opacity':0,'line-opacity-transition':{duration:0}}},'world-place-labels');
+    const before=map.getLayer(SATELLITE.id)?SATELLITE.id:'atlas-streets';
+    map.addLayer({id:'world-regional-fill',type:'fill',source:'world-regional',minzoom:REGIONAL_PRELOAD_ZOOM,paint:{'fill-color':dark?'#405049':'#e9ecdf','fill-opacity':0,'fill-opacity-transition':{duration:0}}},before);
+    map.addLayer({id:'world-regional-borders',type:'line',source:'world-regional',minzoom:REGIONAL_PRELOAD_ZOOM,paint:{'line-color':dark?'#779182':'#b4c3b4','line-width':.7,'line-opacity':0,'line-opacity-transition':{duration:0}}},before);
   } catch {regionalFailed=true;applyGeographyDetail();}
 }
 function updateMapDetail() {
   if(!mapReady)return;
   document.body.classList.toggle('map-closeup',map.getZoom()>=REGIONAL_ZOOM);
   if(map.getZoom()>=REGIONAL_PRELOAD_ZOOM)loadRegionalGeography();
-  applyGeographyDetail();
+  applyGeographyDetail();renderAppearance();
 }
 function startMap() {
   if(!window.maplibregl){mapFailure(t('mapError'));return;}
   try {
     map=new window.maplibregl.Map({container:'map',style:worldStyle(),center:startingView.center,zoom:startingView.zoom,bearing:startingView.bearing,pitch:startingView.pitch,minZoom:0,maxZoom:19,attributionControl:false,renderWorldCopies:false,fadeDuration:reducedMotion?0:250});
-    map.addControl(new window.maplibregl.AttributionControl({compact:false,customAttribution:'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'}),'bottom-right');
+    // CanvasSource 5.6.1 does not expose source attribution to this control.
+    map.addControl(new window.maplibregl.AttributionControl({compact:false,customAttribution:['<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>',NASA_IMAGERY.attribution]}),'bottom-right');
     const loadTimeout=setTimeout(()=>{if(!mapReady)mapFailure(t('mapTimeout'));},18000);
     map.on('load',()=>{
       mapReady=true;clearTimeout(loadTimeout);$('map-loading').hidden=true;$('map-error').hidden=true;map.setProjection({type:projection});map.jumpTo({padding:mapPadding()});
       map.addSource('atlas-streets',{type:'raster',tiles:['https://tile.openstreetmap.org/{z}/{x}/{y}.png'],tileSize:256,maxzoom:19,attribution:'<a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>'});
-      map.addLayer({id:'atlas-streets',type:'raster',source:'atlas-streets',minzoom:4,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],4,0,5,1],'raster-fade-duration':reducedMotion?0:200}});
+      map.addLayer({id:'atlas-streets',type:'raster',source:'atlas-streets',minzoom:4,paint:{'raster-opacity':['interpolate',['linear'],['zoom'],4,0,5,1],'raster-fade-duration':reducedMotion?0:200}},'world-place-labels');
       map.addSource('atlas-grid',{type:'geojson',data:makeGrid()});map.addLayer({id:'atlas-grid',type:'line',source:'atlas-grid',layout:{visibility:grid?'visible':'none'},paint:{'line-color':'#7d9d89','line-width':.5,'line-opacity':.35,'line-dasharray':[2,4]}});
+      presenter=createPresentation(map,{initial:appearance,onChange:onAppearanceChange});
+      presenter.setVisible(!document.hidden);
       applyTheme();for(const feed of feeds.values())addFeedLayer(feed);coordinates();updateMapDetail();
     });
     map.on('move',coordinates);map.on('moveend',writeHash);map.on('zoom',updateMapDetail);
@@ -323,7 +460,13 @@ function attachControls() {
   $('labels-toggle').checked=labels;$('labels-toggle').addEventListener('change',e=>{labels=e.target.checked;applyTheme();persist();});
   $('time-filter').value=String(hours);$('time-filter').addEventListener('change',e=>{hours=Number(e.target.value);updateMapSource(feeds.get('quakes'));renderActivity();persist();writeHash();});
   $('home-tool').addEventListener('click',()=>{if(mapReady){placeMarker?.remove();activePopup?.remove();map.flyTo({center:[20,30],zoom:mobile.matches?.8:1.28,bearing:0,pitch:0,padding:mapPadding(),duration:reducedMotion?0:1800,essential:false});}});
-  $('greece-tool').addEventListener('click',()=>{if(mapReady)map.flyTo({center:[23.7,38.5],zoom:6.4,bearing:0,pitch:0,padding:mapPadding(),duration:reducedMotion?0:1800,essential:false});});
+  $('greece-tool').addEventListener('click',()=>flyToDestination('greece'));
+  document.querySelectorAll('[data-destination]').forEach(button=>button.addEventListener('click',()=>flyToDestination(button.dataset.destination)));
+  $('map-style-button').addEventListener('click',()=>setAppearance({basemap:'map'}));
+  $('satellite-style-button').addEventListener('click',()=>setAppearance({basemap:'satellite'}));
+  $('lighting-mode').addEventListener('change',e=>setAppearance({lighting:e.target.value}));
+  $('atmosphere-toggle').addEventListener('change',e=>setAppearance({atmosphere:e.target.checked}));
+  $('retry-imagery').addEventListener('click',()=>presenter?.retryImagery());
   $('north-tool').addEventListener('click',()=>mapReady&&map.easeTo({bearing:0,pitch:0,duration:reducedMotion?0:500}));
   $('zoom-in').addEventListener('click',()=>mapReady&&map.zoomIn({duration:reducedMotion?0:250}));$('zoom-out').addEventListener('click',()=>mapReady&&map.zoomOut({duration:reducedMotion?0:250}));
   $('search-tool').addEventListener('click',()=>{openPanel('explore');$('place-search').focus();});$('share-tool').addEventListener('click',shareView);$('reload-map').addEventListener('click',()=>location.reload());
@@ -341,6 +484,6 @@ function refreshVisibleSources(){
   if(document.hidden)return;updateClock();for(const f of feeds.values()){if(!f.enabled||f.loading)continue;const interval=f.id==='iss'?30000:(f.refreshMs||300000);if(Date.now()-(f.lastAttempt||f.fetchedAt||0)>=interval)void refreshSource(f.id);}renderLayers();renderFeedStatus();
 }
 let refreshTimer=setInterval(refreshVisibleSources,30000);
-window.addEventListener('pagehide',()=>{clearInterval(refreshTimer);refreshTimer=null;});
-window.addEventListener('pageshow',()=>{if(refreshTimer===null){refreshVisibleSources();refreshTimer=setInterval(refreshVisibleSources,30000);}});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshVisibleSources();});
+window.addEventListener('pagehide',()=>{clearInterval(refreshTimer);refreshTimer=null;presenter?.setVisible(false);});
+window.addEventListener('pageshow',()=>{presenter?.setVisible(!document.hidden);if(refreshTimer===null){refreshVisibleSources();refreshTimer=setInterval(refreshVisibleSources,30000);}});
+document.addEventListener('visibilitychange',()=>{presenter?.setVisible(!document.hidden);if(!document.hidden)refreshVisibleSources();});

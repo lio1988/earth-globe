@@ -1,4 +1,59 @@
-# Bundled world map data
+# Bundled world map data and Earth imagery
+
+## NASA Earth imagery — Lio Atlas 1.1.0
+
+The satellite globe uses bundled historical imagery for the global view, then
+transitions to EOX tiles for close-ups. The images are rendered on the same
+MapLibre map as the existing geography and event layers. No NASA logo is included,
+and the use of imagery does not imply NASA endorsement.
+
+| Local asset | Format and dimensions | Bytes | SHA-256 |
+| --- | --- | ---: | --- |
+| `nasa-blue-marble.webp` | WebP, 2048 × 1024 | 197,430 | `4a8b31164a6801813e97a829af47c9998b4d6f65defa693352d4f4fb39367fc6` |
+| `nasa-black-marble-2016.jpg` | JPEG, 3600 × 1800 | 779,638 | `d87de751a264e4f8ff69c68de5dab9606daee87a6f15ae743c93200743bd7ec1` |
+
+### Daytime texture: byte-preserved extraction from the supplied repository
+
+`nasa-blue-marble.webp` is the exact decoded `EARTH_IMAGE` data URI from the
+user's original `earth-3d.html` on `lio-atlas-regional-map`. The original Git blob
+is `5a177de47b4a8791b688662f33400139c164cbf9`. The image was extracted without
+re-encoding or other changes to its bytes.
+
+- Verified immediate source: [the original repository file](https://github.com/lio1988/earth-globe/blob/1ac84b9d5657a5bc61e781ed64c2742b1802c737/earth-3d.html).
+- Original provenance supplied by the user: [Blue Marble Next Generation + topography + bathymetry](https://commons.wikimedia.org/wiki/File:Blue_Marble_Next_Generation_%2B_topography_%2B_bathymetry.jpg).
+- That source page credits **NASA Earth Observatory / Reto Stöckli**, with modifications by **NordNordWest**, and identifies the image date as **August 2004**.
+- The linked source page marks the original as public domain. The local asset is a smaller WebP derivative already present in the user's repository; its bytes were verified against that repository asset, not against the original NASA or Wikimedia JPEG.
+
+The extraction and local format/hash checks were performed on **2027-01-01**.
+
+### Night texture: official NASA Black Marble 2016
+
+`nasa-black-marble-2016.jpg` was downloaded unchanged from the official NASA asset
+URL on **2027-01-01**:
+
+```text
+https://assets.science.nasa.gov/content/dam/science/esd/eo/images/imagerecords/144000/144898/BlackMarble_2016_01deg.jpg
+```
+
+The source is [NASA Earth Observatory — Earth at Night / Black Marble: Flat Maps](https://science.nasa.gov/earth/earth-observatory/earth-at-night/maps/).
+It is a composite of observed night lights from 2016, not a live feed. Credit:
+**NASA Earth Observatory**. The official download was kept byte for byte; the
+dimensions and hash above identify the precise bundled file.
+
+### Rendering transformations and limits
+
+Both source textures use an equirectangular world layout. `earth-texture.js`
+resamples them into a 1024-pixel Web Mercator canvas before MapLibre projects
+them onto the globe or flat map. The original source files are not changed.
+The raster extent ends at approximately ±85.05° latitude; the base geography
+remains at the polar caps beyond that extent.
+
+The global texture fades into EOX imagery from zoom 2.8 to 4.2. Night lights from
+Black Marble belong to the global view. The EOX close-ups use calculated night
+shading over daytime imagery. The current-time mode uses an approximate UTC
+solar calculation; it does not make either historical image a current observation.
+
+## Natural Earth vector geography
 
 ## Provenance
 

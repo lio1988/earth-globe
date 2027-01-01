@@ -156,3 +156,65 @@ body{font-size:14px}
   .map-closeup .intro{top:12px}
   .map-closeup .mobile-panel-button{top:52px}
 }
+
+/* Optional satellite imagery uses the same map, overlays and accessible controls. */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.appearance-setting{margin:16px 0 12px}
+.setting-label{display:flex;align-items:center;gap:8px;font-size:12px;line-height:1.5;color:var(--ink)}
+.setting-label .icon{width:17px;height:17px}
+.imagery-picker{margin-top:7px}
+.basemap-picker button[aria-pressed=true]{background:var(--surface-solid);color:var(--accent);box-shadow:0 1px 5px #0000000a}
+.lighting-setting{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0 9px}
+.lighting-setting select{max-width:190px;min-width:0;min-height:44px;padding:9px 26px 9px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface-solid);color:var(--ink);font-size:12px}
+.destination-shortcuts{display:flex;align-items:center;gap:6px}
+.destination-shortcuts button{min-height:42px;padding:9px 14px;border:1px solid var(--line);border-radius:20px;background:var(--surface-solid);color:var(--ink);font-size:12px;line-height:1.3;white-space:nowrap}
+.destination-shortcuts button:hover{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.destination-shortcuts button:focus-visible{outline-offset:3px}
+.panel-shortcuts{flex-wrap:wrap;margin-top:17px;margin-bottom:16px}
+.panel-shortcuts button{flex:1;padding-left:9px;padding-right:9px;background:var(--soft)}
+.map-shortcuts{position:absolute;top:24px;right:91px;z-index:3;max-width:calc(100% - 470px)}
+.map-shortcuts button{box-shadow:var(--shadow);backdrop-filter:blur(12px)}
+.appearance-status{position:absolute;top:80px;right:91px;z-index:3;max-width:min(330px,calc(100% - 470px));padding:10px 13px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);box-shadow:var(--shadow);backdrop-filter:blur(14px);font-size:11px;line-height:1.6;overflow-wrap:anywhere;pointer-events:none}
+.appearance-status[hidden],.appearance-status [hidden]{display:none}
+.appearance-status p{margin:0}
+.appearance-status p+p{margin-top:4px}
+.appearance-status a,.appearance-status button{pointer-events:auto}
+.appearance-status a{text-underline-offset:2px}
+.imagery-error{display:flex;align-items:center;justify-content:space-between;gap:9px;margin-top:7px;color:var(--ink)}
+.imagery-error button{flex-shrink:0;min-height:40px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface-solid);font-size:11px;color:var(--accent)}
+body.satellite-mode .workspace{background:radial-gradient(ellipse at 63% 46%,#142c45 0%,#081321 72%)}
+body.satellite-mode .intro{color:#f2f6ff;text-shadow:0 1px 8px #0009}
+body.satellite-mode .intro .eyebrow,body.satellite-mode .intro p{color:#cad9e8}
+body.satellite-mode.map-closeup .intro .eyebrow{color:var(--ink);text-shadow:none}
+body.satellite-mode .view-caption{color:#d5e0ec;text-shadow:0 1px 5px #000b}
+body.satellite-mode .map-loading p{color:#e2ebf5}
+@media(max-width:1050px) and (min-width:761px){
+  .map-shortcuts{right:80px;max-width:calc(100% - 442px)}
+  .map-shortcuts button{font-size:11px;padding-left:11px;padding-right:11px}
+  .appearance-status{right:80px;max-width:calc(100% - 442px)}
+}
+@media(max-width:760px){
+  .setting-label{font-size:13px}
+  .lighting-setting select{font-size:14px;max-width:210px}
+  .destination-shortcuts button{min-height:44px;font-size:13px}
+  .map-shortcuts{top:13px;left:20px;right:68px;max-width:none;gap:6px}
+  .map-shortcuts button{min-height:38px;padding:8px 13px;font-size:12px}
+  .intro{top:67px}
+  .mobile-panel-button{top:221px}
+  .map-closeup .intro{display:none}
+  .map-closeup .mobile-panel-button{top:63px}
+  .appearance-status{top:auto;bottom:175px;left:20px;right:20px;max-width:none;width:max-content;max-width:calc(100% - 40px);font-size:11px;padding:9px 12px;background:var(--surface-solid)}
+  .appearance-status:not([hidden])~.view-caption{display:none}
+}
+@media(max-width:360px){
+  .map-shortcuts{left:14px;gap:4px}
+  .map-shortcuts button{padding-left:10px;padding-right:10px}
+  .lighting-setting{align-items:flex-start;flex-direction:column;gap:6px}
+  .lighting-setting select{width:100%;max-width:none}
+}
+@media(max-height:620px) and (max-width:760px){
+  .intro{display:none}
+  .mobile-panel-button,.map-closeup .mobile-panel-button{top:62px}
+  .map-shortcuts{top:12px}
+  .appearance-status{bottom:158px;font-size:10px;line-height:1.45;padding:7px 10px}
+}

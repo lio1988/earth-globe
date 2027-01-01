@@ -71,17 +71,47 @@
           <div id="layer-list" class="layer-list"></div>
           <div class="section-divider"></div>
           <h3 class="eyebrow" data-i18n="mapAppearance">ΕΜΦΑΝΙΣΗ ΧΑΡΤΗ</h3>
+          <div class="appearance-setting">
+            <span class="setting-label" id="basemap-label" data-i18n="baseMap">Υπόβαθρο</span>
+            <div class="basemap-picker imagery-picker" role="group" aria-labelledby="basemap-label">
+              <button type="button" id="map-style-button" class="active" aria-pressed="true"><svg class="icon"><use href="#i-map"/></svg><span data-i18n="mapStyle">Χάρτης</span></button>
+              <button type="button" id="satellite-style-button" aria-pressed="false"><svg class="icon"><use href="#i-satellite"/></svg><span data-i18n="satelliteStyle">Δορυφορικός</span></button>
+            </div>
+          </div>
+          <div class="lighting-setting">
+            <label for="lighting-mode" class="setting-label"><svg class="icon"><use href="#i-sun"/></svg><span data-i18n="lighting">Φωτισμός</span></label>
+            <select id="lighting-mode">
+              <option value="day" data-i18n="lightingDay">Πλήρες φως</option>
+              <option value="night" data-i18n="lightingNight">Νυχτερινή όψη</option>
+              <option value="live" data-i18n="lightingLive">Μέρα / νύχτα τώρα</option>
+            </select>
+          </div>
+          <label class="appearance-row"><span><svg class="icon"><use href="#i-globe"/></svg><span data-i18n="atmosphere">Ατμόσφαιρα</span></span><input type="checkbox" id="atmosphere-toggle" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
           <label class="appearance-row"><span><svg class="icon"><use href="#i-grid"/></svg><span data-i18n="grid">Γεωγραφικό πλέγμα</span></span><input type="checkbox" id="grid-toggle" role="switch"><span class="switch" aria-hidden="true"></span></label>
           <label class="appearance-row"><span><span class="text-icon">Aa</span><span data-i18n="labels">Ονόματα περιοχών</span></span><input type="checkbox" id="labels-toggle" role="switch" checked><span class="switch" aria-hidden="true"></span></label>
           <div class="basemap-picker" role="group" aria-label="Map projection"><button type="button" id="globe-button" class="active"><svg class="icon"><use href="#i-globe"/></svg><span data-i18n="globe">Υδρόγειος</span></button><button type="button" id="flat-button"><svg class="icon"><use href="#i-map"/></svg><span data-i18n="flatMap">Επίπεδος</span></button></div>
           <div class="layer-note"><svg class="icon"><use href="#i-info"/></svg><p data-i18n="sourceNote">Ανοιχτές πηγές, με ξεχωριστό χρόνο ενημέρωσης. Επιλέξτε ένα σημείο για λεπτομέρειες.</p></div>
         </section>
         <section id="activity-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-activity" hidden><div class="section-heading"><h2 data-i18n="latestActivity">Πρόσφατα συμβάντα</h2><button class="small-icon-button" id="refresh-feeds" type="button" aria-label="Ανανέωση"><svg class="icon"><use href="#i-refresh"/></svg></button></div><p class="section-description" data-i18n="activityHint">Από τα ενεργά επίπεδα. Πατήστε για μετάβαση.</p><div id="activity-list"></div></section>
-        <section id="explore-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-explore" hidden><div class="section-heading"><h2 data-i18n="somewhereNew">Πού θα πάμε;</h2></div><form class="search-form" id="search-form" role="search"><svg class="icon"><use href="#i-search"/></svg><input id="place-search" type="search" placeholder="Πόλη ή περιοχή…" autocomplete="off" aria-label="Αναζήτηση πόλης"><button type="submit" class="search-submit" aria-label="Αναζήτηση"><svg class="icon"><use href="#i-arrow"/></svg></button></form><p id="search-status" class="subtle-message" role="status"></p><div id="search-results"></div><h3 class="eyebrow destinations-heading" data-i18n="startExploring">ΑΦΕΤΗΡΙΕΣ</h3><div id="destination-list"></div><div id="weather-card" class="weather-card" hidden></div></section>
+        <section id="explore-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-explore" hidden><div class="section-heading"><h2 data-i18n="somewhereNew">Πού θα πάμε;</h2></div>
+          <div class="destination-shortcuts panel-shortcuts" role="group" aria-labelledby="panel-shortcuts-label"><span id="panel-shortcuts-label" class="sr-only" data-i18n="quickDestinations">Γρήγορες μεταβάσεις</span><button type="button" data-destination="greece" data-i18n="greeceShort">Ελλάδα</button><button type="button" data-destination="crete" data-i18n="creteShort">Κρήτη</button><button type="button" data-destination="athens" data-i18n="athensShort">Αθήνα</button></div>
+          <form class="search-form" id="search-form" role="search"><svg class="icon"><use href="#i-search"/></svg><input id="place-search" type="search" placeholder="Πόλη ή περιοχή…" autocomplete="off" aria-label="Αναζήτηση πόλης"><button type="submit" class="search-submit" aria-label="Αναζήτηση"><svg class="icon"><use href="#i-arrow"/></svg></button></form><p id="search-status" class="subtle-message" role="status"></p><div id="search-results"></div><h3 class="eyebrow destinations-heading" data-i18n="startExploring">ΑΦΕΤΗΡΙΕΣ</h3><div id="destination-list"></div><div id="weather-card" class="weather-card" hidden></div></section>
         <section id="sources-panel" class="tab-panel" role="tabpanel" aria-labelledby="tab-sources" hidden><div class="section-heading"><h2 data-i18n="dataSources">Πηγές δεδομένων</h2></div><p class="section-description" data-i18n="sourceIntro">Κάθε πηγή λειτουργεί και ενημερώνεται ανεξάρτητα.</p><div id="builtin-source-list"></div><div class="section-divider"></div><h3 class="eyebrow" data-i18n="addSource">ΠΡΟΣΘΗΚΗ ΔΙΚΗΣ ΣΑΣ ΠΗΓΗΣ</h3><form id="add-source-form" class="source-form"><label for="source-name" data-i18n="sourceName">Όνομα πηγής</label><input id="source-name" name="name" required maxlength="60" placeholder="My observations"><label for="source-url" data-i18n="sourceURL">Διεύθυνση HTTPS GeoJSON</label><input id="source-url" name="url" type="url" required maxlength="2048" placeholder="https://example.com/events.geojson"><p class="subtle-message" data-i18n="sourceRequirements">Δημόσιο GeoJSON με σημεία και άδεια πρόσβασης από browser (CORS). Για RSS ή μυστικά API keys χρειάζεται server.</p><button class="primary-button" type="submit" data-i18n="addSourceButton">Προσθήκη πηγής</button></form><p id="custom-source-feedback" role="status" class="subtle-message"></p><div id="custom-source-list"></div><div class="panel-credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · <a href="https://maplibre.org" target="_blank" rel="noopener noreferrer">MapLibre</a> / Natural Earth</div></section>
       </div>
       <footer class="panel-footer"><span class="status-dot" id="feed-status-dot"></span><span id="feed-summary" role="status"></span><button id="sources-button" type="button" data-i18n="sources">Πηγές</button></footer><div class="mobile-map-credits"><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">© OpenStreetMap contributors</a> · MapLibre / Natural Earth</div>
     </aside>
+
+    <div class="destination-shortcuts map-shortcuts" role="group" aria-labelledby="map-shortcuts-label">
+      <span id="map-shortcuts-label" class="sr-only" data-i18n="quickDestinations">Γρήγορες μεταβάσεις</span>
+      <button id="quick-greece" type="button" data-destination="greece" data-i18n="greeceShort">Ελλάδα</button>
+      <button id="quick-crete" type="button" data-destination="crete" data-i18n="creteShort">Κρήτη</button>
+      <button id="quick-athens" type="button" data-destination="athens" data-i18n="athensShort">Αθήνα</button>
+    </div>
+    <div class="appearance-status" id="appearance-status" hidden>
+      <p id="imagery-note" hidden></p>
+      <p id="lighting-note" hidden></p>
+      <div id="imagery-error" class="imagery-error" role="status" hidden><span id="imagery-error-message"></span><button type="button" id="retry-imagery" data-i18n="retry">Επανάληψη</button></div>
+    </div>
 
     <div class="map-tools" role="group" aria-label="Map controls">
       <button class="tool-button" id="search-tool" type="button" aria-label="Αναζήτηση περιοχής" title="Αναζήτηση περιοχής"><svg class="icon"><use href="#i-search"/></svg></button>
