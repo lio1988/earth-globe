@@ -20,6 +20,7 @@
     <button id="info" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></svg><span data-en="3D estimate">Εκτίμηση 3D</span></button>
   </header>
   <div id="notice" role="status"><span id="status">Προετοιμασία σκηνής…</span><button hidden id="retry" data-en="Retry">Επανάληψη</button></div>
+  <div id="boundary" hidden role="status" data-en="115 m limit · Move back or press Home">Όριο 115 μ. · Γύρισε πίσω ή πάτησε το σπιτάκι</div>
   <aside class="dial">
     <svg viewBox="0 0 48 48" id="north"><circle cx="24" cy="24" r="21" stroke-dasharray="1 4.498"/><path fill="#94efdb" d="M24 7 18 27l6-3 6 3Z"/><path fill="#afbeca" d="M24 41 18 27l6-3 6 3Z"/></svg>
     <output id="heading"></output>
@@ -44,7 +45,7 @@
     <form method="dialog"><button aria-label="Κλείσιμο" data-label="Close">×</button></form>
     <small>WORLD MIRROR &nbsp; / &nbsp; LIO ATLAS 1.7</small>
     <h1 id="title"></h1>
-    <p data-en="Drag to look around. Move with the left pad or WASD. Hold Shift to speed up. Arrow keys turn the camera. Q / E control eye height. Home resets the view.">Σύρε για να κοιτάξεις γύρω σου. Κινήσου με τον αριστερό μοχλό ή τα WASD. Κράτα Shift για πιο γρήγορο βήμα. Τα βέλη στρέφουν την κάμερα. Τα Q / E αλλάζουν το ύψος. Το Home επαναφέρει τη θέα.</p>
+    <p data-en="Drag to look around. Move with the left pad or WASD. Hold Shift to speed up. Arrow keys turn the camera. Q / E control eye height. Home resets the view. Each scene has a walking radius of 115 m.">Σύρε για να κοιτάξεις γύρω σου. Κινήσου με τον αριστερό μοχλό ή τα WASD. Κράτα Shift για πιο γρήγορο βήμα. Τα βέλη στρέφουν την κάμερα. Τα Q / E αλλάζουν το ύψος. Το Home επαναφέρει τη θέα. Η ακτίνα περιπάτου είναι 115 μ. ανά στάση.</p>
     <div id="metrics"></div>
     <p data-en="This is an estimated reconstruction. Building outlines and roads come from OpenStreetMap. Heights are rendering estimates, 6 m when missing. Façades, openings, paving, planting and light are illustrative. No photogrammetry.">Εκτιμώμενη ανακατασκευή χωρίς φωτογραμμετρία. Περιγράμματα και δρόμοι από το OpenStreetMap. Τα ύψη είναι εκτιμήσεις για απεικόνιση, με τιμή 6 μ. όταν λείπουν. Προσόψεις, ανοίγματα, πλακόστρωση, φύτευση και φως είναι ενδεικτικά.</p>
     <p data-en="Landmark models use published dimensions. The terrain is an estimated slope from a grid of about 29 m, unsuitable for measuring pavements.">Τα μοντέλα των μνημείων βασίζονται σε δημοσιευμένες διαστάσεις. Η εκτίμηση της κλίσης από κάνναβο περίπου 29 μ. είναι ακατάλληλη για μέτρηση πεζοδρομίων.</p>

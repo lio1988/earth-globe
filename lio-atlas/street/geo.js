@@ -32,7 +32,18 @@ export function inside(x,y,ring){
 }
 export function obstructed(x,y,walls){
   if(x*x+y*y>115**2)return true;
-  return walls.some(({box:[w,s,e,n],rings})=>x>=w&&x<=e&&y>=s&&y<=n&&inside(x,y,rings[0])&&!rings.slice(1).some(r=>inside(x,y,r)));
+  // Maintain clearance from the exterior and courtyards, even at grazing angles.
+  const margin=.45;
+  for(const {box:[w,s,e,n],rings} of walls){
+    if(x<w-margin||x>e+margin||y<s-margin||y>n+margin)continue;
+    if(inside(x,y,rings[0])&&!rings.slice(1).some(r=>inside(x,y,r)))return true;
+    for(const ring of rings)for(let i=0;i<ring.length;i++){
+      const [a,b]=ring[i],[c,d]=ring[(i+1)%ring.length],u=c-a,v=d-b;
+      const along=clamp(((x-a)*u+(y-b)*v)/(u*u+v*v||1),0,1);
+      if((x-a-u*along)**2+(y-b-v*along)**2<margin**2)return true;
+    }
+  }
+  return false;
 }
 export function advance(cam,input,dt,blocked) {
   const step=Math.min(.065,Math.max(0,dt)),ease=1-Math.exp(-11*step);
@@ -44,8 +55,9 @@ export function advance(cam,input,dt,blocked) {
   const x=cam.x+cam.vx*step,y=cam.y+cam.vy*step;
   if(!blocked(x,cam.y))cam.x=x;
   if(!blocked(cam.x,y))cam.y=y;
-  const target=clamp(cam.eye+input.lift*step*9,1.7,65);
-  cam.eye=target;
+  cam.vz=(cam.vz||0)*(1-ease)+input.lift*9*ease;
+  cam.eye=clamp(cam.eye+cam.vz*step,1.7,65);
+  if(cam.eye===1.7||cam.eye===65)cam.vz=0;
 }
 export function bounds(ring){
   let w=Infinity,s=Infinity,e=-Infinity,n=-Infinity;

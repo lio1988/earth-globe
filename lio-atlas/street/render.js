@@ -22,7 +22,7 @@ export function renderer(canvas){
   const ctx=canvas.getContext('2d',{alpha:false});
   let color,depth,image,width,height;
   function resize(w,h){
-    if(w===width&&h===height)return;
+    if(w===width&&h===height&&canvas.width===w&&canvas.height===h)return;
     width=canvas.width=w;height=canvas.height=h;
     image=ctx.createImageData(w,h);
     color=new Uint32Array(image.data.buffer);

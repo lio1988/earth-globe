@@ -78,6 +78,23 @@ export function materials(){
   });
   const colors=['#f5e1c1','#ddc5af','#fff6e3','#e6dac4','#f4e3d7','#ddc9ae'];
   colors.forEach((c,i)=>out['wall'+i]=facade(c,i,r));
+  out.gallery=texture(256,(g,s)=>{
+    g.drawImage(out.wall0,0,0);
+    g.fillStyle='#ffedda';g.fillRect(0,0,s,67);
+    g.fillStyle='#c18962';g.fillRect(0,1,s,7);
+    g.beginPath();g.arc(126,110,80,Math.PI,2*Math.PI);
+    g.lineWidth=15;g.strokeStyle='#d9b495';g.stroke();
+    g.beginPath();g.arc(126,110,71,Math.PI,2*Math.PI);
+    g.fillStyle='#355066';g.fill();
+    g.lineWidth=3;g.strokeStyle='#dfd5c7';
+    for(let i=1;i<=5;i++){
+      const a=i/6*Math.PI;
+      g.beginPath();g.moveTo(126,110);g.lineTo(126+69*Math.cos(a),110-69*Math.sin(a));g.stroke();
+    }
+    g.fillStyle='#ffefd6';g.fillRect(40,109,176,6);
+    g.fillStyle='#dbb59b';g.fillRect(0,230,s,26);
+    for(let x=0;x<s;x+=19){g.fillStyle='#5e5346';g.fillRect(x,236,10,15)}
+  });
   out.shutters=texture(256,(g,s)=>{
     g.fillStyle='#302926';g.fillRect(0,0,s,s);
     for(let x=0;x<s;x+=17){g.fillStyle='hsl(22,35%,'+(20+r()*12)+'%)';g.fillRect(x,0,15,s)}
@@ -119,7 +136,7 @@ export function surface(items,site,height,shapes,trees){
       g.strokeStyle='#b2a288';g.lineWidth=.55;
       for(let i=0;i<3;i++){g.beginPath();g.arc(0,0,site.radius+5+i*4,0,Math.PI*2);g.stroke()}
     }else{
-      g.save();g.rotate(.43);g.fillStyle='#e3d2b7';g.fillRect(-34,-65,68,135);
+      g.save();g.rotate(-.49);g.fillStyle='#e3d2b7';g.fillRect(-34,-65,68,135);
       g.strokeStyle='#afa292';g.lineWidth=.67;
       for(let y=-60;y<=60;y+=9)g.strokeRect(-29,y,58,8.5);
       g.restore();
@@ -145,6 +162,13 @@ export function surface(items,site,height,shapes,trees){
     for(const [x,y,h] of trees){
       for(let n=0;n<40;n++){
         g.fillStyle='#17291f1a';g.beginPath();g.arc(x-h*.43+(r()-.5)*h*.72,y+h*.58+(r()-.5)*h*.6,h*(.04+r()*.13),0,Math.PI*2);g.fill();
+      }
+    }
+    // Soft contact bands and a darker seam at the actual footprint.
+    for(const {rings} of shapes){
+      path(rings);
+      for(const [w,c] of [[2.3,'#392c2518'],[.82,'#1d1b2438']]){
+        g.lineWidth=w;g.strokeStyle=c;g.stroke();
       }
     }
     g.restore();grain(g,s,r,13);

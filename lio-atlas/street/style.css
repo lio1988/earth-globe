@@ -25,7 +25,7 @@ nav button[aria-pressed=true],#retry,#retry:hover{background:var(--green);color:
 #notice{left:var(--pad);top:calc(82px + env(safe-area-inset-top));max-width:calc(100% - 112px);color:#ffdcac}
 [hidden]{display:none!important}
 #retry{min-height:30px;font-size:12px}
-.dial{top:calc(84px + env(safe-area-inset-top));right:var(--pad);border-radius:34px;text-align:center;padding:5px 6px 9px;width:62px}
+.dial{top:calc(84px + env(safe-area-inset-top));right:var(--pad);border-radius:34px;text-align:center;padding:5px 6px 9px;width:65px}
 .dial svg{width:46px;height:46px;display:block;margin:auto;stroke-width:1.2}
 .dial path{stroke:none}
 output,#coords{font:600 12px/1.4 ui-monospace,monospace;font-variant-numeric:tabular-nums}
@@ -73,3 +73,6 @@ dialog button{font-size:24px}
   #stick{width:86px;height:86px}
 }
 @media(max-width:540px) and (max-height:520px){#back strong{display:none}}
+
+#boundary{position:fixed;z-index:2;left:50%;bottom:calc(var(--bottom) + 145px);transform:translateX(-50%);border-radius:16px;background:var(--panel);padding:8px 14px;font-size:12px;width:max-content;max-width:90vw;text-align:center;color:#ffdcac}
+@media(min-width:851px){#boundary{bottom:calc(var(--bottom) + 70px)}}

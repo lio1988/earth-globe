@@ -14,7 +14,8 @@ test('the build takes every file that the page can reach, and no module is left 
   assert.deepEqual(missing, []);
   assert.deepEqual(await unusedModules(root, files), []);
   // These were once missing from dist/ while the local server worked.
-  for (const name of ['aircraft.js', 'camera-ui.js', 'cameras.js', 'city-canvas.js', 'city-layers.js', 'city-map.js', 'traffic.js',
+  for (const name of ['street.html', 'street/style.css', 'street/main.js', 'street/model.js', 'street/render.js', 'street/vector.js', 'street/relief.js',
+    'aircraft.js', 'camera-ui.js', 'cameras.js', 'city-canvas.js', 'city-layers.js', 'city-map.js', 'traffic.js',
     'assets/cameras/thessaloniki.json', 'assets/roads/thessaloniki.json']) assert.ok(files.includes(name), name);
   assert.deepEqual(routes.sort(), Object.keys(ROUTES).sort());
 });

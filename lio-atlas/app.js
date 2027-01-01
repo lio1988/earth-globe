@@ -665,7 +665,7 @@ function renderLayerList() {
     const input=document.createElement('input');input.type='checkbox';input.checked=feed.enabled;input.dataset.key=feed.id;input.setAttribute('role','switch');input.setAttribute('aria-label',feedLabel(feed));input.addEventListener('change',()=>toggleFeed(feed.id,input.checked));
     const toggle=document.createElement('span');toggle.className='switch';toggle.setAttribute('aria-hidden','true');row.append(icon,label,input,toggle);
     const meta=document.createElement('div');meta.className=`layer-meta ${feed.status}`;const dot=document.createElement('span');dot.className='mini-dot';meta.append(dot,textNode('span',stateText(feed)));
-    if(feed.status==='error'&&feed.enabled){const button=textNode('button',t('retry'),'retry-button');button.type='button';button.dataset.key=`retry-${feed.id}`;button.addEventListener('click',()=>refreshSource(feed.id));meta.append(button);}
+    if(feed.status==='error'&&feed.enabled&&!needsServer(feed)){const button=textNode('button',t('retry'),'retry-button');button.type='button';button.dataset.key=`retry-${feed.id}`;button.addEventListener('click',()=>refreshSource(feed.id));meta.append(button);}
     block.append(row,meta);list.append(block);
   }
   $('active-count').textContent=[...feeds.values()].filter(f=>f.enabled).length;
@@ -1269,7 +1269,7 @@ if(appearance.basemap==='satellite'&&appearance.aerial&&startingView.zoom>=ORTHO
   initialFeedsTimer=setTimeout(startEnabledFeeds,2000);
 }else startEnabledFeeds();
 function refreshVisibleSources(){
-  if(document.hidden)return;updateClock();for(const f of feeds.values()){if(!f.enabled||f.loading)continue;if(Date.now()-(f.lastAttempt||f.fetchedAt||0)>=(f.refreshMs||300000)-500)void refreshSource(f.id);}renderLayers();renderFeedStatus();
+  if(document.hidden)return;updateClock();for(const f of feeds.values()){if(!f.enabled||f.loading||needsServer(f))continue;if(Date.now()-(f.lastAttempt||f.fetchedAt||0)>=(f.refreshMs||300000)-500)void refreshSource(f.id);}renderLayers();renderFeedStatus();
 }
 const REFRESH_TICK=15000;
 let refreshTimer=setInterval(refreshVisibleSources,REFRESH_TICK);

@@ -7,6 +7,7 @@ import {renderer} from './render.js';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search),english=query.get('lang')==='en';
+const firstSite=Object.hasOwn(sites,query.get('site'))?query.get('site'):'tower';
 const tr=(a,b)=>english?b:a;
 if(english){
   document.documentElement.lang='en';
@@ -24,15 +25,16 @@ const gps=()=>{
 function draw(moving=false){
   if(!scene)return;
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  const limit=moving?(w<600?155000:295000):1500000;
+  const limit=moving?(w<600?145000:225000):1500000;
   const scale=Math.min(devicePixelRatio||1,Math.sqrt(limit/Math.max(1,w*h)));
   engine.resize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
   cam.fov=w/h<.65?84:66;
   engine.draw(scene.mesh,cam,scene.relief.ground);
   $('coords').textContent=gps();
+  $('boundary').hidden=Math.hypot(cam.x,cam.y)<113;
   $('eye').textContent=cam.eye.toFixed(cam.eye<10?2:1)+' m';
   $('north').style.transform='rotate('+(-cam.heading)+'deg)';
-  $('heading').textContent=directions[Math.round(degrees()/45)%8]+' '+Math.round(degrees())%360+'°';
+  $('heading').textContent=directions[Math.round(degrees()/45)%8]+' '+(Math.round(degrees())%360)+'°';
 }
 function inform(){
   const {count,heightCount,relief}=scene;
@@ -41,7 +43,7 @@ function inform(){
     gps(),
     tr('Μάτι','Eye')+' '+cam.eye.toFixed(2)+' m · '+tr('Έδαφος','Ground')+' '+altitude,
     tr('Κατεύθυνση','Heading')+' '+degrees().toFixed(1)+'° · '+tr('Κλίση','Pitch')+' '+cam.pitch.toFixed(1)+'° · FOV ↕ '+cam.fov+'°',
-    count+tr(' κτιριακά περιγράμματα, ',' building outlines, ')+heightCount+tr(' με ύψος από την πηγή',' with render height'),
+    count+tr(' κτιριακά περιγράμματα, ',' building outlines, ')+heightCount+tr(' με τιμή απεικόνισης',' with render height'),
     tr('Πρώτη προβολή','First render')+' '+elapsed+' ms · '+canvas.clientWidth+' × '+canvas.clientHeight
   ].join('\n');
 }
@@ -64,7 +66,8 @@ function reset(){
 }
 async function load(id){
   const start=performance.now();
-  controller?.abort();stop();scene=null;siteID=id;canvas.width=1;
+  controller?.abort();stop();scene=null;siteID=id;canvas.style.visibility='hidden';
+  $('boundary').hidden=true;$('coords').textContent='';$('heading').textContent='';
   const site=sites[id],ac=new AbortController();controller=ac;
   const timeout=setTimeout(()=>ac.abort(),12000);
   const title=site.name[Number(english)];
@@ -86,6 +89,7 @@ async function load(id){
     const mesh=engine.upload({...textures,ground},geo.faces);
     scene={mesh,relief,walls:geo.walls,count:geo.count,heightCount:geo.heightCount};
     reset();
+    canvas.style.visibility='visible';
     elapsed=Math.round(performance.now()-start);
     const alerts=[];
     if(!geo.count)alerts.push(tr('Δεν φορτώθηκαν κτίρια','No building outlines'));
@@ -110,7 +114,7 @@ function tick(time){
   advance(cam,{forward,right,lift:vertical,fast:keys.has('ShiftLeft')||keys.has('ShiftRight')},dt,
     (x,y)=>obstructed(x,y,scene.walls));
   draw(true);
-  if(forward||right||turn||tilt||vertical||Math.hypot(cam.vx,cam.vy)>.035)wake();
+  if(forward||right||turn||tilt||vertical||Math.hypot(cam.vx,cam.vy,cam.vz)>.035)wake();
   else settle=setTimeout(()=>{previous=0;draw()},130);
 }
 function wake(){
@@ -123,7 +127,7 @@ function centerStick(){
 function stop(){
   keys.clear();centerStick();lift=0;drag=null;previous=0;
   cancelAnimationFrame(request);request=0;clearTimeout(settle);
-  if(cam)cam.vx=cam.vy=0;
+  if(cam)cam.vx=cam.vy=cam.vz=0;
 }
 canvas.onpointerdown=e=>{
   if(!scene||drag||e.button!==0)return;
@@ -149,6 +153,13 @@ pad.onpointermove=e=>{
   pad.firstElementChild.style.transform='translate('+stick[0]*24+'px,'+stick[1]*24+'px)';wake();
 };
 pad.onlostpointercapture=centerStick;
+pad.onpointercancel=centerStick;
+pad.onclick=e=>{
+  if(!scene||e.detail!==0)return;
+  // Keyboard activation takes a single short step.
+  for(let i=0;i<6;i++)advance(cam,{forward:1,right:0,lift:0},.06,(x,y)=>obstructed(x,y,scene.walls));
+  wake();
+};
 for(const el of document.querySelectorAll('[data-lift]')){
   el.onpointerdown=e=>{el.setPointerCapture(e.pointerId);lift=Number(el.dataset.lift);wake()};
   el.onlostpointercapture=()=>lift=0;
@@ -161,7 +172,7 @@ window.onkeydown=e=>{
   e.preventDefault();keys.add(e.code);wake();
 };
 window.onkeyup=e=>keys.delete(e.code);
-window.onblur=stop;
+window.onblur=()=>{stop();draw()};
 document.onvisibilitychange=()=>{stop();if(!document.hidden)draw()};
 window.onresize=()=>draw();
 $('home').onclick=reset;
@@ -172,9 +183,9 @@ $('info').onclick=()=>{
   $('details').showModal();
 };
 $('back').onclick=e=>{
-  if(document.referrer.split('#')[0]===new URL('../index.html',import.meta.url).href&&history.length>1){
+  if(siteID===firstSite&&document.referrer.split('#')[0]===new URL('../index.html',import.meta.url).href&&history.length>1){
     e.preventDefault();history.back();
   }
 };
 for(const el of document.querySelectorAll('[data-site]'))el.onclick=()=>load(el.dataset.site);
-load(Object.hasOwn(sites,query.get('site'))?query.get('site'):'tower');
+load(firstSite);

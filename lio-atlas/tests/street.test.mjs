@@ -92,3 +92,27 @@ test('existing road extract works without an external tile host',async t=>{
     assert.ok(items.every(i=>i.name==='transportation'&&i.box.every(Number.isFinite)));
   }
 });
+
+test('switching scenes restores the drawing buffer even when CSS size stays the same',()=>{
+  const canvas={getContext:()=>({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)})})};
+  const engine=renderer(canvas);
+  engine.resize(390,844);
+  canvas.width=1;
+  engine.resize(390,844);
+  assert.equal(canvas.width,390);
+});
+test('arcades are on plaza-facing walls only and preserve the original footprint',()=>{
+  const rings=[[[35,-6],[35,6],[52,6],[52,-6]]];
+  const geo=geometry(sites.square,[{name:'building',rings,props:{render_height:25},box:[35,-6,52,6]}],{ground:()=>0});
+  assert.equal(geo.count,1);
+  assert.equal(geo.faces.filter(f=>f.tex==='gallery').length,1);
+  assert.deepEqual(geo.walls[0].rings,rings);
+});
+
+test('camera cannot reach through a wall but may stand inside a courtyard',()=>{
+  const walls=[{box:[0,0,10,10],rings:[[[0,0],[0,10],[10,10],[10,0]],[[4,4],[4,6],[6,6],[6,4]]]}];
+  assert.ok(obstructed(-.15,5,walls));
+  assert.ok(obstructed(4.1,5,walls));
+  assert.ok(!obstructed(5,5,walls));
+  assert.ok(!obstructed(-.5,5,walls));
+});

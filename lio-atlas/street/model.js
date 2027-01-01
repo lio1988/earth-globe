@@ -128,6 +128,27 @@ export function geometry(site,items,relief){
     cylinder(x,y,base+26,1.34,1.22,6,'sand',16);
     cylinder(x,y,base+32,1.42,.09,6,'iron',16);blocker([circle(x,y,2,10)],30);
   }
+  // Arcaded walkways facing Aristotelous. The arch profile, bays and depth are illustrative.
+  function arcade(a,b,base,top,light){
+    const dx=b[0]-a[0],dy=b[1]-a[1],len=hypot(dx,dy),angle=Math.atan2(dy,dx);
+    const count=Math.max(1,Math.round(len/4.5)),bay=len/count;
+    const point=(u,depth,h)=>[a[0]+(u*dx-depth*dy)/len,a[1]+(u*dy+depth*dx)/len,h];
+    const spring=top-Math.min(bay*.44,2.1)-.37;
+    for(let i=0;i<=count;i++){
+      const [x,y]=point(i*bay,0,0);
+      box(x,y,base-1.6,.59,.65,spring-base+1.6,angle,'plaster');
+      box(x,y,spring-.25,.79,.8,.29,angle,'sand');
+      box(x,y,base-.5,.8,.82,1.08,angle,'sand');
+      if(i===count)continue;
+      const curve=t=>[(i+.5)*bay+(bay*.5-.24)*Math.cos(t),spring+(top-spring-.37)*Math.sin(t)];
+      for(let j=0;j<8;j++){
+        const [u,h]=curve(PI*j/8),[v,k]=curve(PI*(j+1)/8);
+        face('sand',point(u,.31,h),point(v,.31,k),point(v,.31,k+.18),point(u,.31,h+.18),light);
+        face('plaster',point(u,.30,h+.17),point(v,.30,k+.17),point(v,.30,top),point(u,.30,top),light);
+        face('sand',point(u,-1,h),point(v,-1,k),point(v,.31,k),point(u,.31,h),light*.53);
+      }
+    }
+  }
   // Texture scale uses actual metre lengths. Façade modules are invented, independent of OSM.
   let count=0,heightCount=0;
   for(const f of items){
@@ -145,22 +166,20 @@ export function geometry(site,items,relief){
       if(len<.1)continue;
       const lum=shade(-dy/len,dx/len),floor=ground(x,y)+lo;
       const walk=lo===0&&h>5&&len>3&&dist<125;
-      const z=walk?floor+3.45:floor;
-      const u=Math.max(1,Math.round(len/3.15)),v=Math.max(1,Math.round((roof-z)/3.12));
-      const square=site===sites.square&&dist<97&&len>3.5;
-      if(walk)wall('glass',p,q,floor-1.7,z,lum,u,1);
+      const square=site===sites.square&&dist<125&&walk&&h>=9&&len>3.5&&(p[0]*dy-p[1]*dx)/len>15;
+      const z=walk?floor+(square?5.8:3.45):floor;
+      const u=Math.max(1,Math.round(len/3.15)),v=Math.max(1,Math.round((roof-z)/(square?3.65:3.12)));
+      if(walk)wall('glass',p,q,floor-1.7,z,lum*(square?.57:1),u,1);
       else if(!lo)wall('roof',p,q,floor-3,floor,lum*.7);
-      wall(len>1.75?tex:'plaster',p,q,z,roof,lum,u,v);
-      if(dist<95&&len>3){
+      wall(square?'gallery':len>1.75?tex:'plaster',p,q,z,roof,lum,u,v);
+      if((dist<95||square)&&len>3){
         const edge=(a,d)=>[a[0]-dy/len*d,a[1]+dx/len*d];
         for(let l=0;l<=v;l++){
           const level=z+(roof-z)*l/v,d=l===v?.32:square?1.05:.61;
           const a=edge(p,d),b=edge(q,d);
           face('trim',[...p,level],[...q,level],[...b,level],[...a,level],lum*.78);
           wall('trim',a,b,level-.14,level,lum);
-          if(square&&l===0){
-            for(let j=0;j<=u;j++)box(a[0]+dx*j/u,a[1]+dy*j/u,floor-1.6,.44,.49,5.05,Math.atan2(dy,dx),'plaster');
-          }
+          if(square&&l===0)arcade(a,b,floor,z,lum);
         }
       }
     }
@@ -171,6 +190,18 @@ export function geometry(site,items,relief){
   function tree(x,y,h){
     const z=ground(x,y);
     trees.push([x,y,h]);cylinder(x,y,z-.3,.2,.11,h*.66,'wood',6,1,null);
+    if(site===sites.square){
+      // Alternating arched fronds around the crown.
+      for(let i=0;i<18;i++){
+        const a=i*2.4,len=h*(.25+.13*r()),lift=.16+r()*.3;
+        const leaf=(f,d)=>[x+Math.cos(a)*f*len-Math.sin(a)*d,y+Math.sin(a)*f*len+Math.cos(a)*d,z+h*(.64+lift*f-.39*f*f)];
+        for(let j=0;j<4;j++){
+          const a=j/4,b=(j+1)/4,u=Math.sin(a*PI)*.44,v=Math.sin(b*PI)*.44;
+          face(i%3?'leaves':'pine',leaf(a,-u),leaf(b,-v),leaf(b,v),leaf(a,u),.73+.33*r());
+        }
+      }
+      return;
+    }
     const cypress=r()<.22;
     for(let j=0;j<5;j++){
       const a=j*turn/5,dx=cypress?0:h*.18*cos(a),dy=cypress?0:h*.18*sin(a),width=h*(cypress?.14:.24);
@@ -184,7 +215,7 @@ export function geometry(site,items,relief){
   // Illustrative planting at plaza edges. Keep each initial line of sight unobstructed.
   const positions=site===sites.tower?[[-24,14],[-24,23],[16,23],[-22,39],[25,28],[35,-8],[40,-18],[11,-23],[26,-43],[20,-46],[-30,27],[-50,31],[-5,37]]
     :site===sites.rotunda?[[-27,-20],[-31,-8],[-34,0],[24,-15],[19,-27],[31,2],[9,-37],[-20,-40],[-24,-35]]
-    :Array.from({length:18},(_,i)=>{const a=i%2?30:-30,b=Math.floor(i/2)*12-47;return [.91*a-.41*b,.41*a+.91*b]});
+    :Array.from({length:18},(_,i)=>{const a=i%2?31:-31,b=Math.floor(i/2)*12-47;return [.88*a+.47*b,-.47*a+.88*b]});
   for(const [x,y] of positions)tree(x,y,5+r()*6);
   for(const [x,y] of positions.filter((_,i)=>i%3===0)){
     const z=ground(x+2,y);cylinder(x+2,y,z-.2,.09,.06,4.5,'iron',8);
