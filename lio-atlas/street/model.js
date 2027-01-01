@@ -1,4 +1,5 @@
 import {sites,inside,bounds} from './geo.js';
+import {findFront,buildFront,plaza,wing,furniture,fronts as profiles} from './plaza.js';
 import {random} from './materials.js';
 const {sin,cos,PI,hypot}=Math,turn=2*PI;
 const shade=(nx,ny)=>.56+.51*Math.max(0,.94*nx-.34*ny);
@@ -26,9 +27,14 @@ export function roofSlices(rings,emit){
 }
 export function geometry(site,items,relief){
   const ground=relief.ground,r=random(125),faces=[],walls=[],shapes=[],trees=[];
-  const base=ground(0,0);
+  const base=ground(0,0),fronts={};
   function face(tex,p,q,s,t,light=1,width=1,height=1){
-    faces.push({tex,pts:[p,q,s,t],light,uv:[[0,height],[width,height],[width,0],[0,0]]});
+    const quad={tex,pts:[p,q,s,t],light,uv:[[0,height],[width,height],[width,0],[0,0]]};
+    faces.push(quad);return quad;
+  }
+  function mark(start,key){
+    if(start!=null)for(let i=start;i<faces.length;i++)faces[i].front=key;
+    return faces.length;
   }
   function wall(tex,a,b,z,top,light=1,u=1,v=1){
     face(tex,[...a,z],[...b,z],[...b,top],[...a,top],light,u,v);
@@ -158,15 +164,24 @@ export function geometry(site,items,relief){
     const height=f.props.render_height,measured=Number.isFinite(height)&&height>0&&height<160;
     const h=measured?height:6,lo=Math.max(0,Number(f.props.render_min_height)||0);
     if(lo>=h||Math.max(e-w,n-s)<1.5)continue;
-    const roof=ground(x,y)+h,tex='wall'+Math.floor(r()*6);
+    const front=site===sites.square&&lo===0&&dist<125&&findFront(f.rings[0]);
+    const special=front&&!fronts[front.key];
+    if(special)fronts[front.key]=front;
+    const roof=special?buildFront(front,ground(x,y),h>=18&&h<=38?h:profiles[front.key].height,{face,wall,box,cylinder,mark}):ground(x,y)+h;
+    const tex='wall'+Math.floor(r()*6);
     count++;if(measured)heightCount++;
     if(lo<2)blocker(f.rings,h);
     for(const ring of f.rings)for(let i=0;i<ring.length;i++){
+      if(special&&ring===f.rings[0]&&front.edges.has(i))continue;
       const p=ring[i],q=ring[(i+1)%ring.length],dx=q[0]-p[0],dy=q[1]-p[1],len=hypot(dx,dy);
       if(len<.1)continue;
       const lum=shade(-dy/len,dx/len),floor=ground(x,y)+lo;
       const walk=lo===0&&h>5&&len>3&&dist<125;
       const square=site===sites.square&&dist<125&&walk&&h>=9&&len>3.5&&(p[0]*dy-p[1]*dx)/len>15;
+      if(square&&wing(p,q,floor,roof,lum,{wall,face})){
+        const offset=t=>[t[0]-dy/len*.74,t[1]+dx/len*.74];
+        arcade(offset(p),offset(q),floor,floor+6.6,lum);continue;
+      }
       const z=walk?floor+(square?5.8:3.45):floor;
       const u=Math.max(1,Math.round(len/3.15)),v=Math.max(1,Math.round((roof-z)/(square?3.65:3.12)));
       if(walk)wall('glass',p,q,floor-1.7,z,lum*(square?.57:1),u,1);
@@ -215,17 +230,18 @@ export function geometry(site,items,relief){
   // Illustrative planting at plaza edges. Keep each initial line of sight unobstructed.
   const positions=site===sites.tower?[[-24,14],[-24,23],[16,23],[-22,39],[25,28],[35,-8],[40,-18],[11,-23],[26,-43],[20,-46],[-30,27],[-50,31],[-5,37]]
     :site===sites.rotunda?[[-27,-20],[-31,-8],[-34,0],[24,-15],[19,-27],[31,2],[9,-37],[-20,-40],[-24,-35]]
-    :Array.from({length:18},(_,i)=>{const a=i%2?31:-31,b=Math.floor(i/2)*12-47;return [.88*a+.47*b,-.47*a+.88*b]});
+    :Array.from({length:18},(_,i)=>{return plaza(i%2?32:-32,Math.floor(i/2)*12-51)});
   for(const [x,y] of positions)tree(x,y,5+r()*6);
   for(const [x,y] of positions.filter((_,i)=>i%3===0)){
     const z=ground(x+2,y);cylinder(x+2,y,z-.2,.09,.06,4.5,'iron',8);
     cylinder(x+2,y,z+4.3,.15,.37,.57,'trim',8);cylinder(x+2,y,z+4.87,.42,.02,.28,'iron',8);
   }
+  if(site===sites.square)furniture(ground,{box,cylinder});
   const pos=(x,y)=>[x,y,ground(x,y)];
   // A 20 m terrain grid follows the interpolated neighbourhood slope.
   for(let x=-320;x<320;x+=20)for(let y=-320;y<320;y+=20){
     const pts=[pos(x,y),pos(x+20,y),pos(x+20,y+20),pos(x,y+20)];
     faces.push({tex:'ground',pts,light:1,uv:pts.map(([x,y])=>[.5+x/640,.5-y/640])});
   }
-  return {faces,walls,shapes,trees,count,heightCount};
+  return {faces,walls,shapes,trees,count,heightCount,fronts};
 }

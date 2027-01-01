@@ -1,4 +1,5 @@
 // Original repeating materials for the estimated reconstruction. No imagery from third-party maps.
+import {gardens} from './plaza.js';
 export function random(seed=717){
   return ()=>((seed=(1664525*seed+1013904223)>>>0)/4294967296);
 }
@@ -150,6 +151,7 @@ export function surface(items,site,height,shapes,trees){
       if(pass===2)g.setLineDash([3,5]);g.stroke();
     }
     g.setLineDash([]);
+    if(!site.radius)gardens(g);
     g.fillStyle='#30344952';
     for(const {rings,h} of shapes){
       const ring=rings[0];g.beginPath();

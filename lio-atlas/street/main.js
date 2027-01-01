@@ -3,6 +3,10 @@ import {terrain} from './relief.js';
 import {vectors,fallbackRoads} from './vector.js';
 import {geometry} from './model.js';
 import {materials,surface} from './materials.js';
+import {withOutlines} from './outlines.js';
+import {viewpoint} from './plaza.js';
+import {ornaments} from './ornament.js';
+import {photoTool} from './photo.js';
 import {renderer} from './render.js';
 
 const $=id=>document.getElementById(id);
@@ -51,15 +55,44 @@ function notice(text,retry=false){
   $('notice').hidden=!text;$('status').textContent=text;
   $('retry').hidden=!retry;
 }
-function reset(){
+const photoEditor=photoTool({engine,tr,show(key,patch){
+  if(patch)scene.photos.set(key,patch);
+  else scene.photos.delete(key);
+  scene.mesh=scene.photos.size?scene.original.filter(f=>!scene.photos.has(f.front)).concat(...scene.photos.values()):scene.original;
+  const names=[...scene.photos.keys()].map(k=>k==='electra'?'Electra Palace':tr('Ολύμπιον','Olympion'));
+  $('photoBadge').hidden=!names.length;
+  $('photoBadge').textContent=tr('Τοπική φωτογραφία · ','Local photo · ')+names.join(' / ');
+  draw();
+}});
+$('photo').onclick=()=>{
+  const focus=query.get('focus');
+  if(!scene?.fronts[focus])return;
+  stop();draw();photoEditor(scene.fronts[focus],scene.photos.has(focus));
+};
+function reset(focus='square'){
   stop();
   cam=camera(sites[siteID]);
+  const front=scene&&Object.hasOwn(scene.fronts,focus)&&scene.fronts[focus];
+  if(front){
+    Object.assign(cam,viewpoint(front,canvas.clientWidth/canvas.clientHeight));
+    query.set('focus',focus);
+  }else{
+    query.delete('focus');focus='square';
+  }
+  $('views').hidden=siteID!=='square'||!scene;
+  $('references').hidden=siteID!=='square';
+  $('photo').hidden=!front;
+  for(const el of document.querySelectorAll('[data-view]')){
+    el.setAttribute('aria-pressed',el.dataset.view===focus);
+    el.disabled=el.dataset.view!=='square'&&!scene?.fronts[el.dataset.view];
+  }
+  try{history.replaceState(null,'','?'+query)}catch{ /* embedded preview */ }
   if(scene&&obstructed(cam.x,cam.y,scene.walls)){
     // If updated footprints cover a preset, find the nearest free viewpoint.
     const {x,y}=cam;
     search:for(let r=1;r<=45;r++)for(let i=0;i<24;i++){
       const a=x+r*Math.cos(i*Math.PI/12),b=y+r*Math.sin(i*Math.PI/12);
-      if(!obstructed(a,b,scene.walls)){cam.x=a;cam.y=b;cam.heading=Math.atan2(-a,-b)*180/Math.PI;break search}
+      if(!obstructed(a,b,scene.walls)){cam.x=a;cam.y=b;const [tx,ty]=front?front.point(front.bays/2):[0,0];cam.heading=Math.atan2(tx-a,ty-b)*180/Math.PI;break search}
     }
   }
   draw();
@@ -67,12 +100,14 @@ function reset(){
 async function load(id){
   const start=performance.now();
   controller?.abort();stop();scene=null;siteID=id;canvas.style.visibility='hidden';
+  $('views').hidden=$('photoBadge').hidden=true;
   $('boundary').hidden=true;$('coords').textContent='';$('heading').textContent='';
   const site=sites[id],ac=new AbortController();controller=ac;
   const timeout=setTimeout(()=>ac.abort(),12000);
   const title=site.name[Number(english)];
   document.title=title+' · World Mirror | Lio Atlas';$('title').textContent=title;
   document.querySelectorAll('[data-site]').forEach(el=>el.setAttribute('aria-pressed',el.dataset.site===id));
+  if(id!=='square')query.delete('focus');
   query.set('site',id);
   try{history.replaceState(null,'','?'+query)}catch{ /* embedded preview */ }
   $('back').href='./index.html#view='+site.center+',15.30,0,45&basemap=map&layers=cameras,places';
@@ -83,17 +118,21 @@ async function load(id){
       terrain(site,ac.signal).catch(()=>({available:false,ground:()=>0}))
     ]);
     if(controller!==ac)return;
-    const geo=geometry(site,data.items,relief);
+    const items=id==='square'?withOutlines(data.items):data.items;
+    const geo=geometry(site,items,relief);
     textures??=materials();
-    const ground=surface(data.items,site,relief.ground,geo.shapes,geo.trees);
-    const mesh=engine.upload({...textures,ground},geo.faces);
-    scene={mesh,relief,walls:geo.walls,count:geo.count,heightCount:geo.heightCount};
-    reset();
+    const ground=surface(items,site,relief.ground,geo.shapes,geo.trees);
+    const art=id==='square'?ornaments():{};
+    const mesh=engine.upload({...textures,...art,ground},geo.faces);
+    scene={mesh,original:mesh,photos:new Map(),fronts:geo.fronts,relief,walls:geo.walls,count:geo.count,heightCount:geo.heightCount};
+    reset(query.get('focus'));
     canvas.style.visibility='visible';
     elapsed=Math.round(performance.now()-start);
     const alerts=[];
-    if(!geo.count)alerts.push(tr('Δεν φορτώθηκαν κτίρια','No building outlines'));
+    if(items!==data.items)alerts.push(tr('Μόνο τα δύο αποθηκευμένα περιγράμματα','Two saved outlines only'));
+    else if(!geo.count)alerts.push(tr('Δεν φορτώθηκαν κτίρια','No building outlines'));
     else if(data.partial)alerts.push(tr('Μερική κάλυψη','Partial coverage'));
+    if(id==='square'&&Object.keys(geo.fronts).length<2)alerts.push(tr('Λείπει περίγραμμα πρόσοψης','Missing façade outline'));
     if(!relief.available)alerts.push(tr('Επίπεδο έδαφος','Flat terrain'));
     notice(alerts.join(' · '),true);
   }catch(error){
@@ -166,7 +205,7 @@ for(const el of document.querySelectorAll('[data-lift]')){
   el.onclick=e=>{if(scene&&e.detail===0){cam.eye=clamp(cam.eye+Number(el.dataset.lift)*2,1.7,65);draw()}};
 }
 window.onkeydown=e=>{
-  if(!scene||$('details').open||e.altKey||e.ctrlKey||e.metaKey)return;
+  if(!scene||$('details').open||$('photoDialog').open||e.altKey||e.ctrlKey||e.metaKey)return;
   if(e.code==='Home'){e.preventDefault();reset();return}
   if(!/^(Key[WASDEQ]|Arrow(Up|Down|Left|Right)|Shift(Left|Right))$/.test(e.code))return;
   e.preventDefault();keys.add(e.code);wake();
@@ -175,7 +214,8 @@ window.onkeyup=e=>keys.delete(e.code);
 window.onblur=()=>{stop();draw()};
 document.onvisibilitychange=()=>{stop();if(!document.hidden)draw()};
 window.onresize=()=>draw();
-$('home').onclick=reset;
+$('home').onclick=()=>reset();
+for(const el of document.querySelectorAll('[data-view]'))el.onclick=()=>reset(el.dataset.view);
 $('retry').onclick=()=>load(siteID);
 $('info').onclick=()=>{
   stop();draw();

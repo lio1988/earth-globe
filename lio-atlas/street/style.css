@@ -76,3 +76,30 @@ dialog button{font-size:24px}
 
 #boundary{position:fixed;z-index:2;left:50%;bottom:calc(var(--bottom) + 145px);transform:translateX(-50%);border-radius:16px;background:var(--panel);padding:8px 14px;font-size:12px;width:max-content;max-width:90vw;text-align:center;color:#ffdcac}
 @media(min-width:851px){#boundary{bottom:calc(var(--bottom) + 70px)}}
+#views,#photoBadge{position:fixed;top:calc(82px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:1;display:flex;align-items:center;border:1px solid var(--line);background:var(--panel);border-radius:26px;padding:3px;box-shadow:0 6px 20px #06141d27}
+#views button{font-size:12px;padding:0 14px}
+#views button[aria-pressed=true],#applyPhoto{color:#102731;background:var(--green)}
+#views #photo{padding:0 10px;color:var(--green)}
+button:disabled{opacity:.5;cursor:default}
+#photoBadge{top:calc(136px + env(safe-area-inset-top));font-size:11px;color:#ffe1b3;padding:6px 12px;white-space:nowrap;pointer-events:none}
+#views:not([hidden])~#notice{top:calc(180px + env(safe-area-inset-top))}
+#photoDialog{width:min(720px,94vw);max-width:94vw;max-height:93dvh;padding:18px}
+#photoDialog p{font-size:13px;margin:9px 0}
+#crop{position:static;width:100%;height:auto;max-height:44dvh;cursor:crosshair;touch-action:none}
+#file{max-width:100%;margin:5px 0}
+#fileStatus{color:#ffcb98}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions button{font-size:13px;border:1px solid var(--line)}
+@media(max-width:850px) and (min-height:521px){
+  #views{top:calc(113px + env(safe-area-inset-top))}
+  #views button{font-size:clamp(10px,2.95vw,12px);padding-inline:clamp(6px,2.6vw,12px)}
+  #photoBadge{top:calc(166px + env(safe-area-inset-top))}
+  #views:not([hidden])~.dial{top:calc(202px + env(safe-area-inset-top))}
+  #views:not([hidden])~#notice{top:calc(204px + env(safe-area-inset-top))}
+}
+@media(max-height:520px){
+  #views{top:55px}
+  #views button{min-height:31px;font-size:11px;padding-inline:8px}
+  #photoBadge{top:auto;bottom:32px}
+  #views:not([hidden])~#notice{top:98px}
+}

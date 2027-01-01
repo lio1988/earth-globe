@@ -1,0 +1,266 @@
+// Plan coordinates in metres around sites.square. Source and data licence in docs/aristotelous-el.md.
+// The survey axes are fixed so a change in the initial camera bearing cannot move a building.
+import {rad,clamp} from './geo.js';
+const c=Math.cos(28.4*rad),s=Math.sin(28.4*rad);
+export const xy=(u,v)=>[c*u+s*v,-s*u+c*v];
+export const local=([x,y])=>[c*x-s*y,s*x+c*y];
+export const axis=37.6*rad;
+export const plaza=(u,v)=>[Math.cos(axis)*u+Math.sin(axis)*v,-Math.sin(axis)*u+Math.cos(axis)*v];
+
+// End points in clockwise outline order. Rank by shape, not vector tile IDs, which change.
+export const fronts={
+  electra:{start:[-3.3,88.6],end:[-28.4,71],bays:10,height:29},
+  olympion:{start:[48.2,56.3],end:[28.3,88.3],bays:9,height:28}
+};
+const distance=([x,y],[a,b])=>Math.hypot(x-a,y-b);
+export function findFront(ring){
+  if(ring.length<5)return;
+  const plan=ring.map(local);
+  for(const [key,{start,end,bays}] of Object.entries(fronts)){
+    function nearest(p){
+      const distances=plan.map(q=>distance(p,q)),min=Math.min(...distances);
+      return min<4?distances.indexOf(min):-1;
+    }
+    const a=nearest(start),b=nearest(end);
+    if(a<0||b<0)continue;
+    const steps=(b-a+ring.length)%ring.length;
+    if(steps<2)continue;
+    const edges=new Set(),points=[ring[b]],lengths=[0];
+    for(let i=1;i<=steps;i++){
+      const index=(b-i+ring.length)%ring.length;
+      edges.add(index);
+      lengths.push(lengths.at(-1)+distance(ring[index],points.at(-1)));
+      points.push(ring[index]);
+    }
+    const length=lengths.at(-1),chord=distance(points[0],points.at(-1));
+    if(length<chord*1.012||length>chord*1.35)continue;
+    // Each bay follows a single continuous arc-length axis, from viewer left to right.
+    function sample(u){
+      const d=clamp(u/bays,0,1)*length;
+      const i=Math.max(1,lengths.findIndex(l=>l>=d));
+      const t=(d-lengths[i-1])/(lengths[i]-lengths[i-1]||1);
+      return points[i].map((p,j)=>points[i-1][j]*(1-t)+p*t);
+    }
+    const joints=Array.from({length:bays+1},(_,i)=>sample(i));
+    const normals=joints.map((_,i)=>{
+      const p=joints[Math.max(0,i-1)],q=joints[Math.min(bays,i+1)],d=distance(p,q);
+      return [(q[1]-p[1])/d,(p[0]-q[0])/d];
+    });
+    function point(u,offset=0){
+      const i=clamp(Math.floor(u),0,bays-1),t=u-i;
+      const at=(k,j)=>joints[k][j]+offset*normals[k][j];
+      return [0,1].map(j=>at(i,j)*(1-t)+at(i+1,j)*t);
+    }
+    return {key,edges,point,bays,length};
+  }
+}
+export function viewpoint({point,bays,length},aspect=1.5){
+  const [x,y]=point(bays/2);
+  const reach=clamp(Math.max(32,length*.58/(aspect*Math.tan((aspect<.65?42:33)*rad))),24,60);
+  const [a,b]=point(bays/2,reach);
+  return {x:a,y:b,heading:Math.atan2(x-a,y-b)/rad,pitch:Math.atan2(12,reach)/rad,eye:1.70};
+}
+export function balcony(key,row,n){
+  if(key==='electra')return (row===1||row===2)&&n>=2&&n<=9;
+  return row===0?[3,5,7].includes(n):row===1&&n!==3&&n!==7;
+}
+export function buildFront(front,floor,height,{face,wall,box,cylinder,mark}){
+  const {key,point,bays,length}=front,hotel=key==='electra',bay=length/bays;
+  const z=h=>floor+h*height;
+  const a=hotel?.285:.274,cap=hotel?.855:.827;
+  Object.assign(front,{bottom:z(a),top:z(cap)});
+  const pos=(u,h,d=0)=>[...point(u,d),z(h)];
+  function light(u){
+    const p=point(u),q=point(u,1);
+    return .81+.22*Math.max(0,(q[0]-p[0])*.94-(q[1]-p[1])*.34);
+  }
+  // Divide bands at every change of tangent, preserving a single texture across the bend.
+  function strip(tex,left,right,lo,hi,d,brightness=1,whole=false){
+    for(let u=left;u<right-1e-6;){
+      const v=Math.min(Math.floor(u)+1,right);
+      const f=face(tex,pos(u,lo,d),pos(v,lo,d),pos(v,hi,d),pos(u,hi,d),light((u+v)/2)*brightness);
+      if(whole)f.uv=f.uv.map(([x,y])=>[((x?v:u)-left)/(right-left),y]);
+      u=v;
+    }
+  }
+  function ledge(l,r,h,depth,t,mat='ivory',offset=0){
+    const lum=light((l+r)/2);
+    face(mat,pos(l,h,offset),pos(r,h,offset),pos(r,h,depth),pos(l,h,depth),lum*1.08);
+    face(mat,pos(l,h-t,offset),pos(r,h-t,offset),pos(r,h-t,depth),pos(l,h-t,depth),lum*.55);
+    strip(mat,l,r,h-t,h,depth);
+    for(const u of [l,r])face(mat,pos(u,h-t,offset),pos(u,h-t,depth),pos(u,h,depth),pos(u,h,offset),lum*.78);
+  }
+  function rail(l,r,h,d,offset=0){
+    const top=h+.031;
+    strip('balusters',l,r,h,top,d);
+    for(const i of [l,r])wall('balusters',point(i,offset),point(i,d),z(h),z(top),light(i)*.83);
+    ledge(l-.016,r+.016,h,d+.06,.006,'ivory',offset);
+    ledge(l-.008,r+.008,h-.006,d+.01,.004,'trim',offset);
+  }
+  function pier(i){
+    const [x,y]=point(i,0);
+    const p=point(i-.1),q=point(i+.1),angle=Math.atan2(q[1]-p[1],q[0]-p[0]);
+    const spring=a-.116;
+    if(i===0||i===bays)box(x,y,floor-3,.86,.78,height*spring+3,angle,'ivory');
+    else cylinder(x,y,floor-3,.35,.28,height*spring+3,'porphyry',10,3,null);
+    box(x,y,z(spring-.015),.77,.8,height*.016,angle,'ivory');
+    box(x,y,z(spring-.004),.9,.94,.17,angle,'trim');
+    box(x,y,floor-3,.8,.82,3.54,angle,'trim');
+  }
+  for(let i=0;i<bays;i++){
+    const lum=light(i+.5),n=i+1;
+    pier(i);
+    // Recessed glazing and a soffit behind each arch.
+    wall('vestibule',point(i,-2.5),point(i+1,-2.5),floor-3,z(a),lum*.69);
+    face('plaster',pos(i,a,-2.5),pos(i+1,a,-2.5),pos(i+1,a,.18),pos(i,a,.18),.39);
+    const spring=a-.116;
+    function arch(j,d,extra=0){
+      const theta=Math.PI*j/16;
+      return pos(i+.5-(.42+extra/bay)*Math.cos(theta),spring+(.061+extra/height)*Math.sin(theta),d);
+    }
+    for(let j=0;j<16;j++){
+      const top=k=>pos(i+.5-.5*Math.cos(Math.PI*k/16),a,.28);
+      face('plaster',arch(j,.28,.14),arch(j+1,.28,.14),top(j+1),top(j),lum);
+      face('ivory',arch(j,.28),arch(j+1,.28),arch(j+1,.28,.14),arch(j,.28,.14),lum*1.03);
+      face('plaster',arch(j,-2.5),arch(j+1,-2.5),arch(j+1,.28),arch(j,.28),lum*.5);
+    }
+    for(const j of [0,16]){
+      const x=j===0?i:i+1;
+      face('plaster',pos(x,spring,.28),arch(j,.28,.14),pos(x,a,.28),pos(x,a,.28),lum);
+    }
+    ledge(i,i+1,a,.43,.005);
+    const step=hotel?.132:.174;
+    const start=mark();
+    for(let row=0;row<3;row++){
+      const bottom=a+row*step,top=bottom+step;
+      const proj=balcony(key,row,n);
+      const rounded=!hotel&&row===2&&n!==3&&n!==7;
+      const tex=rounded?(n<3?'greenArch':n>7?'redArch':'fanlight'):
+        (!hotel&&!proj||row===2&&n%4===0?'shutter':n%3===0?'curtain':'window');
+      strip(tex,i,i+1,bottom,top,0);
+      if(proj)rail(i+.158,i+.842,bottom+.01,.95);
+      else if(hotel&&row===0)strip('balusters',i+.25,i+.75,bottom+.004,bottom+.032,.07);
+      else ledge(i+.235,i+.765,bottom+.017,.17,.004);
+    }
+    if(!hotel)strip('frieze',i,i+1,a+3*step,cap,0);
+    mark(start,key);
+    ledge(i,i+1,cap,.68,.012);ledge(i,i+1,cap-.012,.45,.006,'trim');
+    strip('dentils',i,i+1,cap-.035,cap-.018,.17);
+    // Setback roof. Two twin openings mark the cinema. The hotel has an open pergola.
+    if(hotel){
+      strip('plaster',i,i+1,cap,.938,-1.7);
+      strip('balusters',i,i+1,cap,cap+.026,-.09);
+      const [x,y]=point(i,-.39);
+      box(x,y,z(cap),.21,.22,z(.957)-z(cap),0,'ivory');
+      ledge(i,i+1,.96,.05,.009,'ivory',-.55);
+      for(let j=0;j<4;j++)ledge(i+j/4,i+j/4+.043,.964,.25,.005,'ivory',-2);
+      strip('glass',i,i+1,.938,.988,-3,.72);ledge(i,i+1,.996,-2.4,.009,'trim',-3.3);
+    }else{
+      strip('shutter',i,i+1,cap,.955,-2.5,.87);
+      if(n===3||n===7){
+        strip('loggia',i,i+.5,cap,.955,-.4);
+        strip('loggia',i+.5,i+1,cap,.955,-.4);
+        ledge(i,i+1,.958,-.19,.009,'ivory',-2.6);
+      }else{
+        strip('balusters',i,i+1,cap,cap+.033,-.18);
+        for(const x of [i+.04,i+.89]){
+          const [a,b]=point(x,-.35);
+          box(a,b,z(cap),.19,.23,height*.104,0,'ivory');
+        }
+        ledge(i,i+1,.932,-.05,.011,'trim',-2.55);
+      }
+      face('slate',pos(i,.957,-2.1),pos(i+1,.957,-2.1),pos(i+1,.999,-5),pos(i,.999,-5),.94);
+    }
+  }
+  pier(bays);
+  if(hotel){
+    const start=mark();
+    for(let i=0;i<19;i++){
+      const left=(i+.5)*.5;
+      strip(i%2?'blindArch':'loggia',left,left+.5,a+.396,cap,.015,1,true);
+      strip('balusters',left,left+.5,a+.396,a+.421,.1,1,true);
+    }
+    for(const i of [0,bays-.25])strip('plaster',i,i+.25,a+.396,cap,0);
+    mark(start,key);
+  }
+  strip(hotel?'hotelSign':'cinemaSign',bays*.315,bays*.685,a-.049,a-.007,.52,1,true);
+  for(const u of [0,bays]){
+    face('plaster',pos(u,-.11,-2.5),pos(u,-.11,.25),pos(u,a,.25),pos(u,a,-2.5),.62);
+    face('plaster',pos(u,cap,-2.5),pos(u,cap,0),pos(u,.956,0),pos(u,.956,-2.5),.8);
+  }
+  return z(cap);
+}
+
+// Secondary frontages use a related typology, not the two landmark patterns.
+export function wing(a,b,floor,roof,lum,{wall,face}){
+  const [x,y]=a,dx=b[0]-x,dy=b[1]-y,len=Math.hypot(dx,dy);
+  const mid=local([(x+b[0])/2,(y+b[1])/2]);
+  const u=Math.abs(mid[0]*.987-mid[1]*.16);
+  if(len<5||roof-floor<17||u<36||u>60||mid[1]<-60||mid[1]>88)return false;
+  const n=Math.max(2,Math.round(len/3.95));
+  const p=(j,d)=>[x+dx*j/n-dy*d/len,y+dy*j/n+dx*d/len];
+  const h=floor+6.6,levels=Math.max(3,Math.round((roof-h)/4.3)),step=(roof-h)/levels;
+  const ledge=(l,r,z,d)=>{
+    face('plaster',[...p(l,0),z],[...p(r,0),z],[...p(r,d),z],[...p(l,d),z],lum*.65);
+    wall('trim',p(l,d),p(r,d),z-.19,z,lum);
+  };
+  wall('vestibule',a,b,floor-3,h,lum*.52,n);
+  ledge(0,n,h,1.08);ledge(0,n,roof,.6);
+  for(let i=0;i<n;i++)for(let row=0;row<levels;row++){
+    const z=h+step*row,top=row===levels-1;
+    const tex=top?'loggia':(i+row)%3?'window':'curtain';
+    wall(tex,p(i,0),p(i+1,0),z,z+step,lum,top?2:1);
+    if(top||i%3===row%2)continue;
+    ledge(i+.18,i+.82,z+.13,.77);
+    wall('balusters',p(i+.18,.77),p(i+.82,.77),z+.13,z+1.04,lum);
+  }
+  return true;
+}
+
+export function gardens(g){
+  g.save();g.rotate(-axis);
+  g.fillStyle='#ddceba';g.fillRect(-21,-47,42,99);
+  for(const sign of [-1,1]){
+    for(const y of [-45,-22,3,28]){
+      const x=sign*28-6;
+      g.fillStyle='#f3e8d4';g.fillRect(x-1,y-1,14,20);
+      g.fillStyle='#758b46';g.fillRect(x,y,12,18);
+      g.strokeStyle='#b8aa96';g.lineWidth=.5;g.strokeRect(x,y,12,18);
+    }
+    g.fillStyle='#a36857';g.fillRect(sign*18,-46,.74,97);
+  }
+  for(const y of [-44,-24,-4,16,36]){
+    for(let x=-15;x<15;x+=10){
+      g.strokeStyle='#b27e6a';g.lineWidth=.6;g.strokeRect(x+.35,y+.35,9.3,9.3);
+      g.strokeStyle='#f2e3cc';g.lineWidth=.55;g.strokeRect(x+1.1,y+1.1,7.8,7.8);
+      g.fillStyle='#c79d85';g.fillRect(x+3,y+3,4,4);
+    }
+  }
+  g.restore();
+}
+export function furniture(ground,{box,cylinder}){
+  for(const sign of [-1,1]){
+    for(const v of [-40,-16,10,35]){
+      for(const d of [0,5]){
+        const [x,y]=plaza(sign*21.5,v+d),z=ground(x,y);
+        box(x,y,z+.37,.64,2.4,.15,-axis,'trim');
+        for(const s of [-1,1]){
+          const [a,b]=plaza(sign*21.5,v+d+s*.85);
+          box(a,b,z-.13,.54,.22,.52,-axis,'roof');
+        }
+      }
+      for(const d of [0,6,12]){
+        const [x,y]=plaza(sign*39,v+d),z=ground(x,y);
+        cylinder(x,y,z-.3,.07,.07,3.8,'iron',6,1,null);
+        cylinder(x,y,z+2.64,3.3,.07,.94,'plaster',8,1,null);
+        cylinder(x,y,z+2.45,3.3,3.3,.19,'trim',8,1,null);
+        cylinder(x,y,z,.13,.13,.85,'iron',5,1,null);
+        cylinder(x,y,z+.83,.95,.95,.12,'wood',8);
+      }
+    }
+    for(let i=0;i<12;i++){
+      const [x,y]=plaza(sign*(4+i*3),49.5),z=ground(x,y);
+      cylinder(x,y,z-.1,.21,.18,.72,'trim',7);
+    }
+  }
+}

@@ -38,7 +38,7 @@ export function renderer(canvas){
     const ax=(y2-y0)/det,bx=(y0-y1)/det,ay=(x0-x2)/det,by=(x1-x0)/det;
     const dz1=b[2]-a[2],dz2=c[2]-a[2],du1=b[3]-a[3],du2=c[3]-a[3],dv1=b[4]-a[4],dv2=c[4]-a[4];
     // Pick a prefiltered level per triangle to suppress distant brick/facade aliasing.
-    const level=mat.levels.length===1?0:clamp(Math.round(.5*Math.log2(Math.abs(
+    const level=mat.sharp||mat.levels.length===1?0:clamp(Math.round(.5*Math.log2(Math.abs(
       ((b[3]/b[2]-a[3]/a[2])*(c[4]/c[2]-a[4]/a[2])-(c[3]/c[2]-a[3]/a[2])*(b[4]/b[2]-a[4]/a[2]))/det
     )||1)),0,mat.levels.length-1);
     const {tex,size,land}=mat.levels[level],mask=size-1;
@@ -61,9 +61,10 @@ export function renderer(canvas){
       let z=a[2]+m*dz1+n*dz2,u=a[3]+m*du1+n*du2,v=a[4]+m*dv1+n*dv2;
       for(let d=y*width+start,stop=d+end-start;d<=stop;d++,z+=dz,u+=du,v+=dv){
         if(z<=depth[d])continue;
-        depth[d]=z;
         const dist=1/z,px=u*dist,py=v*dist;
         const packed=tex[((py>>level)&mask)*size+((px>>level)&mask)];
+        if(mat.cutout&&(packed>>>24)<124)continue;
+        depth[d]=z;
         const red=packed&255,green=(packed>>>8)&255,blue=(packed>>>16)&255;
         const fog=min(.95,max(0,(dist-24)*.00355));
         let coeff=light;
@@ -91,11 +92,11 @@ export function renderer(canvas){
         g.drawImage(c,0,0,n,n);
         levels.push({size:n,tex:new Uint32Array(g.getImageData(0,0,n,n).data.buffer)});
       }
-      mats[key]={levels,size};
+      mats[key]={levels,size,cutout:key==='balusters',sharp:key.endsWith('Sign')};
     }
-    return faces.map(({tex,pts,uv,light})=>{
+    return faces.map(({tex,pts,uv,light,front})=>{
       const mat=mats[tex];
-      return {p:pts.map(([x,y,z],i)=>[x,y,z,uv[i][0]*mat.size,uv[i][1]*mat.size]),mat,light};
+      return {p:pts.map(([x,y,z],i)=>[x,y,z,uv[i][0]*mat.size,uv[i][1]*mat.size]),mat,light,front};
     });
   }
   function draw(model,cam,ground){
