@@ -13,10 +13,10 @@ export const fronts={
   olympion:{start:[48.2,56.3],end:[28.3,88.3],bays:9,height:28}
 };
 const distance=([x,y],[a,b])=>Math.hypot(x-a,y-b);
-export function findFront(ring){
+export function findFront(ring,ends=fronts){
   if(ring.length<5)return;
   const plan=ring.map(local);
-  for(const [key,{start,end,bays}] of Object.entries(fronts)){
+  for(const [key,{start,end,bays}] of Object.entries(ends)){
     function nearest(p){
       const distances=plan.map(q=>distance(p,q)),min=Math.min(...distances);
       return min<4?distances.indexOf(min):-1;

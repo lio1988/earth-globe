@@ -10,6 +10,7 @@ import {photoTool} from './photo.js';
 import {renderer} from './engine.js';
 import {comparison} from './compare.js';
 import {daylight,localTime} from './sun.js';
+import {pass6} from './pass6.js';
 
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search),english=query.get('lang')==='en';
@@ -155,18 +156,21 @@ async function load(id){
   $('back').href='./index.html#view='+site.center+',15.30,0,45&basemap=map&layers=cameras,places';
   notice(tr('Φόρτωση περιγραμμάτων και εδάφους…','Loading outlines and terrain…'));
   try{
-    const [data,relief]=await Promise.all([
+    const [data,relief,extra]=await Promise.all([
       vectors(site,ac.signal).catch(()=>fallbackRoads(site,AbortSignal.timeout(4500))).catch(()=>({items:[],partial:true})),
-      terrain(site,ac.signal).catch(()=>({available:false,ground:()=>0}))
+      terrain(site,ac.signal).catch(()=>({available:false,ground:()=>0})),
+      id==='square'?pass6(!!engine.limit).catch(error=>{console.error(error);return null}):null
     ]);
     if(controller!==ac)return;
-    const items=id==='square'?withOutlines(data.items):data.items;
+    const source=id==='square'?withOutlines(data.items):data.items,items=extra?.replace(source)??source;
+    if(extra)relief.ground=extra.ground(relief.ground);
     const geo=geometry(site,items,relief);
+    extra?.add(geo,relief.ground);
     textures??=materials();
     const now=new Date(),sun=live?daylight(site.center,now):null;
     const ground=surface(items,site,relief.ground,geo.shapes,geo.trees,sun);
     const art=id==='square'?ornaments():{};
-    const mesh=engine.upload({...textures,...art,ground},geo.faces);
+    const mesh=engine.upload({...textures,...art,...extra?.textures,ground},geo.faces);
     const terrainLevel=mesh.find(f=>f.mat.levels[0].land).mat.levels[0];
     scene={mesh,original:mesh,photos:new Map(),years:new Map(),sun,terrain:terrainLevel,
       interval:Math.floor(now.getTime()/300000),items,shapes:geo.shapes,trees:geo.trees,fronts:geo.fronts,relief,walls:geo.walls,count:geo.count,heightCount:geo.heightCount};
@@ -174,10 +178,11 @@ async function load(id){
     canvas.style.visibility='visible';
     elapsed=Math.round(performance.now()-start);
     const alerts=[];
-    if(items!==data.items)alerts.push(tr('Μόνο τα δύο αποθηκευμένα περιγράμματα','Two saved outlines only'));
+    if(source!==data.items)alerts.push(tr('Μόνο τα δύο αποθηκευμένα περιγράμματα','Two saved outlines only'));
     else if(!geo.count)alerts.push(tr('Δεν φορτώθηκαν κτίρια','No building outlines'));
     else if(data.partial)alerts.push(tr('Μερική κάλυψη','Partial coverage'));
     if(id==='square'&&Object.keys(geo.fronts).length<2)alerts.push(tr('Λείπει περίγραμμα πρόσοψης','Missing façade outline'));
+    if(id==='square'&&!extra)alerts.push(tr('Χωρίς τις μετρημένες προσόψεις','Measured façades missing'));
     if(!relief.available)alerts.push(tr('Επίπεδο έδαφος','Flat terrain'));
     notice(alerts.join(' · '),true);
   }catch(error){

@@ -165,16 +165,16 @@ export function geometry(site,items,relief){
     const height=f.props.render_height,measured=Number.isFinite(height)&&height>0&&height<160;
     const h=measured?height:6,lo=Math.max(0,Number(f.props.render_min_height)||0);
     if(lo>=h||Math.max(e-w,n-s)<1.5)continue;
-    const front=site===sites.square&&lo===0&&dist<125&&findFront(f.rings[0]);
+    const front=site===sites.square&&lo===0&&dist<125&&findFront(f.rings[0],f.ends);
     const special=front&&!fronts[front.key];
     if(special)fronts[front.key]=front;
     // Use a single façade datum near the threshold on sloping terrain.
-    const roof=special?buildFront(front,ground(...front.point(front.bays/2)),profiles[front.key].height,{face,wall,box,cylinder,mark}):ground(x,y)+h;
+    const roof=special&&!f.measured?buildFront(front,ground(...front.point(front.bays/2)),profiles[front.key].height,{face,wall,box,cylinder,mark}):ground(x,y)+h;
     const tex='wall'+Math.floor(r()*6);
     count++;if(measured)heightCount++;
     if(lo<2)blocker(f.rings,special?profiles[front.key].height:h);
     for(const ring of f.rings)for(let i=0;i<ring.length;i++){
-      if(special&&ring===f.rings[0]&&front.edges.has(i))continue;
+      if(ring===f.rings[0]&&(f.measured??(special&&front.edges))?.has?.(i))continue;
       const p=ring[i],q=ring[(i+1)%ring.length],dx=q[0]-p[0],dy=q[1]-p[1],len=hypot(dx,dy);
       if(len<.1)continue;
       const lum=shade(-dy/len,dx/len),floor=ground(x,y)+lo;
@@ -207,7 +207,7 @@ export function geometry(site,items,relief){
       const ring=f.rings[0];
       for(let i=0;i<ring.length;i++){
         const a=ring[i],b=ring[(i+1)%ring.length];
-        if(special&&front.edges.has(i))continue;
+        if((f.measured??(special&&front.edges))?.has?.(i))continue;
         wall('plaster',a,b,roof,roof+.54,.89);
       }
       const clear=(u,v)=>inside(u,v,ring)&&!f.rings.slice(1).some(r=>inside(u,v,r));

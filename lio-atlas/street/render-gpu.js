@@ -81,7 +81,7 @@ export function renderer(canvas){
   function upload(textures,faces){
     const mats={};
     for(const [key,source] of Object.entries(textures)){
-      const mat=mats[key]={source,size:source.width,land:key==='ground',cutout:key==='balusters',version:0};
+      const mat=mats[key]={source,size:source.width,land:key==='ground',cutout:key==='balusters'||!!source.cutout,version:0};
       // The moving sun repaints the ground: main.js replaces the pixels of this level.
       mat.levels=[{land:mat.land,size:mat.size,set tex(pixels){mat.source=new Uint8Array(pixels.buffer);mat.version++}}];
     }

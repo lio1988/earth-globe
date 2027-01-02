@@ -110,7 +110,7 @@ export function renderer(canvas){
         g.drawImage(c,0,0,n,n);
         levels.push({size:n,tex:new Uint32Array(g.getImageData(0,0,n,n).data.buffer)});
       }
-      mats[key]={levels,size,cutout:key==='balusters',sharp:key.endsWith('Sign')};
+      mats[key]={levels,size,cutout:key==='balusters'||!!c.cutout,sharp:key.endsWith('Sign')};
     }
     return faces.map(({tex,pts,uv,light,front})=>{
       const mat=mats[tex];

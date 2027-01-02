@@ -6,7 +6,7 @@ import {photoPanels,referencePoints} from './photo.js';
 // coordinate system for registration, and clip both sides to exactly the same area.
 export function historicPanels(front,crop){
   const {height}=referenceView(front);
-  return photoPanels(front,referencePoints(front.key).map(([x,y])=>[x,y*height/crop]));
+  return photoPanels(front,(front.anchors??referencePoints(front.key)).map(([x,y])=>[x,y*height/crop]));
 }
 export function comparison({tr,onPhoto}){
   const $=id=>document.getElementById(id);

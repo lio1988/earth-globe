@@ -7,7 +7,7 @@ const frames={
   olympion:[1000,670,19.6758,42.1504,86.0582,12.7575,35.868]
 };
 export function referenceView(front){
-  const [width,height,x,y,heading,pitch,fov]=frames[front.key];
+  const [width,height,x,y,heading,pitch,fov]=front.frame??frames[front.key];
   const cam={x,y,heading,pitch,fov,eye:1.70};
   return {width,height,cam,ground:()=>front.floor};
 }
@@ -21,7 +21,7 @@ export function project([x,y,z],{cam,width,height,ground}){
 }
 export function residual(front,view=referenceView(front)){
   const {width,height}=view;
-  const marks=referencePoints(front.key).map(([x,y],i)=>{
+  const marks=(front.anchors??referencePoints(front.key)).map(([x,y],i)=>{
     const target=[x*width,y*height];
     const xy=front.point((i%3)*front.bays/2);
     const model=project([...xy,i<3?front.top:front.bottom],view);

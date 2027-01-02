@@ -1,0 +1,770 @@
+{
+ "type": "FeatureCollection",
+ "name": "outlines-adjusted",
+ "features": [
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w41461582",
+    "measured_parts": [
+     "west-1"
+    ],
+    "measured_edges": [
+     0
+    ],
+    "cornice_m": 23.4,
+    "inside": [
+     22.9400043,
+     40.6324936
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9401591,
+       40.6322167
+      ],
+      [
+       22.9403148,
+       40.6323843
+      ],
+      [
+       22.9401591,
+       40.632508
+      ],
+      [
+       22.9400734,
+       40.632559
+      ],
+      [
+       22.9400258,
+       40.6325873
+      ],
+      [
+       22.9399632,
+       40.6326246
+      ],
+      [
+       22.939827,
+       40.6324927
+      ],
+      [
+       22.9401591,
+       40.6322167
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w37080245",
+    "measured_parts": [
+     "west-2"
+    ],
+    "measured_edges": [
+     0
+    ],
+    "cornice_m": 23.4,
+    "inside": [
+     22.9403364,
+     40.6325892
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9403148,
+       40.6323843
+      ],
+      [
+       22.9404759,
+       40.6325578
+      ],
+      [
+       22.9403449,
+       40.6327008
+      ],
+      [
+       22.9401591,
+       40.632508
+      ],
+      [
+       22.9403148,
+       40.6323843
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w37080246",
+    "measured_parts": [
+     "west-3"
+    ],
+    "measured_edges": [
+     0
+    ],
+    "cornice_m": 23.4,
+    "inside": [
+     22.9404661,
+     40.6327199
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9404759,
+       40.6325578
+      ],
+      [
+       22.9406323,
+       40.6327261
+      ],
+      [
+       22.9405472,
+       40.6328458
+      ],
+      [
+       22.9405342,
+       40.6328319
+      ],
+      [
+       22.9404956,
+       40.6328538
+      ],
+      [
+       22.9403449,
+       40.6327008
+      ],
+      [
+       22.9404759,
+       40.6325578
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w37080247",
+    "measured_parts": [
+     "west-4",
+     "west-4-side"
+    ],
+    "measured_edges": [
+     0,
+     1
+    ],
+    "cornice_m": 23.4,
+    "inside": [
+     22.9406427,
+     40.6328882
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9406323,
+       40.6327261
+      ],
+      [
+       22.9407848,
+       40.632908
+      ],
+      [
+       22.9406461,
+       40.6329796
+      ],
+      [
+       22.9405489,
+       40.632899
+      ],
+      [
+       22.9405627,
+       40.6328906
+      ],
+      [
+       22.9405363,
+       40.6328659
+      ],
+      [
+       22.9405559,
+       40.6328538
+      ],
+      [
+       22.9405472,
+       40.6328458
+      ],
+      [
+       22.9406323,
+       40.6327261
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w26751273",
+    "measured_parts": [
+     "east-1",
+     "east-1-side"
+    ],
+    "measured_edges": [
+     0,
+     1
+    ],
+    "cornice_m": 23.4,
+    "inside": [
+     22.9417284,
+     40.6323207
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9418779,
+       40.6323152
+      ],
+      [
+       22.9416813,
+       40.6324274
+      ],
+      [
+       22.9415157,
+       40.6322497
+      ],
+      [
+       22.9416881,
+       40.6322081
+      ],
+      [
+       22.9417454,
+       40.6322632
+      ],
+      [
+       22.9418254,
+       40.6322153
+      ],
+      [
+       22.9418779,
+       40.6323152
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w26751272",
+    "measured_parts": [
+     "east-2"
+    ],
+    "measured_edges": [
+     0
+    ],
+    "cornice_m": 23.4,
+    "inside": [
+     22.9415005,
+     40.6321156
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9415157,
+       40.6322497
+      ],
+      [
+       22.9413528,
+       40.632075
+      ],
+      [
+       22.9415117,
+       40.6320413
+      ],
+      [
+       22.9416881,
+       40.6322081
+      ],
+      [
+       22.9415157,
+       40.6322497
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w972553254",
+    "measured_parts": [
+     "east-3"
+    ],
+    "measured_edges": [
+     0
+    ],
+    "cornice_m": 23.4,
+    "inside": [
+     22.9413511,
+     40.6319722
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9413528,
+       40.632075
+      ],
+      [
+       22.9411974,
+       40.6319083
+      ],
+      [
+       22.9413416,
+       40.6318776
+      ],
+      [
+       22.9415117,
+       40.6320413
+      ],
+      [
+       22.9413528,
+       40.632075
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w26751271",
+    "measured_parts": [
+     "east-4"
+    ],
+    "measured_edges": [
+     0
+    ],
+    "cornice_m": 23.4,
+    "inside": [
+     22.941261,
+     40.6318586
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9411974,
+       40.6319083
+      ],
+      [
+       22.9411576,
+       40.6318656
+      ],
+      [
+       22.9412718,
+       40.6318091
+      ],
+      [
+       22.941307,
+       40.631843
+      ],
+      [
+       22.9413416,
+       40.6318776
+      ],
+      [
+       22.9411974,
+       40.6319083
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w26751270",
+    "measured_parts": [
+     "east-4",
+     "east-4-sea"
+    ],
+    "measured_edges": [
+     0,
+     1
+    ],
+    "cornice_m": 23.9,
+    "inside": [
+     22.9412187,
+     40.6317362
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9411576,
+       40.6318656
+      ],
+      [
+       22.9410387,
+       40.6317317
+      ],
+      [
+       22.9413702,
+       40.6315555
+      ],
+      [
+       22.941482,
+       40.6316816
+      ],
+      [
+       22.941353,
+       40.6317605
+      ],
+      [
+       22.9412718,
+       40.6318091
+      ],
+      [
+       22.9411576,
+       40.6318656
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w144215746",
+    "measured_parts": [
+     "electra",
+     "electra-east-side",
+     "electra-west-side"
+    ],
+    "measured_edges": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14
+    ],
+    "cornice_m": 23.8,
+    "inside": [
+     22.9411423,
+     40.6331653
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9407847,
+       40.6330907
+      ],
+      [
+       22.9409609,
+       40.6329919
+      ],
+      [
+       22.9409967,
+       40.6330197
+      ],
+      [
+       22.9410086,
+       40.6330276
+      ],
+      [
+       22.9410497,
+       40.6330541
+      ],
+      [
+       22.941062,
+       40.6330585
+      ],
+      [
+       22.9411212,
+       40.6330792
+      ],
+      [
+       22.9411236,
+       40.6330796
+      ],
+      [
+       22.9411899,
+       40.6330893
+      ],
+      [
+       22.9412053,
+       40.6330915
+      ],
+      [
+       22.9412568,
+       40.6330889
+      ],
+      [
+       22.9412648,
+       40.6330886
+      ],
+      [
+       22.941322,
+       40.6330779
+      ],
+      [
+       22.9413241,
+       40.6330775
+      ],
+      [
+       22.9413771,
+       40.6330596
+      ],
+      [
+       22.9414992,
+       40.6332026
+      ],
+      [
+       22.9413624,
+       40.6332781
+      ],
+      [
+       22.9412907,
+       40.633205
+      ],
+      [
+       22.94122,
+       40.6332163
+      ],
+      [
+       22.9412228,
+       40.6333251
+      ],
+      [
+       22.9411655,
+       40.6333346
+      ],
+      [
+       22.9410515,
+       40.6333266
+      ],
+      [
+       22.9409712,
+       40.6333103
+      ],
+      [
+       22.9410412,
+       40.6331868
+      ],
+      [
+       22.9409734,
+       40.6331605
+      ],
+      [
+       22.94086,
+       40.6332275
+      ],
+      [
+       22.9407847,
+       40.6330907
+      ]
+     ]
+    ]
+   }
+  },
+  {
+   "type": "Feature",
+   "properties": {
+    "osm_way": "w26751274",
+    "measured_parts": [
+     "olympion",
+     "olympion-north-side",
+     "olympion-south-side"
+    ],
+    "measured_edges": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14
+    ],
+    "cornice_m": 24.4,
+    "inside": [
+     22.9419461,
+     40.6327559
+    ],
+    "note": "fronts measured from photographs, all other edges as in OpenStreetMap",
+    "licence": "ODbL 1.0, © OpenStreetMap contributors"
+   },
+   "geometry": {
+    "type": "Polygon",
+    "coordinates": [
+     [
+      [
+       22.9417912,
+       40.6330077
+      ],
+      [
+       22.9416891,
+       40.6328902
+      ],
+      [
+       22.9417219,
+       40.6328636
+      ],
+      [
+       22.9417305,
+       40.6328536
+      ],
+      [
+       22.9417526,
+       40.6328277
+      ],
+      [
+       22.9417624,
+       40.6328116
+      ],
+      [
+       22.941779,
+       40.6327822
+      ],
+      [
+       22.9417836,
+       40.6327658
+      ],
+      [
+       22.9417935,
+       40.6327274
+      ],
+      [
+       22.9417931,
+       40.6327179
+      ],
+      [
+       22.9417915,
+       40.632673
+      ],
+      [
+       22.9417901,
+       40.6326695
+      ],
+      [
+       22.941775,
+       40.6326276
+      ],
+      [
+       22.9417723,
+       40.632623
+      ],
+      [
+       22.941734,
+       40.6325692
+      ],
+      [
+       22.9419194,
+       40.6324739
+      ],
+      [
+       22.9420305,
+       40.6325672
+      ],
+      [
+       22.9420427,
+       40.6325957
+      ],
+      [
+       22.9420753,
+       40.6326283
+      ],
+      [
+       22.9420987,
+       40.6326683
+      ],
+      [
+       22.9421112,
+       40.6328217
+      ],
+      [
+       22.9420239,
+       40.6328655
+      ],
+      [
+       22.9420133,
+       40.6328918
+      ],
+      [
+       22.9417912,
+       40.6330077
+      ]
+     ]
+    ]
+   }
+  }
+ ]
+}

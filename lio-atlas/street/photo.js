@@ -94,7 +94,7 @@ export function photoTool({engine,tr,show}){
   };
   $('fitPhoto').onclick=()=>{
     if(!preview)return;
-    points=referencePoints(front.key);refresh();
+    points=[...(front.anchors??referencePoints(front.key))];refresh();
   };
   $('applyPhoto').onclick=()=>{
     if(!preview)return;
