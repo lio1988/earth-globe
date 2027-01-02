@@ -47,3 +47,19 @@ test('the offline square refuses accidental cross-site or partial snapshots',()=
   assert.throws(()=>offlineSquare({features:[]},{origin_lonlat:sites.square.center}));
   assert.throws(()=>offlineSquare({features:Array(71)},{origin_lonlat:[0,0]}));
 });
+
+import {streetReference} from '../street/pass4.js';
+import {project} from '../street/reference.js';
+test('the separate Mapillary visual fit keeps the nine middle windows in order and in frame',()=>{
+  const marked=[[1063,324],[1126,323],[1191,324],[1262,322],[1329,319],[1398,313],[1465,302],[1534,296],[1596,283]];
+  for(const [width,height] of [[1920,956],[1363,936],[390,844]]){
+    const cam=streetReference(width/height);let last=-1;
+    const squared=marked.map(([a,b],i)=>{
+      const p=[...wall.bayPoint(i+.5),wall.bottom+1.46*wall.step];
+      const [x,y]=project(p,{cam,width,height,ground:()=>wall.floor});
+      assert.ok(x>last&&x<width&&y>0&&y<height);last=x;
+      return (x-a)**2+(y-b)**2;
+    });
+    if(width===1920)assert.ok(Math.sqrt(squared.reduce((a,b)=>a+b)/squared.length)<8);
+  }
+});

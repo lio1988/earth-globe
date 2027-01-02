@@ -1,11 +1,12 @@
 // Pass 4 is enabled only in the private review kit. Geometry in local ENU metres.
 // A source triangle is evidence of image support, not a surveyed wall in map space.
-import {bounds,frame,sites} from './geo.js';
+import {bounds,frame,sites,inside} from './geo.js';
 import {withOutlines} from './outlines.js';
 
 export function offlineSquare({features},surface){
   const origin=sites.square.center;
-  if(surface.origin_lonlat?.some((v,i)=>v!==origin[i])||features.length!==71)throw Error('Unexpected survey');
+  if(surface.properties?.osm_id!=='r16837073'||surface.geometry?.type!=='Polygon'||
+    surface.geometry.coordinates.length!==17||features.length!==71)throw Error('Unexpected survey');
   const {xy}=frame(origin),items=withOutlines([]);
   function ring(points){
     const row=points.map(xy);
@@ -23,10 +24,14 @@ export function offlineSquare({features},surface){
       basis:height>0?'OSM':levels>0?'levels':'default',osm_id:p.osm_id};
     items.push({name:'building',rings,box:bounds(rings[0]),props});
   }
-  for(const part of surface.rings){
-    const polygon=ring(part.ring),grass=part.role==='inner';
-    items.push({name:grass?'park':'transportation',type:3,rings:[polygon],box:bounds(polygon),
-      props:{class:grass?'grass':'pedestrian',pass4:true}});
+  // The two OSM ways are complementary portions of a single exterior ring.
+  // Never close each way independently. Canvas fills the inner rings even-odd.
+  const rings=surface.geometry.coordinates.map(ring);
+  const [outside,...lawns]=rings;
+  if(!inside(0,0,outside)||!lawns.every(p=>inside(...p[0],outside)))throw Error('Unexpected square topology');
+  items.push({name:'transportation',type:3,rings,box:bounds(outside),props:{class:'pedestrian',pass4:true}});
+  for(const lawn of lawns){
+    items.push({name:'park',type:3,rings:[lawn],box:bounds(lawn),props:{class:'grass',pass4:true}});
   }
   return items;
 }
@@ -136,4 +141,11 @@ export function combine(scene,layer){
     if(!omit.has(key)&&layer.models[key])rows.push(...layer.models[key].model);
   }
   return rows;
+}
+
+// Visual registration to the supplied street-level screenshot. Never a GPS fix.
+// 1920 × 956 reference, pinhole estimate. Keep the span of the square in portrait.
+export function streetReference(aspect){
+  return {x:-28.032,y:-1.627,heading:54.235,pitch:2.364,eye:1.70,
+    fov:Math.min(83,360/Math.PI*Math.atan(960/(1957.7*aspect)))};
 }

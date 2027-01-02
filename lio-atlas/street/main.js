@@ -8,7 +8,7 @@ import {viewpoint,overview} from './plaza.js';
 import {ornaments} from './ornament.js';
 import {photoTool} from './photo.js';
 import {renderer} from './render.js';
-import {offlineSquare,prepareLayer,combine} from './pass4.js';
+import {offlineSquare,prepareLayer,combine,streetReference} from './pass4.js';
 import {comparison} from './compare.js';
 import {daylight,localTime} from './sun.js';
 
@@ -61,7 +61,8 @@ function draw(moving=false){
   const limit=moving?(w<600?145000:225000):1500000;
   const scale=Math.min(devicePixelRatio||1,Math.sqrt(limit/Math.max(1,w*h)));
   engine.resize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
-  cam.fov=w/h<.65?84:66;
+  cam.fov=passRequested&&siteID==='square'&&query.get('focus')==='street'
+    ?streetReference(w/h).fov:w/h<.65?84:66;
   engine.draw(scene.mesh,cam,scene.relief.ground,scene.sun);
   $('coords').textContent=gps();
   $('boundary').hidden=Math.hypot(cam.x,cam.y)<113;
@@ -72,7 +73,7 @@ function draw(moving=false){
 function inform(){
   const {count,heightCount,relief,layer}=scene;
   $('genericSource').hidden=!!layer;
-  $('passInfo').hidden=!layer;
+  $('streetCredit').hidden=$('passInfo').hidden=!layer;
   if(layer){
     $('passInfo').textContent=tr(
       'Pass 4 · Ολύμπιον. Τμήματα της φωτογραφίας 01 προσαρμόστηκαν στις δύο επάνω σειρές, πάνω στην εκτιμώμενη καμπύλη της 1.7.2. Η θέση στον χάρτη παραμένει προσωρινή. Το Ηλέκτρα είναι πειραματικό. Στις «3 λήψεις» θα δεις το πλέγμα με τα κενά του και τις πηγές.',
@@ -102,7 +103,7 @@ async function localData(file,signal){
 }
 async function localPlaza(signal){
   const [footprints,surface]=await Promise.all([
-    localData('square_building_footprints.geojson',signal),localData('square_pedestrian_surface.json',signal)
+    localData('square_building_footprints.geojson',signal),localData('square_ground.geojson',signal)
   ]);
   return [{items:offlineSquare(footprints,surface),snapshot:true},{available:false,ground:()=>0}];
 }
@@ -150,7 +151,7 @@ async function attachReview(current,signal,snapshot){
       if(signal.aborted||scene!==current)return;
       keys.add(key);
       if(scene.photos.has(key))showPhoto(key,null);
-      if(query.get('focus')!==key)reset(key);
+      if(![key,'street','aerial'].includes(query.get('focus')))reset(key);
       refreshReview();
     };
   }
@@ -185,7 +186,11 @@ function reset(focus='square'){
   stop();
   cam=camera(sites[siteID]);
   const front=scene&&Object.hasOwn(scene.fronts,focus)&&scene.fronts[focus];
-  if(focus==='aerial'&&siteID==='square'){
+  $('streetAngle').hidden=!passRequested||siteID!=='square';
+  if(focus==='street'&&!$('streetAngle').hidden){
+    Object.assign(cam,streetReference(canvas.clientWidth/canvas.clientHeight));
+    query.set('focus',focus);
+  }else if(focus==='aerial'&&siteID==='square'){
     Object.assign(cam,overview(canvas.clientWidth/canvas.clientHeight));
     query.set('focus',focus);
   }else if(front){
@@ -200,7 +205,7 @@ function reset(focus='square'){
   $('views').scrollLeft=front?$('views').scrollWidth:0;
   for(const el of document.querySelectorAll('[data-view]')){
     el.setAttribute('aria-pressed',el.dataset.view===focus);
-    el.disabled=!['square','aerial'].includes(el.dataset.view)&&!scene?.fronts[el.dataset.view];
+    el.disabled=!['square','aerial','street'].includes(el.dataset.view)&&!scene?.fronts[el.dataset.view];
   }
   try{history.replaceState(null,'','?'+query)}catch{ /* embedded preview */ }
   if(scene&&obstructed(cam.x,cam.y,scene.walls)){

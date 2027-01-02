@@ -25,6 +25,7 @@
   <div id="views" hidden role="group" aria-label="Όψεις πλατείας" data-label="Square viewpoints">
     <button data-view="square" data-en="Square">Πλατεία</button>
     <button data-view="aerial" data-en="Above">Ψηλά</button>
+    <button hidden data-view="street" id="streetAngle" data-en="Street ≈" title="Εκτίμηση από στιγμιότυπο Mapillary">Δρόμος ≈</button>
     <button data-view="electra">Electra Palace</button>
     <button data-view="olympion" data-en="Olympion">Ολύμπιον</button>
     <button id="compare" hidden data-en="Compare">Σύγκριση</button>
@@ -103,6 +104,7 @@
     <div class="actions"><button id="measure" data-en="Check FPS and memory">Έλεγχος FPS και μνήμης</button></div>
     <p id="perf" role="status"></p>
     <p id="passInfo" hidden></p>
+    <p id="streetCredit" hidden><span data-en="Street ≈ is a visual fit to the supplied screenshot. Camera GPS and date are unconfirmed.">Η γωνία «Δρόμος ≈» εκτιμήθηκε οπτικά από το στιγμιότυπο. Η θέση GPS της κάμερας και η ημερομηνία της εικόνας παραμένουν ανεπιβεβαίωτες.</span> <a href="https://www.mapillary.com/app/?lat=40.6321079217316&amp;lng=22.94046994084715&amp;z=17.255041652630602&amp;mapStyle=Esri+satellite&amp;pKey=214340183458917" target="_blank" rel="noopener noreferrer">Mapillary ↗</a></p>
     <p id="genericSource" data-en="This is an estimated reconstruction. Building outlines and roads come from OpenStreetMap. Heights are rendering estimates, 6 m when missing. Façades, openings, paving, planting and materials are illustrative. No photogrammetry.">Εκτιμώμενη ανακατασκευή χωρίς φωτογραμμετρία. Περιγράμματα και δρόμοι από το OpenStreetMap. Τα ύψη είναι εκτιμήσεις για απεικόνιση, με τιμή 6 μ. όταν λείπουν. Προσόψεις, ανοίγματα, πλακόστρωση, φύτευση και υλικά είναι ενδεικτικά.</p>
     <section id="references" hidden>
       <p><a href="./atlas.html" target="_blank" rel="noopener" data-en="Atlas RGBD · Private point cloud lab (Greek) ↗">Atlas RGBD · Ιδιωτική δοκιμή νέφους σημείων ↗</a></p>
