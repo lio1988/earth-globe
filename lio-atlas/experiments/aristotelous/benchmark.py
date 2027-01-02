@@ -8,8 +8,9 @@ with sync_playwright() as pw:
     gpu=mode!='fallback'
     br=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),headless=True,args=(['--use-angle=swiftshader','--enable-unsafe-swiftshader'] if gpu else ['--disable-webgl']))
     p=br.new_page(offline=True,viewport={'width':w,'height':h},is_mobile=w<600,has_touch=w<600)
-    p.goto(Path('Thessaloniki-Aristotelous-3D.html').resolve().as_uri()+'#test')
+    p.goto(Path('Thessaloniki-Aristotelous-02.html').resolve().as_uri()+'#test')
     p.wait_for_function('window.probe && probe.square.ready')
+    p.locator("[data-spot=street]").click()
     p.wait_for_timeout(1200)
     result=p.evaluate('''async()=>{
         const s=probe.square,heading=s.cam.heading;

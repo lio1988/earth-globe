@@ -91,7 +91,16 @@ void main(){
  }
  if(photo>.5)base=rgb*mix(vec3(1.),light,.28)*min(1.0,lum+.12);
  base=mix(base,vec3(1.,.46,.17),chosen*.64);
- float haze=smoothstep(86.,395.,distanceToEye);
+ if(surface>.5 && mode>.5){
+   vec2 local=vec2(.79229*world.x-.61014*world.y,.61014*world.x+.79229*world.y);
+   if(local.y< -69.75 && abs(local.x)<170.){
+     float waves=sin(18.*local.y+.8*sin(1.7*local.x)+cos(7.*local.y-.37*local.x));
+     float ripple=sin(8.*local.y+4.*sin(4.5*local.x+local.y));
+     base=mix(vec3(.032,.21,.205),vec3(.11,.40,.55),smoothstep(80.,315.,distanceToEye))
+       +.021*waves+.018*ripple+vec3(.053)*max(0.,waves*ripple);
+   }
+ }
+ float haze=smoothstep(130.,470.,distanceToEye);
  gl_FragColor=vec4(mix(base,vec3(.785,.84,.885),haze*.96),1.);
 }`;
 function program(gl,vert,frag){

@@ -106,9 +106,9 @@ export function refine(geo,faces,art){
      }
    }
  });
- for(const [x,y,h] of geo.trees.slice(6)){
+ for(const [x,y,h] of geo.trees.slice(4)){
    for(let i=0;i<42;i++){
-     const a=i*2.39996,u=h*(.24+.08*r()),b=i*1.713;
+     const a=i*2.39996,u=h*(.205+.055*r()),b=i*1.713;
      const dz=r(),level=h*(.48+dz*.46),rad=h*(.09+.13*r())*(1-.5*dz);
      const pos=(t,k)=>[x+rad*Math.sin(a)+u*(t*Math.cos(b)-.4*k*Math.sin(b)),y+rad*Math.cos(a)+u*(t*Math.sin(b)+.4*k*Math.cos(b)),level+u*k*.84];
      face('crown',[pos(-1,-1),pos(1,-1),pos(1,1),pos(-1,1)],.65+.54*dz+.13*r())

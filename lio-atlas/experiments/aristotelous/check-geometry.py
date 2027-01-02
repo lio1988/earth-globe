@@ -54,6 +54,6 @@ paving=json.loads(Path('square_ground.geojson').read_bytes())['geometry']['coord
 poly=Polygon(paving[0],paving[1:])
 assert poly.is_valid and len(poly.interiors)==16
 assert max(err)<.02
-rep=dict(projection_check='UTM vs local affine transform only. No absolute survey.',max_projection_difference_m=max(err),num_points=len(err),paving_utm_m2=shapely.transform(poly,xy,interleaved=False).area,paving_ENU_m2=poly.area*east*north,grass_rings=len(poly.interiors),base=len(indices[0]),new=len(indices[1]),duplicated_ids=len(indices[0]&indices[1]),omitted_parts=sorted(parts), min_iou=min(float(r['iou']) for r in match),triangles=end,glb_sha256=digest('city-aristo.glb'),html_sha256=digest('Thessaloniki-Aristotelous-3D.html'))
+rep=dict(projection_check='UTM vs local affine transform only. No absolute survey.',max_projection_difference_m=max(err),num_points=len(err),paving_utm_m2=shapely.transform(poly,xy,interleaved=False).area,paving_ENU_m2=poly.area*east*north,grass_rings=len(poly.interiors),base=len(indices[0]),new=len(indices[1]),duplicated_ids=len(indices[0]&indices[1]),omitted_parts=sorted(parts), min_iou=min(float(r['iou']) for r in match),triangles=end,glb_sha256=digest('city-aristo.glb'),html_sha256=digest('Thessaloniki-Aristotelous-02.html'))
 print(rep)
 Path('audit-aristo.json').write_text(json.dumps(rep,indent=2))

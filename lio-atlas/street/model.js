@@ -25,7 +25,7 @@ export function roofSlices(rings,emit){
     }
   }
 }
-export function geometry(site,items,relief,onBuilding){
+export function geometry(site,items,relief,onBuilding,detail){
   const roofs=random(49);
   const ground=relief.ground,r=random(125),faces=[],walls=[],shapes=[],trees=[];
   const base=ground(0,0),fronts={};
@@ -170,7 +170,7 @@ export function geometry(site,items,relief,onBuilding){
     const special=front&&!fronts[front.key];
     if(special)fronts[front.key]=front;
     // Use a single façade datum near the threshold on sloping terrain.
-    const roof=special?buildFront(front,ground(...front.point(front.bays/2)),profiles[front.key].height,{face,wall,box,cylinder,mark}):ground(x,y)+h;
+    const roof=special?buildFront(front,ground(...front.point(front.bays/2)),profiles[front.key].height,{face,wall,box,cylinder,mark}):ground(x,y)+(detail?.eaves?.(f,h)??h);
     const tex='wall'+Math.floor(r()*6);
     count++;if(measured)heightCount++;
     if(lo<2)blocker(f.rings,special?profiles[front.key].height:h);
@@ -181,6 +181,7 @@ export function geometry(site,items,relief,onBuilding){
       const lum=shade(-dy/len,dx/len),floor=ground(x,y)+lo;
       const walk=lo===0&&h>5&&len>3&&dist<125;
       const square=site===sites.square&&dist<125&&walk&&h>=9&&len>3.5&&(p[0]*dy-p[1]*dx)/len>15;
+      if(detail?.elevation?.(f,p,q,roof,lum,{face,wall,box,cylinder,arcade}))continue;
       if(square&&wing(p,q,floor,roof,lum,{wall,face})){
         const offset=t=>[t[0]-dy/len*.74,t[1]+dx/len*.74];
         arcade(offset(p),offset(q),floor,floor+6.6,lum);continue;
@@ -201,6 +202,7 @@ export function geometry(site,items,relief,onBuilding){
         }
       }
     }
+    detail?.roof?.(f,roof,h,{face,wall,box,cylinder});
     const light=site===sites.square?.84+.23*roofs():1.04;
     roofSlices(f.rings,points=>face('roof',...points.map(p=>[...p,roof]),light));
     if(site===sites.square&&h>12&&dist<210){
@@ -212,7 +214,7 @@ export function geometry(site,items,relief,onBuilding){
         wall('plaster',a,b,roof,roof+.54,.89);
       }
       const clear=(u,v)=>inside(u,v,ring)&&!f.rings.slice(1).some(r=>inside(u,v,r));
-      if(!special&&[[0,0],[3,2],[3,-2],[-3,2],[-3,-2]].every(([u,v])=>clear(x+u,y+v))){
+      if(!special&&roof===ground(x,y)+h&&[[0,0],[3,2],[3,-2],[-3,2],[-3,-2]].every(([u,v])=>clear(x+u,y+v))){
         const width=2.7+roofs()*2,height=.9+roofs()*1.7;
         box(x,y,roof,width,3.3,height,-.65,'plaster');
         box(x,y,roof+height,width+.3,3.65,.18,-.65,'trim');
@@ -226,7 +228,7 @@ export function geometry(site,items,relief,onBuilding){
   function tree(x,y,h){
     const z=ground(x,y);
     trees.push([x,y,h]);cylinder(x,y,z-.3,.2,.11,h*.66,'wood',6,1,null);
-    if(site===sites.square&&trees.length<=6){
+    if(site===sites.square&&trees.length<=(detail?.palms??6)){
       // Alternating arched fronds around the crown.
       for(let i=0;i<18;i++){
         const a=i*2.4,len=h*(.25+.13*r()),lift=.16+r()*.3;
@@ -252,12 +254,16 @@ export function geometry(site,items,relief,onBuilding){
   const positions=site===sites.tower?[[-24,14],[-24,23],[16,23],[-22,39],[25,28],[35,-8],[40,-18],[11,-23],[26,-43],[20,-46],[-30,27],[-50,31],[-5,37]]
     :site===sites.rotunda?[[-27,-20],[-31,-8],[-34,0],[24,-15],[19,-27],[31,2],[9,-37],[-20,-40],[-24,-35]]
     :Array.from({length:18},(_,i)=>plaza(i%2?28:-28,[-36,33,10,-16,-7,18,40,-43,28][Math.floor(i/2)]));
+  if(detail?.landscape){
+    detail.landscape({tree,box,cylinder,face},fronts);
+  }else{
   for(const [x,y] of positions)tree(x,y,5+r()*6);
   for(const [x,y] of positions.filter((_,i)=>i%3===0)){
     const z=ground(x+2,y);cylinder(x+2,y,z-.2,.09,.06,4.5,'iron',8);
     cylinder(x+2,y,z+4.3,.15,.37,.57,'trim',8);cylinder(x+2,y,z+4.87,.42,.02,.28,'iron',8);
   }
   if(site===sites.square)furniture(ground,{box,cylinder},fronts);
+  }
   const pos=(x,y)=>[x,y,ground(x,y)];
   // A 20 m terrain grid follows the interpolated neighbourhood slope.
   for(let x=-320;x<320;x+=20)for(let y=-320;y<320;y+=20){

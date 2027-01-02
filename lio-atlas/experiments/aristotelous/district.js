@@ -1,3 +1,6 @@
+import {sculptureArt} from './monument.js';
+import {finish} from './quay.js';
+import {detail} from './frontage.js';
 import {columnSkins} from './references.js';
 import {refine} from "./ornament-detail.js";
 import {offlineSquare,registeredFaces} from '../../street/pass4.js';
@@ -31,28 +34,36 @@ function buildTile(park,ground,context){
    }
    g.save();g.rotate(-axis);
    // Stylised bordering streets. Only the pavement and lawn boundaries are derived from OSM rings.
-   road(-260,-64,520,11);road(-160,52.4,320,8.2);
-   for(const y of [-64,52.4])for(const x of [-36,33])for(let i=0;i<8;i++){g.fillStyle='#e2dfd7';g.fillRect(x,y+1.02*i+.52,3.8,.47)}
-   g.fillStyle='#e1d7c6';g.fillRect(-21,62,42,134);
-   for(const x of [-16,16]){g.fillStyle='#839553';g.fillRect(x-3,72,6,56);
-     for(const [rr,tint] of [[7.2,'#efe5d3'],[5.9,'#b3a995'],[5.75,'#e5d7c0'],[3.9,'#5d6161'],[3.48,'#adb5b1'],[2.95,'#6e7777'],[.76,'#463f38']]){g.beginPath();g.arc(x,69,rr,0,Math.PI*2);g.fillStyle=tint;g.fill()}
+   road(-260,52.4,520,8.2);
+   const rect=(col,x,y,w,h)=>{g.fillStyle=col;g.fillRect(x,y,w,h)};
+   rect('#16555e',-205,-270,410,200);
+   rect('#c7b295',-135,-70,270,6);rect('#c4bcb2',-150,-56,300,5.25);
+   rect('#5b5e63',-200,-64,400,8.3);
+   for(const y of [-61.25,-58.48])for(let x=-145;x<144;x+=5)rect('#d7d2bd',x,y,1.8,.13);
+   for(let i=0;i<10;i++)rect('#e4dfd4',-2.7,-63.9+i*.85,4.35,.42);
+   for(const x of [-36,33])for(let i=0;i<8;i++)rect('#e2dfd7',x,52.92+1.02*i,3.8,.47);
+   g.fillStyle='#cec6bb';g.fillRect(-21,62,42,134);
+   for(const x of [-14.4,12.4]){g.fillStyle='#6b8040';g.fillRect(x-3,72,6,56);
+     for(const [rr,tint] of [[7.2,'#efe5d3'],[5.9,'#b3a995'],[5.75,'#e5d7c0'],[3.9,'#5d6161']]){g.beginPath();g.arc(x,64.9,rr,0,Math.PI*2);g.fillStyle=tint;g.fill()}
    }
    g.restore();
    g.save();path(ground);g.clip('evenodd');
-   g.save();g.rotate(-axis);g.fillStyle='#e0d5c4';g.fillRect(-56,-54,112,106);
-   for(let j=-52;j<51;j++)for(let i=-49;i<=48;i++){g.fillStyle='rgba(117,96,79,'+(r()*.077)+')';g.fillRect(i,j,.98,.98)}
-   for(let a=-47;a<=47;a+=4){g.fillStyle='#9b897620';g.fillRect(a,-55,.09,111)}
-   for(let b=-48;b<=48;b+=4){g.fillStyle='#9b897624';g.fillRect(-47,b,94,.07)}
-   for(const i of [-1,1])for(const w of [18.4,18.9,27.8,35.9]){g.fillStyle='#b49b84';g.fillRect(i*w,-51,.14,102)}
-   for(const y of [41.5,42.2,-39,-38.5]){g.fillStyle='#b9a58e';g.fillRect(-46,y,92,.14)}
-   g.fillStyle='#f6ead6';g.fillRect(-5,37,10,9);
-   for(const x of [-4.6,.2])for(const y of [37.4,41.7]){
-     for(const [pad,col] of [[0,'#aa654f'],[.28,'#ebc6ab'],[.5,'#b97460'],[1,'#eee0cc'],[1.32,'#b76855']]){
-       g.fillStyle=col;g.fillRect(x+pad,y+pad,4.4-2*pad,3.9-2*pad)
+   g.save();g.rotate(-axis);
+   rect('#d2cdc2',-56,-54,112,106);
+   const panel=[[-18.8,35.5],[-17.8,-36.2],[17.6,-37.4],[15.2,35.8]];
+   fill([panel],'#aca69f');border([panel],'#736962',.21);
+   border([panel.map(([x,y])=>[x*.971,y*.986])],'#847974',.12);
+   for(let j=-52;j<51;j++)for(let i=-49;i<=48;i++)rect('rgba(67,58,51,'+(r()*.073)+')',i,j,.98,.98);
+   for(const x of [-30,27.4]){
+     rect('#9e6d61',x,-48,3,92);
+     for(let i=0;i<3;i++)for(let j=0;j<92;j++){
+       rect('#e0d9c9',x+.14+i,j-47.86,.72,.72);
+       if((i+j)%2)rect('#b98673',x+.35+i,j-47.65,.3,.3);
      }
    }
+   for(const [d,col] of [[0,'#a36855'],[.32,'#eee4d0'],[.65,'#ad7662'],[1,'#e6d6c6'],[1.41,'#ae7162'],[1.8,'#d7c5b6']])rect(col,-4.2+d,38.4+d,6-2*d,7.9-2*d);
    g.restore();g.restore();
-   for(const f of park){border(f.rings,'#8e8879',.7);border(f.rings,'#f4eddd',.53);fill(f.rings,'#879955')}
+   for(const f of park){border(f.rings,'#8e8879',.7);border(f.rings,'#f4eddd',.53);fill(f.rings,'#687f42')}
    const pixels=g.getImageData(0,0,n,n);
    for(let i=0;i<pixels.data.length;i+=4){let d=(r()-.5)*8;for(let k=0;k<3;k++)pixels.data[i+k]+=d}
    g.putImageData(pixels,0,0)
@@ -89,12 +100,12 @@ export function prepare(input,rows,context){
  if(byIndex.size!==69)throw Error('District membership changed');
  const geo=geometry(sites.square,items,{ground:()=>0},(f,faces,start,end)=>{
    for(let j=start;j<end;j++)faces[j].owner=f.props.osm_id;
- });
+ },detail);
  if(geo.count!==69||geo.fronts.olympion.bays!==9||geo.fronts.electra.bays!==10)throw Error('Incomplete square');
  const ground=items.find(f=>f.name==='transportation').rings,park=items.filter(f=>f.name==='park');
  const art={...materials(),...ornaments(),ground:buildTile(park,ground,context)};
- const faces=geo.faces.filter(f=>f.tex!=='ground' && !(f.owner==null&&['leaves','pine','lightgreen'].includes(f.tex)&&f.pts[0][2]>1.35&&geo.trees.slice(6).some(([x,y])=>Math.hypot(f.pts[0][0]-x,f.pts[0][1]-y)<4.4)));
- refine(geo,faces,art);
+ const faces=geo.faces.filter(f=>f.tex!=='ground' && !(f.owner==null&&['leaves','pine','lightgreen'].includes(f.tex)));
+ art.frond=art.pine;art.palm=art.leaves;sculptureArt(art);finish(art);refine(geo,faces,art);
  for(const f of faces)f.owner??='public';
  const surfaceFaces=geo.faces.filter(f=>f.tex==='ground').map(f=>({...f,owner:'ground',uv:f.pts.map(([x,y])=>[.5+x/384,.5-y/384])}));
  // Clamp the far edge. Never repeat the square behind the city.

@@ -26,9 +26,10 @@ details['refs']=json.loads(raw('refs.json'))
 for key,entry in details['refs'].items():
     assert key in ('P067','P070','P072') and entry['url'].startswith('https://commons.wikimedia.org/wiki/')
     entry['src']='data:image/jpeg;base64,'+base64.b64encode(raw(key+'.jpg')).decode()
+details['views']={k:"data:image/"+("jpeg" if ext=="jpg" else ext)+";base64,"+base64.b64encode(raw(k+'.'+ext)).decode() for k,ext in [('olympion','jpg'),('electra','jpg'),('seafront','webp'),('P065','jpg')]}
 tool=os.environ.get('ESBUILD') or shutil.which('esbuild') or 'esbuild'
 code=subprocess.check_output([tool,'viewer.js','--bundle','--platform=browser','--format=iife','--target=es2020','--charset=utf8','--legal-comments=none'],text=True,encoding="utf-8")
 html=read('view.tpl').replace('__DATA__',text).replace('__PASS4__',json_safe(details)).replace('__CSS__',read('square.css')).replace('__LICENSE__',read('../../LICENSE')).replace('__CODE__',code.replace('</script','<\\/script'))
-out=kit/'Thessaloniki-Aristotelous-3D.html'
+out=kit/'Thessaloniki-Aristotelous-02.html'
 out.write_text(html,encoding='utf-8')
 print(out, out.stat().st_size, hashlib.sha256(out.read_bytes()).hexdigest())

@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 here=Path(__file__).resolve().parent
 os.chdir(here/'local-kit')
-target=Path("Thessaloniki-Aristotelous-3D.html").resolve()
+target=Path("Thessaloniki-Aristotelous-02.html").resolve()
 with sync_playwright() as pw:
  for mode,w,h in [('desktop',1440,860),('mobile',390,844),('fallback',360,780)]:
     if len(sys.argv)>1 and mode not in sys.argv:continue
@@ -40,10 +40,21 @@ with sync_playwright() as pw:
     assert js("document.documentElement.scrollWidth")==w and not p.locator('#about').is_visible()
     assert js("Array.from(document.querySelectorAll('#topBar button')).every(b=>b.getBoundingClientRect().right<=innerWidth+.01)")
     assert js("probe.square.photo.size===1 && probe.square.photo.has('olympion')")
+    assert js("probe.square.pose==='aerial'")
+    click('#checkOpen')
+    for key in ['seafront','P065','olympion','electra']:
+        click('[data-frame="'+key+'"]')
+        p.wait_for_function('document.getElementById("actual").complete && document.getElementById("actual").naturalWidth>0')
+        assert js("document.getElementById('reconstruction').getContext('2d').getImageData(1,1,1,1).data[3]===255")
+    click('#checkClose')
+    click('[data-spot=statue]');assert js("probe.square.pose==='statue'")
+    snap('statue')
+    click('[data-spot=street]');assert js("probe.square.pose==='street'")
+    snap('street')
     p.keyboard.down('w')
     js("()=>new Promise(r=>{let k=0;function bump(){if(++k>4)r();else requestAnimationFrame(bump)}bump()})")
     p.keyboard.up('w')
-    assert js("probe.square.cam.x > -28.032")
+    assert js("probe.square.cam.x > -23")
     click('#homeCam')
     for s in ['olympion','electra','arcade','aerial']:
         click('[data-spot="'+s+'"]')

@@ -1,8 +1,11 @@
+import {comparison} from './compare-view.js';
 import {attachPhotos} from './references.js';
 import {renderer} from '../../street/render.js';
 import {advance,obstructed,clamp,frame,sites,rad,inside} from '../../street/geo.js';
-import {viewpoint,overview} from '../../street/plaza.js';
-import {streetReference} from '../../street/pass4.js';
+import {shot} from './framing.js';
+import {statueCamera,pedestal} from './monument.js';
+import {plaza} from '../../street/plaza.js';
+
 import {gpu} from './gpu.js';
 import {prepare} from './district.js';
 
@@ -48,6 +51,27 @@ export function neighbourhood({B,ctxData,cv,bg,gl,reset,resize,redraw,select,dat
        cpu.mesh=[...cpu.model,...[...photo].flatMap(k=>cpu.layers[k]||[])];
      }
  }
+ // Native-aspect renders. No stretching, no photo-covered triangles and
+ // no writes to the walk camera. Copy the GL buffer within the same frame.
+ function compareFrame(out,c,w,h){
+   const g=out.getContext('2d');
+   if(hardware){
+     const x=cv.width,y=cv.height;cv.width=w;cv.height=h;
+     try{
+       const y0=.5+Math.tan(c.pitch*rad)*.5/Math.tan(c.fov*rad*.5);
+       const sky=g.createLinearGradient(0,0,0,Math.max(32,h*y0));
+       sky.addColorStop(0,'#2c67a7');sky.addColorStop(1,'#dbe1e6');
+       g.fillStyle=sky;g.fillRect(0,0,w,h);
+       hardware.street(c,w,h,new Set());
+       g.drawImage(cv,0,0);
+     }finally{cv.width=x;cv.height=y;redraw()}
+   }else{
+     warm();cpu.engine.resize(w,h);
+     cpu.engine.draw(cpu.model,c,()=>0,null);
+     g.drawImage(old,0,0);redraw();
+   }
+ }
+ comparison(data,d.geo.fronts,compareFrame,stop,()=>pose);
  function drawStreet(){
    const moving=!!(anim||drag.size||still);
    const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h||!mode)return;
@@ -66,8 +90,8 @@ export function neighbourhood({B,ctxData,cv,bg,gl,reset,resize,redraw,select,dat
    old.style.pointerEvents=hardware?'none':'auto';
    if(useGpu){
    let y0=clamp(.5+Math.tan(cam.pitch*rad)*.5/Math.tan(cam.fov*rad*.5),0,1.9);
-   const sky=bg.createLinearGradient(0,-h*(1.3-y0),0,h*(y0+.02));
-   sky.addColorStop(0,'#386eb6');sky.addColorStop(.63,'#7cb0dd');sky.addColorStop(1,'#e1e6e9');
+   const sky=bg.createLinearGradient(0,0,0,Math.max(25,h*(y0+.04)));
+   sky.addColorStop(0,'#245c9e');sky.addColorStop(.63,'#6fa4ce');sky.addColorStop(1,'#d9dbdb');
    bg.setTransform(bg.canvas.width/w,0,0,bg.canvas.height/h,0,0);bg.fillStyle=sky;bg.fillRect(0,0,w,h);
      const quality=Math.min(2,devicePixelRatio||1,Math.sqrt((moving?340000:1800000)/(w*h)));
      const x=Math.round(quality*w),y=Math.round(quality*h);
@@ -94,30 +118,23 @@ export function neighbourhood({B,ctxData,cv,bg,gl,reset,resize,redraw,select,dat
  function go(name){
    stop();
    pose=name;const aspect=cv.clientWidth/cv.clientHeight;
-   const close=d.geo.fronts[name];
+
    if(name==='arcade'){
      const at=d.geo.fronts.electra.bayPoint;
      const [x,y]=at(3.17,-1.54),[tx,ty]=at(6.76,-.18);
      cam={x,y,heading:Math.atan2(tx-x,ty-y)/rad,pitch:14,eye:1.70,fov:aspect<.9?85:67}
-   }else if(close){
-     cam={...viewpoint(close,aspect),fov:aspect<.75?78:55};
-     if(aspect<.75){const [x,y]=close.point(close.bays/2,Math.min(46,close.length*1.05));cam.x=x;cam.y=y;cam.pitch=14}
-   }else if(name==='aerial')cam={...overview(aspect),fov:aspect<.75?76:53};
-   else{
-     cam=streetReference(aspect);
-     cam.fov=aspect<.9?75:Math.max(31,cam.fov*1.27);
-     cam.pitch=aspect<.9?7:4.7;
-     if(aspect<.9)cam.heading=54
-   }
+   }else if(name==='statue')cam=statueCamera(aspect);
+   else cam=shot(name==='aerial'?'seafront':name,aspect,d.geo.fronts);
+   document.body.classList.toggle('overWater',name==='aerial');
    layerNote();
-   $('where').textContent=({arcade:'Στοά Ηλέκτρα',olympion:'Ολύμπιον',electra:'Ηλέκτρα Παλάς',aerial:'Αριστοτέλους από ψηλά',street:'Πλατεία Αριστοτέλους'})[name];
+   $('where').textContent=({statue:'Άγαλμα Αριστοτέλη',arcade:'Στοά Ηλέκτρα',olympion:'Ολύμπιον',electra:'Ηλέκτρα Παλάς',aerial:'Από τον Θερμαϊκό',street:'Πλατεία Αριστοτέλους'})[name];
    buttons.forEach(el=>el.setAttribute('aria-pressed',el.dataset.spot===name));redraw()
  }
  function toggleClean(force){
    clean=force??!clean;document.body.classList.toggle('clean',clean);
    $('full').setAttribute('aria-pressed',clean);$('full').title=clean?'Εμφάνιση εργαλείων':'Καθαρή θέα'
  }
- function open(name='street'){
+ function open(name='aerial'){
    select(-1);mode=true;toggleClean(false);document.body.classList.add('street');
    old.hidden=!!hardware;cv.style.visibility=hardware?'visible':'hidden';
    go(name);resize();cv.focus({preventScroll:true});
@@ -137,6 +154,8 @@ export function neighbourhood({B,ctxData,cv,bg,gl,reset,resize,redraw,select,dat
     }
  }
  function hit(x,y){
+   const [u,v]=plaza(...pedestal);
+   if(Math.hypot(u-x,v-y)<1.86)return true;
    if(piers.some(([a,b])=>Math.hypot(x-a,y-b)<.64))return true;
    if(corridors.some(r=>inside(x,y,r)))return false;
    return obstructed(x,y,d.geo.walls)
@@ -147,7 +166,7 @@ export function neighbourhood({B,ctxData,cv,bg,gl,reset,resize,redraw,select,dat
    const key=(a,b)=>Number(keys.has(a))-Number(keys.has(b));
    const input={forward:key('w','s')+move[1],right:key('d','a')+move[0],lift:key('r','f'),fast:keys.has('shift')};
    const under=corridors.some(r=>inside(cam.x,cam.y,r));
-   advance(cam,input,dt,(x,y)=>hit(x,y)||cam.eye>4.1&&corridors.some(r=>inside(x,y,r)));
+   if(pose!=='aerial')advance(cam,input,dt,(x,y)=>hit(x,y)||cam.eye>4.1&&corridors.some(r=>inside(x,y,r)));
    if(under||corridors.some(r=>inside(cam.x,cam.y,r)))cam.eye=Math.min(cam.eye,4.1);
    cam.heading+=key('arrowright','arrowleft')*dt*50;
    cam.pitch=clamp(cam.pitch+key('arrowup','arrowdown')*dt*34,-86,82);
@@ -183,7 +202,7 @@ export function neighbourhood({B,ctxData,cv,bg,gl,reset,resize,redraw,select,dat
  };
  $('pad').onlostpointercapture=()=>{move.fill(0);$('pad').firstElementChild.style.transform=''};
  window.addEventListener('keydown',e=>{
-   if(!mode||$('refs').open||$('about').open||e.altKey||e.ctrlKey||e.metaKey)return;
+   if(!mode||$('check').open||$('refs').open||$('about').open||e.altKey||e.ctrlKey||e.metaKey)return;
    const key=e.code.replace(/^Key/,'').replace(/Shift(Left|Right)/,'Shift').toLowerCase();
    if(['w','a','s','d','r','f','arrowup','arrowdown','arrowright','arrowleft','shift'].includes(key)){
      e.preventDefault();keys.add(key);start()
@@ -194,7 +213,7 @@ export function neighbourhood({B,ctxData,cv,bg,gl,reset,resize,redraw,select,dat
  window.addEventListener('blur',stop);$('refs').addEventListener('beforetoggle',stop);$('about').addEventListener('beforetoggle',stop);
  for(const b of buttons)b.onclick=()=>go(b.dataset.spot);
  function layerNote(){
-   $('captionNote').textContent=pose==='arcade'?(photo.has('marble')?'Δείγμα μαρμάρου από έναν κίονα, σε επανάληψη':'Πάτησε «Ηλέκτρα · δοκιμή» για την υφή του μαρμάρου'):(photo.size?'Μερική επένδυση προσόψεων · Ενδεικτικές στοές και στέγες':'Ενδεικτική ανακατασκευή χωρίς φωτογραφική επένδυση');
+   $('captionNote').textContent=pose==='aerial'?'Εκτίμηση από τη λήψη της παραλίας · Στατικά οχήματα':pose==='statue'?'Σχεδιαστική απόδοση · Η θέση και το μέγεθος είναι εκτιμήσεις':pose==='arcade'?(photo.has('marble')?'Δείγμα μαρμάρου από έναν κίονα, σε επανάληψη':'Πάτησε «Ηλέκτρα · δοκιμή» για την υφή του μαρμάρου'):(photo.size?'Μερική επένδυση προσόψεων · Ενδεικτικές στοές και στέγες':'Ενδεικτική ανακατασκευή χωρίς φωτογραφική επένδυση');
  }
  function updateLayers(){
    layerNote();
