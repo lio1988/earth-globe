@@ -70,6 +70,16 @@ export function landscape({tree,box,cylinder,face},facades){
      }
    }
  }
+ // The foreground trees partially screen the seaward arches. These are
+ // approximate street plantings, separate from the 17 lawn controls.
+ for(const u of [-69,-63,-57,46.6,52.4,58.4,64.3,70.2,76.4,81.4]){
+   tree(...plaza(u,-50.18),4.3+r()*1.23)
+ }
+ for(let i=0;i<9;i++){
+   const v=82+i*10.4;
+   tree(...plaza(7.5,v),6.8+2*r());
+   if(i>2)tree(...plaza(-10.6,v+1.5),6.4+2*r());
+ }
  // Lamps, short bollards and quay-side pavement.
  for(let u=-93;u<96;u+=16)lamp(...plaza(u,-64.7),6.4,-axis);
  for(let u=-89;u<=90;u+=1.95)cylinder(...plaza(u,-52.2),0,.09,.08,.56,'iron',6);

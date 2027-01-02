@@ -1,5 +1,5 @@
 <!doctype html><html lang="el"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
-<title>Αριστοτέλους 02 · Θεσσαλονίκη 3D · World Mirror</title>
+<title>Αριστοτέλους 03 · Θεσσαλονίκη 3D · World Mirror</title>
 <style>
 *{box-sizing:border-box}html,body{margin:0;overflow:hidden;height:100%;font-family:system-ui,-apple-system,"Segoe UI",sans-serif;font-size:14px;color:#183541}body{display:flex;flex-direction:column;background:#d9dedb}button,select{font:inherit;color:inherit;cursor:pointer}button{border:0;background:transparent;font-weight:600;white-space:nowrap}button:hover{background:#deede9;color:#103c43}a{color:inherit}button:focus-visible,select:focus-visible{outline:3px solid #ee9053;outline-offset:-3px}
 header{background:#102832;color:white;display:flex;align-items:center;justify-content:space-between;padding:12px 20px;gap:8px;z-index:2;box-shadow:0 2px 6px #0f394627}
@@ -30,7 +30,7 @@ __CSS__
   <button data-spot="aerial">Παραλία</button><button data-spot="street">Πλατεία</button><button data-spot="olympion">Ολύμπιον</button><button data-spot="electra">Ηλέκτρα</button><button data-spot="arcade">Στοά</button><button data-spot="statue">Αριστοτέλης</button>
  </div>
 </div>
-<div id="caption"><div id="kicker">ΘΕΣΣΑΛΟΝΙΚΗ &nbsp; / &nbsp; 02</div><div id="where">Πλατεία Αριστοτέλους</div><div id="alt"></div></div>
+<div id="caption"><div id="kicker">ΘΕΣΣΑΛΟΝΙΚΗ &nbsp; / &nbsp; 03</div><div id="where">Πλατεία Αριστοτέλους</div><div id="alt"></div></div>
 <div id="look" aria-label="Χειρισμός κάμερας">
  <button id="reference" aria-label="Φωτογραφίες αναφοράς" title="Φωτογραφίες αναφοράς"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4v14H3Z"/><circle cx="12" cy="13" r="4"/></svg></button>
  <button id="homeCam" aria-label="Επαναφορά κάμερας" title="Επαναφορά κάμερας"><svg viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 2.5 7M3 4v7h7"/></svg></button>
@@ -45,7 +45,7 @@ __CSS__
 <div id="help"><span>Σύρε για να κοιτάξεις</span><em> &nbsp; · &nbsp; WASD για περπάτημα &nbsp; · &nbsp; Ροδέλα για ζουμ</em></div>
 <canvas id="software" hidden role="img" aria-label="Προβολή δρόμου"></canvas>
 <div id="watch" hidden><button id="enter">Περπάτησε στην πλατεία <span>↗</span></button><button id="compare" aria-pressed="false">Πριν</button></div>
-<section class="card" id="summary"><div class="cap"><i class="dot"></i> ΑΡΙΣΤΟΤΕΛΟΥΣ &nbsp; / &nbsp; 02</div><h1>Θεσσαλονίκη 3D</h1><div id="count">27.440 κτίρια · 69 με τοπική γεωμετρία</div>
+<section class="card" id="summary"><div class="cap"><i class="dot"></i> ΑΡΙΣΤΟΤΕΛΟΥΣ &nbsp; / &nbsp; 03</div><h1>Θεσσαλονίκη 3D</h1><div id="count">27.440 κτίρια · 69 με τοπική γεωμετρία</div>
 <div class="key"><span><i></i>Εκτίμηση ύψους</span><b>27.315</b><span><i class="osm"></i>Ύψος από OSM</span><b>125</b></div>
 <div class="note">Οι αριθμοί αφορούν τη βάση EUBUCCO. Πάτησε ένα κτίριο για το ύψος και την προέλευσή του.</div></section>
 <div class="tools"><button id="north" title="Ευθυγράμμιση προς βορρά" aria-label="Ευθυγράμμιση προς βορρά">Β<svg viewBox="0 0 20 20"><path d="M10 0L17 19L10 15L3 19Z" fill="#c05f37"/><path d="M10 0L10 15L3 19Z" fill="#f3a276"/></svg></button><div class="sep"></div><button id="plus" aria-label="Μεγέθυνση">+</button><button id="minus" aria-label="Σμίκρυνση">−</button><div class="sep"></div><button id="left" aria-label="Περιστροφή αριστερά">↶</button><button id="right" aria-label="Περιστροφή δεξιά">↷</button><button id="tilt" title="Κλίση κάμερας" aria-label="Κλίση κάμερας"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><path d="M2 14l10-6 10 6-10 6zM4 10Q12 1 20 7M15 7h5V2"/></svg></button></div>
@@ -55,9 +55,9 @@ __CSS__
 </main><footer><span><span id="credit">Αριστοτέλους · © Mariam Labadze, PLAKLE / Wikimedia Commons · <a target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</a></span></span><span><a target="_blank" rel="noopener" href="https://eubucco.com/">EUBUCCO 0.2</a> · Microsoft · <a target="_blank" rel="noopener" href="https://openfreemap.org/">OpenFreeMap</a> · <a target="_blank" rel="noopener" href="https://openmaptiles.org/">© OpenMapTiles</a> · <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/" target="_blank" rel="noopener">ODbL</a></span></footer>
 <dialog id="check" aria-label="Σύγκριση με λήψη">
 <button id="checkClose" aria-label="Κλείσιμο σύγκρισης">×</button>
-<div class="cap">ΕΛΕΓΧΟΣ ΠΡΟΟΠΤΙΚΗΣ · 02</div>
+<div class="cap">ΕΛΕΓΧΟΣ ΠΡΟΟΠΤΙΚΗΣ · 03</div>
 <div id="choices"></div>
-<div id="board"><canvas id="reconstruction"></canvas><img id="actual" draggable="false" alt=""><b aria-hidden="true">↔</b></div>
+<div id="board"><canvas id="reconstruction"></canvas><div id="photoMask"><img id="actual" draggable="false" alt=""></div><b aria-hidden="true">↔</b></div>
 <div id="switch"><button id="allPhoto">Φωτογραφία</button><input id="divider" aria-label="Όριο φωτογραφίας και μοντέλου" type="range" min="0" max="100" step="1" value="50"><button id="allModel">3D μοντέλο</button></div>
 <p id="basis"></p><p class="by"><a id="owner" target="_blank" rel="noopener"></a> <a id="license2" target="_blank" rel="noopener" href="https://creativecommons.org/licenses/by/2.0/">Άδεια</a></p>
 <p class="by">Σύρε το χώρισμα. Η προβολή 3D δείχνει τη γεωμετρία χωρίς φωτογραφική επένδυση. Η θέση της κάμερας είναι εκτίμηση.</p>
@@ -67,11 +67,11 @@ __CSS__
 <div id="shots"></div><img id="shot" alt="">
 <p id="shotText"></p><a id="author" href="#" target="_blank" rel="noopener"></a>
 · <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a> · Αλλαγή μεγέθους
-</dialog><dialog id="about"><button id="dismiss" aria-label="Κλείσιμο">×</button><div class="cap">WORLD MIRROR &nbsp; / &nbsp; ΑΡΙΣΤΟΤΕΛΟΥΣ 02</div><h2>Τι δείχνει η μακέτα</h2>
+</dialog><dialog id="about"><button id="dismiss" aria-label="Κλείσιμο">×</button><div class="cap">WORLD MIRROR &nbsp; / &nbsp; ΑΡΙΣΤΟΤΕΛΟΥΣ 03</div><h2>Τι δείχνει η μακέτα</h2>
 <p><b>Πλατεία Αριστοτέλους.</b> Η κάμερα ξεκινά πάνω από τον Θερμαϊκό, με εκτιμώμενο ύψος λήψης. Πάτησε «Πλατεία» για να περπατήσεις ή «Αριστοτέλης» για να δεις το μνημείο. Σύρε την εικόνα για να κοιτάξεις γύρω σου. Για περπάτημα σύρε τον κύκλο ή χρησιμοποίησε WASD. Τα R και F αλλάζουν ύψος. Με το «Χάρτης» επιστρέφεις στην ίδια περιοχή. Με τα «Πριν» και «Μετά» συγκρίνεις τους όγκους από την ίδια θέση.</p>
 <p><b>Άγαλμα Αριστοτέλη.</b> Το πρωτότυπο είναι έργο του Γεωργίου Γεωργιάδη. Η μικρή μπρούντζινη μορφή εδώ σχεδιάστηκε για τη μακέτα, με ενδεικτικές αναλογίες και θέση. Δεν πρόκειται για σάρωση. <a href="https://thessaloniki.travel/exploring-the-city/art-culture/sculptures-monuments/statue-of-aristotle/" target="_blank" rel="noopener">Πηγή αναφοράς</a>.</p>
-<p><b>Παραλία.</b> Το βάθος στοών 3,75 μ. και το γείσο στα 23 μ. είναι υποθέσεις βάσει φωτογραφίας. Κρατήθηκαν χωριστά από τα αρχικά ύψη και περιγράμματα. Η διάβαση, τα κολωνάκια, τα φώτα και τα ακίνητα αυτοκίνητα είναι ενδεικτικά.</p>
-<p><b>Προσόψεις.</b> Το Ολύμπιον έχει εννέα ανοίγματα και το Ηλέκτρα δέκα στο μοντέλο Pass4. Τα ύψη των δύο μοντέλων είναι ενδεικτικά, 28 και 24 μ. αντίστοιχα. Η ετικέτα OSM δίνει 29 μ. για το Ηλέκτρα. Τα 26 και 29 μ. στο γειτονικό w1571866963 διαφωνούν επίσης. Διατηρήθηκε η τιμή των 26 μ. της αρχικής μακέτας.</p>
+<p><b>Παραλία.</b> Η διάταξη των δύο προσόψεων, οι στοές, τα γείσα στα 22 και 23,1 μ. και οι δύο βαθμίδες των στεγών είναι προσεγγίσεις από φωτογραφίες. Πάτησε «Φωτογραφία / 3D» και διάλεξε δυτική όψη, καμπύλες ή ανατολική όψη για άμεση σύγκριση. Κρατήθηκαν χωριστά από τα αρχικά ύψη και περιγράμματα. Η διάβαση, τα κολωνάκια, τα φώτα και τα ακίνητα αυτοκίνητα είναι ενδεικτικά.</p>
+<p><b>Προσόψεις.</b> Το Ολύμπιον έχει εννέα ανοίγματα και το Ηλέκτρα δέκα στο μοντέλο Pass4. Τα ύψη των δύο μοντέλων είναι ενδεικτικά, 28 και 24 μ. αντίστοιχα. Στην 03 τα πρόσθετα τμήματα της στέγης φτάνουν περίπου στα 30 και 26 μ. αντίστοιχα. Τα ύψη OSM είναι 28 και 29 μ. Η απόκλιση παραμένει ανοιχτή. Οι στέγες είναι σχεδιαστικές εκτιμήσεις. Η προβολή βασίζεται στη δική σου φωτογραφία και στις λήψεις αναφοράς. Δεν περιλαμβάνει εξωτερικά μοντέλα από το 3D Warehouse ή το F4map. Τα 26 και 29 μ. στο γειτονικό w1571866963 διαφωνούν επίσης. Διατηρήθηκε η τιμή των 26 μ. της αρχικής μακέτας.</p>
 <p>Η φωτογραφική επένδυση καλύπτει τμήματα των επάνω ορόφων. Η προσαρμογή του Ολύμπιον έδωσε διάμεσο σφάλμα 4,03 px σε 24 σημεία της λήψης 03 στον έλεγχο του Pass4. Το Ηλέκτρα παραμένει πειραματικό και αρχικά απενεργοποιημένο. Η στοά του Ηλέκτρα έχει ενδεικτικά κιονόκρανα, μαρμάρινες βάσεις και βιτρίνες με οπτικές αναφορές στις P067, P070, P072 της PLAKLE. Στη δοκιμή του Ηλέκτρα ένα δείγμα του μαρμάρου από τη φωτογραφία P070 προσαρμόζεται και επαναλαμβάνεται στους εννέα κίονες. Η αντιστοίχιση είναι ενδεικτική. Από το εικονίδιο της φωτογραφικής μηχανής μπορείς να δεις τις λήψεις, τον δημιουργό και τους συνδέσμους τους. Οι διακόπτες αλλάζουν την επένδυση χωρίς να μετακινούν την κάμερα. Τα υπόλοιπα αρχιτεκτονικά στοιχεία, οι σκιές και η φύτευση είναι προσεγγίσεις.</p>
 <p><b>Άδεια εικόνων.</b> © Mariam Labadze / მარიამ ლაბაძე, 20 Ιουλίου 2023, Wikimedia Commons, <a href="https://commons.wikimedia.org/wiki/File:Thessaloniki_Aristotelous_Square_01.jpg" target="_blank" rel="noopener">01</a>, <a href="https://commons.wikimedia.org/wiki/File:Thessaloniki_Aristotelous_Square_02.jpg" target="_blank" rel="noopener">02</a>, <a href="https://commons.wikimedia.org/wiki/File:Thessaloniki_Aristotelous_Square_03.jpg" target="_blank" rel="noopener">03</a>. Περικοπή, φωτογραμμετρική επεξεργασία, αντιστοίχιση και επαναπροβολή από Emilio Pass4 και Lio Atlas. Οι εικόνες και τα παράγωγα φωτογραφικά δεδομένα διατίθενται με <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener">CC BY-SA 4.0</a>.</p>
 <p><b>Χαρτογραφική βάση.</b> © OpenStreetMap contributors, ODbL 1.0. Η ενιαία επιφάνεια r16837073 έχει 16 εσωτερικές περιοχές πρασίνου. Το έδαφος είναι επίπεδο και τα μοτίβα του δαπέδου ενδεικτικά.</p>

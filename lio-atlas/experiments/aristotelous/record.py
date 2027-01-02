@@ -8,7 +8,7 @@ with sync_playwright() as pw:
     br=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),args=['--disable-webgl'])
     p=br.new_page(offline=True,viewport={'width':1024,'height':768})
     p.on('pageerror',lambda e: print(e))
-    p.goto(Path('Thessaloniki-Aristotelous-02.html').resolve().as_uri()+'#test')
+    p.goto(Path('Thessaloniki-Aristotelous-03.html').resolve().as_uri()+'#test')
     p.wait_for_function('window.probe && probe.square.ready',timeout=20000)
     result=p.evaluate('''() => {
         const d=probe.square.d,faces=d.faces.concat(d.groundOutput());

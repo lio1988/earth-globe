@@ -182,13 +182,13 @@ function select(i){
   $('height').textContent=fmt(r[2])+' μ.';
   $('features').textContent=(r[1]?'Ύψος OSM · χωρίς επαλήθευση':'Εκτίμηση EUBUCCO'+(r[3]!=null&&r[4]!=null?' · διάστημα 95% από '+fmt(r[3])+' έως '+fmt(r[4])+' μ.':''));
   const osm=square?.d.byIndex.get(i);
-  if(osm==='w144215746'){
+  if(square?.d.peaks.has(osm)){
    const detailed=square.hardware&&!square.previous&&view.zoom>.58;
-   $('height').textContent=detailed?'24 μ. στο μοντέλο':'29 μ. στη βάση';
-   $('features').textContent='OSM 29 μ. · Pass4 24 μ. · ανεπιβεβαίωτο'
+   const base=osm==='w144215746'?24:28;
+   $('height').textContent=detailed?'≈ '+fmt(square.d.peaks.get(osm))+' μ. στη μακέτα':fmt(r[2])+' μ. στη βάση';
+   $('features').textContent='OSM '+fmt(r[2])+' μ. · Pass4 '+base+' μ. · Η στέγη είναι εκτίμηση.'
   }
   if(osm==='w1571866963')$('features').textContent='EUBUCCO 26 μ. · Pass4 29 μ. · ασυμφωνία';
-  if(osm==='w26751274')$('features').textContent='Μοντέλο και OSM · χωρίς ανεξάρτητη μέτρηση';
   $('uid').textContent='Περίγραμμα '+(r[7]?'OpenStreetMap':'Microsoft')+' · '+r[0]
  }
  repaint()
@@ -197,7 +197,7 @@ function pick(x,y){
  const [c,s,u,v,m]=basis();let [a,b]=ground(x,y),chosen=-1,top=-1;
  for(let i=0;i<B.length;i++){
   const item=B[i];
-  const h=square?.hardware&&!square.previous&&view.zoom>.58&&square.d.byIndex.get(i)==='w144215746'?24:item[2];
+  const h=square?.hardware&&!square.previous&&view.zoom>.58?(square.d.peaks.get(square.d.byIndex.get(i))??item[2]):item[2];
   const r=item,d=h*v/u;
   if(Math.hypot(a-r.x,b-r.z)>d+r.radius)continue;
   const x1=a+s*d,z1=b+c*d;

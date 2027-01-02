@@ -62,7 +62,7 @@ class Output:
         self.vertices = 0
         self.meshes = [{'name': name, 'primitives': []} for name in ('Thessaloniki and Triandria', 'Aristotelous')]
         self.doc = {
-            'asset': {**base['asset'], 'generator': 'World Mirror / Aristotelous 01'},
+            'asset': {**base['asset'], 'generator': 'World Mirror / Aristotelous 03'},
             'scene': 0, 'scenes': [{'nodes': [0, 1]}],
             'nodes': [{'name': mesh['name'], 'mesh': i} for i, mesh in enumerate(self.meshes)],
             'meshes': self.meshes, 'materials': list(base['materials']),

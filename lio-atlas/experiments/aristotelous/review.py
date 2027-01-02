@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.sync_api import sync_playwright
 here=Path(__file__).resolve().parent
 os.chdir(here/'local-kit')
-target=Path("Thessaloniki-Aristotelous-02.html").resolve()
+target=Path("Thessaloniki-Aristotelous-03.html").resolve()
 with sync_playwright() as pw:
  for mode,w,h in [('desktop',1440,860),('mobile',390,844),('fallback',360,780)]:
     if len(sys.argv)>1 and mode not in sys.argv:continue
@@ -32,7 +32,7 @@ with sync_playwright() as pw:
         else:el.click()
     snap('start')
     print('wall time to screenshot',round(time.perf_counter()-t0,2))
-    info=js('''()=>{let {square:s,g,B,vertexCount,coarseCount}=probe,d=s.d;let area=r=>Math.abs(r.reduce((a,[x,y],i)=>{let [u,v]=r[(i+1)%r.length];return a+x*v-y*u},0))/2;return {hardware:!!s.hardware,webglError:g?.getError()||0,buildings:B.length,owners:d.byOwner.size,visible:d.geo.count,green:d.park.length,area:area(d.ground[0])-d.ground.slice(1).map(area).reduce((a,b)=>a+b),photo:d.status,marble:d.photo.marble.length,arcades:[d.geo.fronts.olympion.bays,d.geo.fronts.electra.bays],vertexCount,coarseCount,heapMiB:performance.memory?.usedJSHeapSize/1048576,dpr:devicePixelRatio}}''')
+    info=js('''()=>{let {square:s,g,B,vertexCount,coarseCount}=probe,d=s.d;let area=r=>Math.abs(r.reduce((a,[x,y],i)=>{let [u,v]=r[(i+1)%r.length];return a+x*v-y*u},0))/2;return {hardware:!!s.hardware,webglError:g?.getError()||0,buildings:B.length,owners:d.byOwner.size,visible:d.geo.count,peaks:Object.fromEntries(d.peaks),green:d.park.length,area:area(d.ground[0])-d.ground.slice(1).map(area).reduce((a,b)=>a+b),photo:d.status,marble:d.photo.marble.length,arcades:[d.geo.fronts.olympion.bays,d.geo.fronts.electra.bays],vertexCount,coarseCount,heapMiB:performance.memory?.usedJSHeapSize/1048576,dpr:devicePixelRatio}}''')
     print(info)
     assert info['hardware']==gpu and info['buildings']==27440 and info['visible']==info['owners']==69
     assert info['photo']=={'olympion':339,'electra':119} and info['green']==16 and abs(info['area']-7542.98759)<.00001
@@ -42,10 +42,17 @@ with sync_playwright() as pw:
     assert js("probe.square.photo.size===1 && probe.square.photo.has('olympion')")
     assert js("probe.square.pose==='aerial'")
     click('#checkOpen')
-    for key in ['seafront','P065','olympion','electra']:
+    for key in ['seafront','west','curves','east','P065','olympion','electra']:
         click('[data-frame="'+key+'"]')
         p.wait_for_function('document.getElementById("actual").complete && document.getElementById("actual").naturalWidth>0')
         assert js("document.getElementById('reconstruction').getContext('2d').getImageData(1,1,1,1).data[3]===255")
+        if key in ['west','east','curves']:
+            assert js('''()=>{const el=s=>document.getElementById(s),r=el("board").getBoundingClientRect(),c=el("reconstruction"),a=el("actual").getBoundingClientRect();
+            const [x,y,w,h]=({west:[88,809,501,423],east:[1412,791,515,427],curves:[674,687,674,269]})[document.querySelector('[data-frame][aria-pressed=true]').dataset.frame];
+            return c.width===w && c.height===h && Math.abs(r.width/r.height-w/h)<.002 && Math.abs((r.x-a.x)*2048/a.width-x)<.25 && Math.abs((r.y-a.y)*1536/a.height-y)<.25 && r.left>=0 && r.right<=innerWidth}''')
+            snap('crop-'+key)
+            click('#allModel'); assert js('document.getElementById("divider").value==="0"')
+            click('#allPhoto'); assert js('document.getElementById("divider").value==="100"')
     click('#checkClose')
     click('[data-spot=statue]');assert js("probe.square.pose==='statue'")
     snap('statue')

@@ -27,5 +27,5 @@ after=stats(data['trees'],data['benches'])
 eye=Point(*data['eye'])
 report=dict(before=before,after=after,walk_start_on_pavement=pavement.contains(eye),walk_clearance_m=pavement.boundary.distance(eye),estimated_monument_lon_lat=data['pedestal'])
 print(report)
-(here/'local-kit/plan02.json').write_text(json.dumps(report,indent=2))
+(here/'local-kit/plan03.json').write_text(json.dumps(report,indent=2))
 assert after['tree_centres_in_grass']==after['trees'] and after['benches_on_pavement']==after['benches'] and report['walk_start_on_pavement']

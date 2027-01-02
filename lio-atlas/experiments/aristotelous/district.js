@@ -1,3 +1,5 @@
+import {landmarkRoofs} from './crowning.js';
+import {nikisMaterials} from './nikis.js';
 import {sculptureArt} from './monument.js';
 import {finish} from './quay.js';
 import {detail} from './frontage.js';
@@ -43,6 +45,11 @@ function buildTile(park,ground,context){
    for(let i=0;i<10;i++)rect('#e4dfd4',-2.7,-63.9+i*.85,4.35,.42);
    for(const x of [-36,33])for(let i=0;i<8;i++)rect('#e2dfd7',x,52.92+1.02*i,3.8,.47);
    g.fillStyle='#cec6bb';g.fillRect(-21,62,42,134);
+   rect('#9b9b95',-7.7,62,11.8,130);
+   for(let j=0;j<12;j++){
+     rect('#9caf73',4.35,80+j*9.3,6.21,7.85);
+     rect('#b1b5b1',-7.6,83+j*9.3,11.55,.37);
+   }
    for(const x of [-14.4,12.4]){g.fillStyle='#6b8040';g.fillRect(x-3,72,6,56);
      for(const [rr,tint] of [[7.2,'#efe5d3'],[5.9,'#b3a995'],[5.75,'#e5d7c0'],[3.9,'#5d6161']]){g.beginPath();g.arc(x,64.9,rr,0,Math.PI*2);g.fillStyle=tint;g.fill()}
    }
@@ -105,8 +112,12 @@ export function prepare(input,rows,context){
  const ground=items.find(f=>f.name==='transportation').rings,park=items.filter(f=>f.name==='park');
  const art={...materials(),...ornaments(),ground:buildTile(park,ground,context)};
  const faces=geo.faces.filter(f=>f.tex!=='ground' && !(f.owner==null&&['leaves','pine','lightgreen'].includes(f.tex)));
- art.frond=art.pine;art.palm=art.leaves;sculptureArt(art);finish(art);refine(geo,faces,art);
- for(const f of faces)f.owner??='public';
+ art.frond=art.pine;art.palm=art.leaves;nikisMaterials(art);sculptureArt(art);finish(art);refine(geo,faces,art);landmarkRoofs(geo,faces);
+ const peaks=new Map();
+ for(const f of faces){
+    f.owner??='public';
+    if(f.owner in landmarks)for(const p of f.pts)peaks.set(f.owner,Math.max(peaks.get(f.owner)||0,p[2]));
+ }
  const surfaceFaces=geo.faces.filter(f=>f.tex==='ground').map(f=>({...f,owner:'ground',uv:f.pts.map(([x,y])=>[.5+x/384,.5-y/384])}));
  // Clamp the far edge. Never repeat the square behind the city.
  for(const f of surfaceFaces)f.uv=f.uv.map(p=>p.map(x=>Math.max(0,Math.min(.99999,x))));
@@ -121,7 +132,7 @@ export function prepare(input,rows,context){
    photo[name]=patches.map(f=>({...f,tex,owner:name==='olympion'?'w26751274':'w144215746'}));
  })).then(async()=>{photo.marble=await columnSkins(input.refs.P070,geo,art)});
  let backdrop;
- return {geo,items,ground,park,art,faces,photo,status,images,byIndex,byOwner,surfaceFaces,
+ return {geo,items,ground,park,art,faces,peaks,photo,status,images,byIndex,byOwner,surfaceFaces,
    outskirts(){return backdrop??=outskirts(rows,new Set(Object.values(input.links)))},
    groundOutput(){
      const ring=ground[0],pts=ring.map(([x,y])=>[x,y,0]),origin=[0,0,0];
