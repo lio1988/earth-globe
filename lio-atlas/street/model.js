@@ -25,7 +25,7 @@ export function roofSlices(rings,emit){
     }
   }
 }
-export function geometry(site,items,relief){
+export function geometry(site,items,relief,onBuilding){
   const roofs=random(49);
   const ground=relief.ground,r=random(125),faces=[],walls=[],shapes=[],trees=[];
   const base=ground(0,0),fronts={};
@@ -159,6 +159,7 @@ export function geometry(site,items,relief){
   // Texture scale uses actual metre lengths. Façade modules are invented, independent of OSM.
   let count=0,heightCount=0;
   for(const f of items){
+    const begin=faces.length;
     if(f.name!=='building'||f.props.hide_3d||f.rings[0].length>300)continue;
     const [w,s,e,n]=f.box,x=(w+e)/2,y=(s+n)/2,dist=hypot(x,y);
     if(dist>290||site.radius&&(dist<site.radius+4||inside(0,0,f.rings[0])))continue;
@@ -218,6 +219,7 @@ export function geometry(site,items,relief){
         if(roofs()<.65&&clear(x+5,y)&&clear(x+4,y-2))box(x+4,y-1,roof,1.85,1.6,.79,-.65,'roof');
       }
     }
+    onBuilding?.(f,faces,begin,faces.length);
   }
   if(site===sites.tower)whiteTower();
   if(site===sites.rotunda)rotunda();

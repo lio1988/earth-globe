@@ -1,0 +1,94 @@
+"""Offline regression harness for the standalone HTML. Set CHROMIUM to override Playwright Chromium."""
+import csv,os,sys,hashlib,time,json,math
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+here=Path(__file__).resolve().parent
+os.chdir(here/'local-kit')
+target=Path("Thessaloniki-Aristotelous-3D.html").resolve()
+with sync_playwright() as pw:
+ for mode,w,h in [('desktop',1440,860),('mobile',390,844),('fallback',360,780)]:
+    if len(sys.argv)>1 and mode not in sys.argv:continue
+    gpu=mode!='fallback'
+    br=pw.chromium.launch(executable_path=os.getenv('CHROMIUM'),headless=True,args=(['--use-angle=swiftshader','--enable-unsafe-swiftshader'] if gpu else ['--disable-webgl']))
+    p=br.new_page(offline=True,viewport={'width':w,'height':h},is_mobile=w<600,has_touch=w<600)
+    errors=[];web=[]
+    p.on('pageerror',lambda e:errors.append(str(e)))
+    p.on('console',lambda e:errors.append(e.text[:400]) if e.type=='error' else None)
+    p.on('request',lambda e:web.append(e.url[:80]) if e.url.startswith('http') else None)
+    p.set_default_timeout(22000)
+    t0=time.perf_counter()
+    p.goto(target.as_uri()+'#test')
+    p.wait_for_function('window.probe && probe.square.ready && document.getElementById("loading").hidden')
+    print(mode, 'start')
+    def js(expr):return p.evaluate(expr)
+    def snap(k):
+        p.wait_for_timeout(210)
+        pic=p.screenshot(type='jpeg',quality=89,path=f'{mode}-{k}.jpg')
+        assert len(pic)>7000
+        return hashlib.sha256(pic).hexdigest()
+    def click(s):
+        el=p.locator(s)
+        if w<600:el.tap()
+        else:el.click()
+    snap('start')
+    print('wall time to screenshot',round(time.perf_counter()-t0,2))
+    info=js('''()=>{let {square:s,g,B,vertexCount,coarseCount}=probe,d=s.d;let area=r=>Math.abs(r.reduce((a,[x,y],i)=>{let [u,v]=r[(i+1)%r.length];return a+x*v-y*u},0))/2;return {hardware:!!s.hardware,webglError:g?.getError()||0,buildings:B.length,owners:d.byOwner.size,visible:d.geo.count,green:d.park.length,area:area(d.ground[0])-d.ground.slice(1).map(area).reduce((a,b)=>a+b),photo:d.status,marble:d.photo.marble.length,arcades:[d.geo.fronts.olympion.bays,d.geo.fronts.electra.bays],vertexCount,coarseCount,heapMiB:performance.memory?.usedJSHeapSize/1048576,dpr:devicePixelRatio}}''')
+    print(info)
+    assert info['hardware']==gpu and info['buildings']==27440 and info['visible']==info['owners']==69
+    assert info['photo']=={'olympion':339,'electra':119} and info['green']==16 and abs(info['area']-7542.98759)<.00001
+    assert info['arcades']==[9,10] and info['marble']==90
+    assert js("document.documentElement.scrollWidth")==w and not p.locator('#about').is_visible()
+    assert js("Array.from(document.querySelectorAll('#topBar button')).every(b=>b.getBoundingClientRect().right<=innerWidth+.01)")
+    assert js("probe.square.photo.size===1 && probe.square.photo.has('olympion')")
+    p.keyboard.down('w')
+    js("()=>new Promise(r=>{let k=0;function bump(){if(++k>4)r();else requestAnimationFrame(bump)}bump()})")
+    p.keyboard.up('w')
+    assert js("probe.square.cam.x > -28.032")
+    click('#homeCam')
+    for s in ['olympion','electra','arcade','aerial']:
+        click('[data-spot="'+s+'"]')
+        assert js("probe.square.pose")==s
+        if s in ['olympion','electra','arcade']:
+            key='electra' if s=='arcade' else s
+            initial=js('JSON.stringify(probe.square.cam)')
+            before=snap(s+'-a')
+            click('[data-img="'+key+'"]')
+            after=snap(s+'-b')
+            assert before!=after and js('JSON.stringify(probe.square.cam)')==initial
+            click('[data-img="'+key+'"]')
+        if s=='arcade':
+            click('#reference')
+            for ref in ['P067','P072','P070']:
+                click('[data-ref='+ref+']')
+                p.wait_for_function("document.getElementById('shot').naturalWidth>0")
+                assert 'commons.wikimedia.org' in p.locator('#author').get_attribute('href')
+            click('#closeRefs')
+            click('#full');assert not p.locator('#topBar').is_visible()
+            click('#full');assert p.locator('#topBar').is_visible()
+        if s=='aerial':snap(s)
+    click('#leave')
+    assert not js('probe.square.mode')
+    upgraded=snap('district')
+    view=js("JSON.stringify(probe.view())")
+    click('#compare');original=snap('original')
+    print('camera',view,js("JSON.stringify(probe.view())"))
+    assert js('probe.square.previous') and js("JSON.stringify(probe.view())")==view and upgraded!=original
+    click('#compare')
+    for name,x,z,ht in [('Ολύμπιον',75.4,-83.7,28),('Ηλέκτρα Παλάς',10.3,-130.7,24)]:
+        xy=js(f"""()=>{{let [x,y]=probe.project({x},{z},{ht});return [x,y+probe.cv.getBoundingClientRect().top]}}""")
+        if w<600:p.touchscreen.tap(*xy)
+        else:p.mouse.click(*xy)
+        print(name,xy,p.locator('#building').inner_text())
+        assert name==p.locator('#building').inner_text()
+        click('#hide')
+    for k in ['all','center','ano','tria','square']:click('[data-p='+k+']')
+    click('#enter');assert js('probe.square.mode')
+    click('#larger');click('#smaller');click('#info')
+    assert p.locator('#about').is_visible()
+    click('#dismiss')
+    assert js('!probe.g || probe.g.getError()===0')
+    print("errors, network requests",errors,web)
+    assert not errors and not web
+    (Path('qa-'+mode+'.json')).write_text(json.dumps({**info,'test':mode,'width':w,'height':h,'externalRequests':web,'errors':errors,'sha256':hashlib.sha256(target.read_bytes()).hexdigest()},indent=2))
+    br.close()
+    print(mode,'OK')
