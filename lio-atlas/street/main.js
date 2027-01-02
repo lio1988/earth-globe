@@ -7,7 +7,7 @@ import {withOutlines} from './outlines.js';
 import {viewpoint,overview} from './plaza.js';
 import {ornaments} from './ornament.js';
 import {photoTool} from './photo.js';
-import {renderer} from './render.js';
+import {renderer} from './engine.js';
 import {comparison} from './compare.js';
 import {daylight,localTime} from './sun.js';
 
@@ -57,7 +57,7 @@ const gps=()=>{
 function draw(moving=false){
   if(!scene)return;
   const w=canvas.clientWidth,h=canvas.clientHeight;
-  const limit=moving?(w<600?145000:225000):1500000;
+  const limit=engine.limit??(moving?(w<600?145000:225000):1500000);
   const scale=Math.min(devicePixelRatio||1,Math.sqrt(limit/Math.max(1,w*h)));
   engine.resize(Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale)));
   cam.fov=w/h<.65?84:66;
