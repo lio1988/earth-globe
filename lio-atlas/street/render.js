@@ -1,6 +1,7 @@
 // A metre-space perspective renderer, also for devices without WebGL. It shares no
 // projection matrices or tile state with the Atlas globe. Inverse-depth testing
 // and perspective-correct UVs let walls cross the near plane while walking.
+import {normal,illumination} from './sun.js';
 import {rad,clamp} from './geo.js';
 const {sin,cos,tan,ceil,min,max}=Math;
 export function nearClip(points,near=.16){
@@ -18,9 +19,25 @@ export function nearClip(points,near=.16){
   return out;
 }
 const rgb=(r,g,b)=>0xff000000|(b<<16)|(g<<8)|r;
+// Adjacent faces usually belong to the same building. A conservative sphere
+// avoids transforming entire batches behind the camera or outside its frustum.
+const batches=new WeakMap(),batchSize=48;
+function bounds(model){
+  if(batches.has(model))return batches.get(model);
+  const blocks=[];
+  for(let i=0;i<model.length;i+=batchSize){
+    let x=Infinity,y=Infinity,z=Infinity,X=-Infinity,Y=-Infinity,Z=-Infinity;
+    for(let j=i;j<min(i+batchSize,model.length);j++)for(const p of model[j].p){
+      x=min(x,p[0]);y=min(y,p[1]);z=min(z,p[2]);X=max(X,p[0]);Y=max(Y,p[1]);Z=max(Z,p[2]);
+    }
+    blocks.push({x:(X+x)/2,y:(Y+y)/2,z:(Z+z)/2,r:Math.hypot(X-x,Y-y,Z-z)/2});
+  }
+  batches.set(model,blocks);return blocks;
+}
 export function renderer(canvas){
   const ctx=canvas.getContext('2d',{alpha:false});
   let color,depth,image,width,height,highView=0;
+  let fogRed=203,fogGreen=217,fogBlue=229;
   function resize(w,h){
     if(w===width&&h===height&&canvas.width===w&&canvas.height===h)return;
     width=canvas.width=w;height=canvas.height=h;
@@ -77,7 +94,7 @@ export function renderer(canvas){
           else coeff+=(noise*.073-((row%1<.029||(grid+((row|0)%2)*.5)%1<.023)?.15:0))*(1-dist/70);
         }
         coeff*=1-fog;
-        color[d]=rgb(min(255,red*coeff+fog*203)|0,min(255,green*coeff+fog*217)|0,min(255,blue*coeff+fog*229)|0);
+        color[d]=rgb(min(255,red*coeff+fog*fogRed)|0,min(255,green*coeff+fog*fogGreen)|0,min(255,blue*coeff+fog*fogBlue)|0);
       }
     }
   }
@@ -97,10 +114,12 @@ export function renderer(canvas){
     }
     return faces.map(({tex,pts,uv,light,front})=>{
       const mat=mats[tex];
-      return {p:pts.map(([x,y,z],i)=>[x,y,z,uv[i][0]*mat.size,uv[i][1]*mat.size]),mat,light,front};
+      return {normal:normal(pts),p:pts.map(([x,y,z],i)=>[x,y,z,uv[i][0]*mat.size,uv[i][1]*mat.size]),mat,light,front};
     });
   }
-  function draw(model,cam,ground){
+  function draw(model,cam,ground,sun){
+    const day=sun?.day??1,glow=sun?.glow??0;
+    fogRed=17+186*day+72*glow;fogGreen=30+187*day+9*glow;fogBlue=57+172*day-21*glow;
     const k=height*.5/tan(cam.fov*rad*.5),sy=sin(cam.heading*rad),cy=cos(cam.heading*rad);
     const sp=sin(cam.pitch*rad),cp=cos(cam.pitch*rad),level=ground(cam.x,cam.y)+cam.eye;
     const cx=width/2,cy0=height/2;
@@ -108,11 +127,21 @@ export function renderer(canvas){
     depth.fill(0);
     for(let j=0;j<height;j++){
       const alt=clamp(sp+(cy0-j)*cp/k,0,1),v=Math.sqrt(alt);
-      color.fill(rgb(222-170*v,232-104*v,235-40*v),j*width,(j+1)*width);
+      color.fill(rgb((22-16*v)+(200-154*v)*day+102*glow*(1-v),
+        (35-23*v)+(197-81*v)*day+18*glow*(1-v),(64-37*v)+(171-3*v)*day-26*glow*(1-v)),j*width,(j+1)*width);
     }
     // Clip entire faces before perspective division. Reuse scratch vertices for the common path.
     const pool=Array.from({length:4},()=>[0,0,0,0,0]);
+    const blocks=bounds(model),rx=Math.hypot(cx,k),ry=Math.hypot(cy0,k);
     for(let index=0;index<model.length;index++){
+      if(index%batchSize===0){
+        const ball=blocks[index/batchSize],a=ball.x-cam.x,b=ball.y-cam.y,c=ball.z-level;
+        const forward=a*sy+b*cy,z=forward*cp+c*sp;
+        if(z+ball.r<.16||z-ball.r>315||Math.abs(a*cy-b*sy)*k>cx*z+ball.r*rx||
+          Math.abs(forward*sp-c*cp)*k>cy0*z+ball.r*ry){
+          index+=batchSize-1;continue;
+        }
+      }
       const {p,mat,light}=model[index];let back=0,mask=31;
       for(let i=0;i<4;i++){
         const vert=p[i],pt=pool[i];
@@ -123,11 +152,12 @@ export function renderer(canvas){
         mask&=(x< -cx*z?1:0)|(x>cx*z?2:0)|(y< -cy0*z?4:0)|(y>cy0*z?8:0)|(z>315?16:0);
       }
       if(mask||back===4)continue;
+      const brightness=sun?light*illumination(model[index].normal,sun):light;
       const poly=back?nearClip(pool):pool;
       for(const pt of poly){
         const z=1/pt[2];pt[0]=cx+pt[0]*z;pt[1]=cy0+pt[1]*z;pt[2]=z;pt[3]*=z;pt[4]*=z;
       }
-      for(let j=2;j<poly.length;j++)triangle(poly[0],poly[j-1],poly[j],mat,light);
+      for(let j=2;j<poly.length;j++)triangle(poly[0],poly[j-1],poly[j],mat,brightness);
     }
     ctx.putImageData(image,0,0);
   }

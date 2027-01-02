@@ -107,3 +107,21 @@ button:disabled{opacity:.5;cursor:default}
   #photoBadge{top:auto;bottom:32px}
   #views:not([hidden])~#notice{top:98px}
 }
+#sunClock{position:fixed;z-index:1;bottom:calc(var(--bottom) + 136px);left:var(--pad);background:var(--panel);color:var(--green);font-size:12px;border:1px solid var(--line);font-variant-numeric:tabular-nums}
+#sunClock[aria-pressed=false]{color:#ffe0ac}
+#comparison{width:min(980px,95vw);max-width:95vw;max-height:93dvh;padding:18px}
+#comparison p{font-size:13px;margin:6px 0}
+#stage{position:relative;overflow:hidden;border-radius:12px;background:#0b1521}
+#stage canvas,#stage img{position:absolute;inset:0;width:100%;height:auto;cursor:default;pointer-events:none}
+#stage img{z-index:2;clip-path:inset(0 calc(100% - var(--split)) 0 0)}
+#stage.split:after{content:'';position:absolute;z-index:3;inset:0 auto 0 var(--split);width:2px;background:#fff;box-shadow:0 0 8px #1119}
+#split{width:100%;accent-color:var(--green);min-height:32px;margin:0}
+#historic{background:var(--green);color:#08252f}
+#fitStatus,#sparkMessage,#perf{color:var(--green);font-variant-numeric:tabular-nums}
+@media(max-width:850px) and (min-height:521px){
+  #views{max-width:calc(100vw - 14px);overflow-x:auto;scrollbar-width:thin;white-space:nowrap}
+  #views button{flex-shrink:0;padding-inline:5px;font-size:clamp(10px,2.7vw,12px)}
+  #views #photo{padding-inline:5px}
+  #sunClock{bottom:calc(var(--bottom) + 136px)}
+}
+@media(max-height:520px){#sunClock{bottom:calc(var(--bottom) + 95px);min-height:33px}}

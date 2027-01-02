@@ -560,3 +560,9 @@ body.air .atlas-ground{filter:drop-shadow(0 0 1.1px #93dcffda) drop-shadow(0 0 5
 }
 @media(max-height:520px){#city-status{top:auto;bottom:40px}#city-message{display:none}}
 .view-place #city-status{position:static;max-width:100%}
+
+#city-directory details{border:1px solid currentColor;border-color:color-mix(in srgb,currentColor 19%,transparent);border-radius:12px;padding:0 12px;margin:9px 0;font-size:13px}
+#city-directory summary{padding:13px 0;font-weight:650;cursor:pointer}
+#city-directory a{display:block;color:inherit;text-underline-offset:3px;padding:10px 0;font-weight:600}
+#city-directory p,#city-directory small{display:block;line-height:1.55;font-size:12px;margin:0 0 8px;opacity:.86}
+#city-directory details[open]{padding-bottom:8px}

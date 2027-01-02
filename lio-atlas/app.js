@@ -1,3 +1,4 @@
+import { renderDirectory } from './city-directory.js';
 import { ORTHO, inThessaloniki, LANDMARKS, CITY_ARCHIVE, cityWebLink } from './orthophoto.js';
 import { CanvasMap } from './canvas-map.js';
 import { loadWind, loadRain, loadWaves } from './conditions.js';
@@ -675,7 +676,7 @@ function renderFeedStatus() {
   $('feed-summary').textContent=!enabled.length?t('noActive'):loading?t('updating'):`${connected}/${enabled.length} ${t('ready')}`;
   $('feed-status-dot').className=`status-dot ${failed?'warning':connected?'ready':''}`;
 }
-function renderSources() {rebuild($('builtin-source-list'),renderSourceList);}
+function renderSources() {renderDirectory($('city-directory'),language);rebuild($('builtin-source-list'),renderSourceList);}
 function renderSourceList() {
   const list=$('builtin-source-list'),key=textNode('p','','quality-key');
   key.append(...qualityKey(language).map(entry=>kindLine(entry,'span')),textNode('span',t('noSimulation')));list.replaceChildren(key);
@@ -1250,6 +1251,7 @@ function attachControls() {
   document.addEventListener('keydown',e=>{if(e.key==='Escape'&&mobile.matches&&$('panel').classList.contains('open'))closePanel();if(e.key==='/'&&!['INPUT','TEXTAREA','SELECT'].includes(document.activeElement.tagName)&&!$('about-dialog').open){e.preventDefault();openPanel('explore');$('place-search').focus();}});
 }
 function updateClock() {
+  if(currentTab==='sources')renderDirectory($('city-directory'),language);
   // City readings make sense in local time, the globe in UTC.
   const city=[...feeds.values()].some(f=>f.city&&f.enabled);
   $('clock').textContent=city?`${athensClock.format(new Date())} ${t('thessalonikiShort')}`:`${new Date().toISOString().slice(11,16)} UTC`;

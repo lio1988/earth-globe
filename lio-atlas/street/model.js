@@ -168,10 +168,11 @@ export function geometry(site,items,relief){
     const front=site===sites.square&&lo===0&&dist<125&&findFront(f.rings[0]);
     const special=front&&!fronts[front.key];
     if(special)fronts[front.key]=front;
-    const roof=special?buildFront(front,ground(x,y),h>=18&&h<=38?h:profiles[front.key].height,{face,wall,box,cylinder,mark}):ground(x,y)+h;
+    // Use a single façade datum near the threshold on sloping terrain.
+    const roof=special?buildFront(front,ground(...front.point(front.bays/2)),profiles[front.key].height,{face,wall,box,cylinder,mark}):ground(x,y)+h;
     const tex='wall'+Math.floor(r()*6);
     count++;if(measured)heightCount++;
-    if(lo<2)blocker(f.rings,h);
+    if(lo<2)blocker(f.rings,special?profiles[front.key].height:h);
     for(const ring of f.rings)for(let i=0;i<ring.length;i++){
       if(special&&ring===f.rings[0]&&front.edges.has(i))continue;
       const p=ring[i],q=ring[(i+1)%ring.length],dx=q[0]-p[0],dy=q[1]-p[1],len=hypot(dx,dy);
