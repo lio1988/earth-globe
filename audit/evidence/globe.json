@@ -1,0 +1,84 @@
+[
+  {
+    "width": 1440,
+    "height": 960,
+    "chromium": "141.0.7390.0",
+    "lighting": {
+      "day": {
+        "mean": 86.95,
+        "sd": 54.74,
+        "black": 0.0009,
+        "colour": 0.99
+      },
+      "night": {
+        "mean": 21.56,
+        "sd": 20.47,
+        "black": 0.034,
+        "colour": 0.4393
+      },
+      "live": {
+        "mean": 40.47,
+        "sd": 44.18,
+        "black": 0.0254,
+        "colour": 0.5042
+      }
+    },
+    "sites": {
+      "square": {
+        "status": "Μόνο τα δύο αποθηκευμένα περιγράμματα · Επίπεδο έδαφος",
+        "colour_count": 1664
+      },
+      "tower": {
+        "status": "Δεν φορτώθηκαν κτίρια · Επίπεδο έδαφος",
+        "colour_count": 2287
+      },
+      "rotunda": {
+        "status": "Δεν φορτώθηκαν κτίρια · Επίπεδο έδαφος",
+        "colour_count": 1674
+      }
+    },
+    "errors": [],
+    "returned": true
+  },
+  {
+    "width": 390,
+    "height": 844,
+    "chromium": "141.0.7390.0",
+    "lighting": {
+      "day": {
+        "mean": 79.89,
+        "sd": 54.29,
+        "black": 0.0008,
+        "colour": 0.9886
+      },
+      "night": {
+        "mean": 19.91,
+        "sd": 19.79,
+        "black": 0.0301,
+        "colour": 0.4031
+      },
+      "live": {
+        "mean": 39.37,
+        "sd": 43.8,
+        "black": 0.0218,
+        "colour": 0.4953
+      }
+    },
+    "sites": {
+      "square": {
+        "status": "Μόνο τα δύο αποθηκευμένα περιγράμματα · Επίπεδο έδαφος",
+        "colour_count": 644
+      },
+      "tower": {
+        "status": "Δεν φορτώθηκαν κτίρια · Επίπεδο έδαφος",
+        "colour_count": 1353
+      },
+      "rotunda": {
+        "status": "Δεν φορτώθηκαν κτίρια · Επίπεδο έδαφος",
+        "colour_count": 838
+      }
+    },
+    "errors": [],
+    "returned": true
+  }
+]
