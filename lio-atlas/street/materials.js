@@ -152,7 +152,11 @@ export function surface(items,site,height,shapes,trees,sun){
       if(pass===2)g.setLineDash([3,5]);g.stroke();
     }
     g.setLineDash([]);
-    if(!site.radius)gardens(g);
+    if(!site.radius){
+      if(items.some(f=>f.props.pass4)){
+        for(const f of items)if(f.props.pass4&&f.name==='park')polygon(f.rings,'#8c9f60');
+      }else gardens(g);
+    }
     g.save();g.globalAlpha=sun?.beam??1;
     g.fillStyle='#30344952';
     for(const {rings,h} of shapes){

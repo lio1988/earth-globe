@@ -8,6 +8,7 @@ import {viewpoint,overview} from './plaza.js';
 import {ornaments} from './ornament.js';
 import {photoTool} from './photo.js';
 import {renderer} from './render.js';
+import {offlineSquare,prepareLayer,combine} from './pass4.js';
 import {comparison} from './compare.js';
 import {daylight,localTime} from './sun.js';
 
@@ -69,7 +70,15 @@ function draw(moving=false){
   $('heading').textContent=directions[Math.round(degrees()/45)%8]+' '+(Math.round(degrees())%360)+'°';
 }
 function inform(){
-  const {count,heightCount,relief}=scene;
+  const {count,heightCount,relief,layer}=scene;
+  $('genericSource').hidden=!!layer;
+  $('passInfo').hidden=!layer;
+  if(layer){
+    $('passInfo').textContent=tr(
+      'Pass 4 · Ολύμπιον. Τμήματα της φωτογραφίας 01 προσαρμόστηκαν στις δύο επάνω σειρές, πάνω στην εκτιμώμενη καμπύλη της 1.7.2. Η θέση στον χάρτη παραμένει προσωρινή. Το Ηλέκτρα είναι πειραματικό. Στις «3 λήψεις» θα δεις το πλέγμα με τα κενά του και τις πηγές.',
+      'Pass 4 · Olympion. Parts of photo 01 follow the two upper rows of the estimated 1.7.2 curve. Map registration is approximate. Electra is experimental. See “3 views” for the original mesh with gaps and credits.'
+    )+(layer.snapshot?tr(' Τοπικό OSM 01/01/2027. Επίπεδο έδαφος. Διατηρούμε τα δύο ειδικά μοντέλα. Για τα άλλα κτίρια χρησιμοποιούμε ύψη OSM, 3,2 μ. ανά όροφο ή 18 μ. αν λείπουν και τα δύο.',' Local OSM 2027-01-01. Flat ground, two custom models. Other heights use OSM tags, 3.2 m per level, or 18 m if both are missing.'):'');
+  }
   const altitude=relief.available?'≈ '+Math.round(relief.ground(cam.x,cam.y))+' m':tr('χωρίς δεδομένα, επίπεδο','unavailable, flat');
   $('metrics').textContent=[
     gps(),
@@ -83,15 +92,80 @@ function notice(text,retry=false){
   $('notice').hidden=!text;$('status').textContent=text;
   $('retry').hidden=!retry;
 }
+// This explicit review URL never fetches private files in a regular street view.
+const passRequested=query.get('pass4')==='1';
+const kit='./local-kit/pass4/';
+async function localData(file,signal){
+  const res=await fetch(kit+file,{signal});
+  if(!res.ok)throw Error('Missing Pass 4 asset');
+  return res.json();
+}
+async function localPlaza(signal){
+  const [footprints,surface]=await Promise.all([
+    localData('square_building_footprints.geojson',signal),localData('square_pedestrian_surface.json',signal)
+  ]);
+  return [{items:offlineSquare(footprints,surface),snapshot:true},{available:false,ground:()=>0}];
+}
+function refreshReview(){
+  const layer=scene.layer;
+  scene.mesh=combine(scene,layer);
+  if(!layer)return;
+  const enabled=layer.keys.has('olympion'),experimental=layer.keys.has('electra');
+  $('passMode').setAttribute('aria-pressed',String(enabled));
+  $('passHotel').setAttribute('aria-pressed',String(experimental));
+  $('passStatus').textContent=[
+    enabled?tr('Ολύμπιον · 2 επάνω σειρές','Olympion · 2 upper rows'):tr('Βάση 1.7.2','Base 1.7.2'),
+    experimental?tr('Ηλέκτρα πειραματικό','Electra experimental'):'',
+    layer.snapshot?tr('επίπεδο έδαφος','flat ground'):'',
+    enabled||experimental?'© M. Labadze 2023 · CC BY-SA 4.0':''
+  ].filter(Boolean).join(' · ');
+  draw();
+}
+async function attachReview(current,signal,snapshot){
+  const survey=await localData('surface.json',signal),models={};
+  if(!current.fronts.olympion)throw Error('Missing Olympion');
+  const prepare=async key=>{
+    const photo=new Image();photo.src=kit+key+'1.jpg';await photo.decode();
+    if(signal.aborted||current!==scene)return;
+    models[key]=prepareLayer(current.fronts[key],survey.buildings[key],photo,engine);
+  };
+  await prepare('olympion');
+  if(signal.aborted||current!==scene)return;
+  const keys=new Set(['olympion']);
+  current.layer={keys,models,snapshot};
+  $('passAudit').href=kit+'review.html';
+  $('passBar').hidden=false;
+  $('passHotel').disabled=!current.fronts.electra;
+  for(const [id,key] of [['passMode','olympion'],['passHotel','electra']]){
+    const button=$(id);
+    button.onclick=async()=>{
+      if(scene!==current)return;
+      if(keys.delete(key)){refreshReview();return}
+      if(!models[key]){
+        button.disabled=true;
+        try{await prepare(key)}
+        catch{if(current===scene)notice(tr('Η υφή δεν βρέθηκε','Texture missing'),true);return}
+        finally{if(current===scene)button.disabled=false}
+      }
+      if(signal.aborted||scene!==current)return;
+      keys.add(key);
+      if(scene.photos.has(key))showPhoto(key,null);
+      if(query.get('focus')!==key)reset(key);
+      refreshReview();
+    };
+  }
+  refreshReview();
+}
 function showPhoto(key,patch,year){
   if(year)scene.years.set(key,year);else scene.years.delete(key);
   if(patch)scene.photos.set(key,patch);
   else scene.photos.delete(key);
-  scene.mesh=scene.photos.size?scene.original.filter(f=>!scene.photos.has(f.front)).concat(...scene.photos.values()):scene.original;
+  if(patch)scene.layer?.keys.delete(key);
   const names=[...scene.photos.keys()].map(k=>(k==='electra'?'Electra Palace':tr('Ολύμπιον','Olympion'))+(scene.years.has(k)?' '+scene.years.get(k):''));
   $('photoBadge').hidden=!names.length;
   $('photoBadge').textContent=tr('Τοπική φωτογραφία · ','Local photo · ')+names.join(' / ');
-  draw();
+  if(scene.layer)refreshReview();
+  else{scene.mesh=combine(scene);draw()}
 }
 const photoEditor=photoTool({engine,tr,show:showPhoto});
 const compare=comparison({tr,onPhoto(key,texture,panels){
@@ -142,7 +216,7 @@ function reset(focus='square'){
 async function load(id){
   const start=performance.now();
   controller?.abort();stop();scene=null;siteID=id;updateSun();canvas.style.visibility='hidden';
-  $('views').hidden=$('photoBadge').hidden=true;
+  $('views').hidden=$('photoBadge').hidden=$('passBar').hidden=true;
   $('boundary').hidden=true;$('coords').textContent='';$('heading').textContent='';
   const site=sites[id],ac=new AbortController();controller=ac;
   const timeout=setTimeout(()=>ac.abort(),12000);
@@ -155,10 +229,13 @@ async function load(id){
   $('back').href='./index.html#view='+site.center+',15.30,0,45&basemap=map&layers=cameras,places';
   notice(tr('Φόρτωση περιγραμμάτων και εδάφους…','Loading outlines and terrain…'));
   try{
-    const [data,relief]=await Promise.all([
+    const review=passRequested&&id==='square';
+    const normal=()=>Promise.all([
       vectors(site,ac.signal).catch(()=>fallbackRoads(site,AbortSignal.timeout(4500))).catch(()=>({items:[],partial:true})),
       terrain(site,ac.signal).catch(()=>({available:false,ground:()=>0}))
     ]);
+    const [data,relief]=review&&query.get('network')!=='1'
+      ?await localPlaza(ac.signal).catch(normal):await normal();
     if(controller!==ac)return;
     const items=id==='square'?withOutlines(data.items):data.items;
     const geo=geometry(site,items,relief);
@@ -178,7 +255,13 @@ async function load(id){
     else if(!geo.count)alerts.push(tr('Δεν φορτώθηκαν κτίρια','No building outlines'));
     else if(data.partial)alerts.push(tr('Μερική κάλυψη','Partial coverage'));
     if(id==='square'&&Object.keys(geo.fronts).length<2)alerts.push(tr('Λείπει περίγραμμα πρόσοψης','Missing façade outline'));
-    if(!relief.available)alerts.push(tr('Επίπεδο έδαφος','Flat terrain'));
+    if(!relief.available&&!data.snapshot)alerts.push(tr('Επίπεδο έδαφος','Flat terrain'));
+    if(review){
+      // A damaged or missing optional kit must not take down the existing scene.
+      try{await attachReview(scene,ac.signal,data.snapshot)}
+      catch{alerts.push(tr('Pass 4 μη διαθέσιμο · μοντέλο 1.7.2','Pass 4 unavailable · 1.7.2 model'))}
+      if(controller!==ac)return;
+    }
     notice(alerts.join(' · '),true);
   }catch(error){
     if(controller===ac){scene=null;notice(tr('Η σκηνή δεν φορτώθηκε','Scene unavailable'),true);console.error(error)}

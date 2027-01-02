@@ -125,3 +125,34 @@ button:disabled{opacity:.5;cursor:default}
   #sunClock{bottom:calc(var(--bottom) + 136px)}
 }
 @media(max-height:520px){#sunClock{bottom:calc(var(--bottom) + 95px);min-height:33px}}
+
+/* Private Pass 4 strip. The conventional street route has no review controls. */
+#passBar{position:fixed;z-index:2;bottom:calc(var(--bottom) + 22px);left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--line);border-radius:20px;box-shadow:0 6px 24px #05131e44;padding:5px 7px;text-align:center;width:max-content;max-width:calc(100vw - 270px)}
+#passBar>div{display:flex;gap:4px;justify-content:center;align-items:center}
+#passBar a,#passBar button{display:flex;align-items:center;font-size:12px;font-weight:600;min-height:38px;white-space:nowrap;padding:0 12px;border-radius:16px;text-decoration:none}
+#passBar [aria-pressed=true]{background:var(--green);color:#08252f}
+#passBar #passHotel[aria-pressed=true]{background:#ffd28a}
+#passBar a{color:var(--green);background:#193e4d}
+#passStatus{display:block;color:#cadbe7;font:11px/1.35 system-ui;margin:4px 6px}
+#passBar:not([hidden])~.motion #hint{display:none}
+@media(max-width:740px) and (min-height:521px){
+ #passBar{bottom:calc(var(--bottom) + 9px);max-width:calc(100vw - 12px);padding:4px 6px}
+ #passBar a,#passBar button{min-height:36px;font-size:clamp(10px,2.9vw,12px);padding:0 8px}
+ #passBar:not([hidden])~.motion{bottom:calc(var(--bottom) + 99px)}
+ #passBar:not([hidden])~#sunClock{bottom:calc(var(--bottom) + 218px)}
+}
+@media(max-height:520px){
+ #passBar{bottom:calc(var(--bottom) + 5px);max-width:calc(100vw - 218px);padding:2px 6px}
+ #passBar a,#passBar button{font-size:11px;min-height:30px;padding:0 6px}
+ #passStatus{font-size:10px}
+ #passBar:not([hidden])~#photoBadge{top:94px;bottom:auto}
+}
+@media(max-width:540px) and (max-height:520px){
+ #passBar{max-width:calc(100vw - 12px);bottom:26px}
+ #passBar:not([hidden])~.motion{bottom:96px}
+ #passBar:not([hidden])~#sunClock{display:none}
+}
+/* Don't blur each changing frame through the diagnostic dialog. */
+body:has(#passBar:not([hidden])) #details:has(#measure:disabled)::backdrop{backdrop-filter:none;background:#03162666}
+body:has(#passBar:not([hidden])) header{backdrop-filter:none}
+@media(max-width:425px){#passBar a,#passBar button{padding-inline:6px;font-size:clamp(9px,2.7vw,11.5px)}}
